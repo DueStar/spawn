@@ -84,6 +84,34 @@ function flowList() {
   return m[1].trim().split(/\s+/)
 }
 
+/** Each flow's problem lines, from the harness output (`$ shots.mjs --flow <f>` … `ok  flow <f>` or `BAD flow <f>` and its indented lines) */
+export function flowProblems(log) {
+  const out = {}
+  for (const part of log.split(/^\$ shots\.mjs /m)) {
+    const m = /^--flow (\S+)/.exec(part)
+    if (!m) continue
+    const f = m[1]
+    const lines = part.split('\n')
+    const at = lines.findIndex((l) => new RegExp(`^(ok +|BAD )flow ${f}$`).test(l))
+    if (at < 0) { out[f] = ['(no result: the harness stopped)']; continue }
+    const probs = []
+    for (let i = at + 1; i < lines.length && lines[i].startsWith('      '); i++) probs.push(lines[i].trim())
+    out[f] = lines[at].startsWith('ok') ? [] : probs
+  }
+  return out
+}
+
+/** Flows that fail in a new way: passed in the base and fail now, or fail with a problem line the base did not have, or ran in the base and not now */
+export function flowChanges(base, now) {
+  const out = []
+  for (const f of Object.keys(base)) {
+    if (!(f in now)) { if (!base[f].length) out.push({ flow: f, lines: ['(not run)'] }); continue }
+    const lines = now[f].filter((l) => !base[f].includes(l))
+    if (lines.length) out.push({ flow: f, lines })
+  }
+  return out
+}
+
 const direct = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 
 if (direct && run) {
@@ -113,6 +141,7 @@ if (direct && run) {
     }
   }
   writeFileSync(join(out, 'flows.json'), JSON.stringify(flows, null, 2))
+  writeFileSync(join(out, 'flow-problems.json'), JSON.stringify(flowProblems(readFileSync(log, 'utf8')), null, 2))
 }
 
 if (direct && base) {
@@ -144,13 +173,27 @@ if (direct && base) {
   if (px.length) await diffDirs(variants[0], join(out, 'shots'), join(out, 'diff'))
   for (const d of px) console.log(`DIFF ${d.file}: ${d.size ? (d.size === 'missing' ? 'on one side only' : 'size changed') : `${d.pixels} px`}`)
   const bf = read(base, 'flows.json'), nf = read(out, 'flows.json')
-  const newFails = Object.keys(nf).filter((f) => nf[f] === 'fail' && bf[f] === 'pass')
-  const oldFails = Object.keys(nf).filter((f) => nf[f] === 'fail' && bf[f] !== 'pass')
+  // Every flow compared line by line, also those already failing in the base (a new problem inside them counts)
+  const bp = existsSync(join(base, 'flow-problems.json')) ? read(base, 'flow-problems.json') : flowProblems(readFileSync(join(base, 'log.txt'), 'utf8'))
+  const np = existsSync(join(out, 'flow-problems.json')) ? read(out, 'flow-problems.json') : flowProblems(readFileSync(join(out, 'log.txt'), 'utf8'))
+  // A flow that differs is run again alone (up to RETRIES); it is the same when one run's problems equal the base's
+  const changed = []
+  for (const c of flowChanges(bp, np)) {
+    let same = false
+    for (let t = 0; t < RETRIES && !same && c.lines[0] !== '(not run)'; t++) {
+      const again = flowProblems(harness(['--flow', c.flow], join(out, 'log.txt')))
+      same = !flowChanges({ [c.flow]: bp[c.flow] }, again).length
+    }
+    if (same) console.log(`(flow ${c.flow}: matched the base on a rerun)`)
+    else changed.push(c)
+  }
+  const newFails = changed.map((c) => c.flow)
+  const oldFails = Object.keys(nf).filter((f) => nf[f] === 'fail' && bf[f] !== 'pass' && !newFails.includes(f))
   const bc = read(base, 'checks.json'), nc = read(out, 'checks.json')
   const newChecks = Object.keys(nc).filter((k) => !(k in bc) || nc[k].some((p) => !bc[k].includes(p)))
-  for (const f of newFails) console.log(`FLOW ${f}: passed in the base, fails now`)
+  for (const c of changed) console.log(`FLOW ${c.flow}: ${bf[c.flow] === 'pass' ? 'passed in the base, fails now' : 'a new problem'}: ${c.lines.join(' | ')}`)
   for (const k of newChecks) console.log(`CHECK ${k}: ${nc[k].join(' | ')}`)
-  if (oldFails.length) console.log(`(already failing in the base, not counted: ${oldFails.join(' ')})`)
+  if (oldFails.length) console.log(`(failing the same way as in the base: ${oldFails.join(' ')})`)
   const bad = px.length + newFails.length + newChecks.length
   console.log(bad ? `\n${px.length} shot(s), ${newFails.length} flow(s), ${newChecks.length} check(s) differ from the base` : `\nsame as the base: every shot to the pixel, ${Object.keys(nf).length} flows, the checks`)
   process.exit(bad ? 1 : 0)

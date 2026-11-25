@@ -69,3 +69,23 @@ describe('shotArgs (regress.mjs: one shot taken again from its file name)', asyn
     expect(shotArgs('notes.png')).toBeNull()
   })
 })
+
+describe('flowChanges (regress.mjs: a flow failing in the base is still watched)', async () => {
+  // @ts-expect-error a plain .mjs script, no types
+  const { flowChanges, flowProblems } = await import('./visual/regress.mjs')
+  it('a flow that passed and now fails is new; one failing the same way in both is not', () => {
+    const base = { a: [], b: ['x is 20px'] }
+    const now = { a: ['broke'], b: ['x is 20px'] }
+    expect(flowChanges(base, now)).toEqual([{ flow: 'a', lines: ['broke'] }])
+  })
+  it('a flow failing in the base that fails with a new problem is reported with only the new lines', () => {
+    expect(flowChanges({ k: ['old'] }, { k: ['old', 'Timeout 15000ms exceeded'] })).toEqual([{ flow: 'k', lines: ['Timeout 15000ms exceeded'] }])
+  })
+  it('a flow that passed in the base and is missing now is reported', () => {
+    expect(flowChanges({ a: [] }, {})).toEqual([{ flow: 'a', lines: ['(not run)'] }])
+  })
+  it('reads each flow\'s problems from the harness output', () => {
+    const log = '$ shots.mjs --flow k\nspawn 1.10.14\nBAD flow k\n      one\n      two\n\n0 of 1 passed; failed: flow k\n$ shots.mjs --flow p\nok  flow p\n'
+    expect(flowProblems(log)).toEqual({ k: ['one', 'two'], p: [] })
+  })
+})
