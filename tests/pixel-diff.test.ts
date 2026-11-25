@@ -51,3 +51,21 @@ describe('diffDirs', () => {
     expect(await diffDirs(a, b)).toEqual([])
   })
 })
+
+describe('shotArgs (regress.mjs: one shot taken again from its file name)', async () => {
+  // @ts-expect-error a plain .mjs script, no types
+  const { shotArgs } = await import('./visual/regress.mjs')
+  it('reads the surface, size, side, text step and language', () => {
+    expect(shotArgs('chat-agents-1440x900.png')).toEqual(['--only', 'chat-agents', '--size', '1440x900'])
+    expect(shotArgs('session-1100x720-side240.png')).toEqual(['--only', 'session', '--size', '1100x720', '--side', '240'])
+    expect(shotArgs('dex-1440x900-ts-xlarge.png')).toEqual(['--only', 'dex', '--size', '1440x900', '--text', 'xlarge'])
+    expect(shotArgs('dex-1100x720-ja.png')).toEqual(['--only', 'dex', '--size', '1100x720', '--lang', 'ja'])
+    expect(shotArgs('session-work-mac-1440x900.png')).toEqual(['--only', 'session-work-mac', '--size', '1440x900'])
+  })
+  it('a picture cut to its element keeps its own size: no --size', () => {
+    expect(shotArgs('toast-1342x1630.png')).toEqual(['--only', 'toast'])
+  })
+  it('a file it cannot read: null', () => {
+    expect(shotArgs('notes.png')).toBeNull()
+  })
+})

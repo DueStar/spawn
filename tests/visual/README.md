@@ -56,6 +56,17 @@ Shots of the real built UI (`dist/`) with fixture sessions, to compare each rest
   Without them the flow fails (it never passes without comparing).
     node tests/visual/shots.mjs --help                          # every option and surface id
 
+The regression set (plan 5a: spawn-ui taken in with nothing on screen changed):
+
+    npx vite build
+    node tests/visual/regress.mjs --out tests/visual/.regress/base       # every shot (fit / work checks, text steps, en / ja, side 240) and every flow
+    node tests/visual/regress.mjs --out tests/visual/.regress/now --compare tests/visual/.regress/base
+    node tests/visual/diff.mjs <before> <after> [--out <dir>]            # two shot folders, pixel by pixel, no threshold
+
+  `--compare` exits 1 when a shot differs by one pixel, or a flow or shot check that passed in the base fails now
+  (ones already failing in the base are listed apart). chat-soak, chat-perf and chat-off are left out (long, or
+  their own baseline). Runs are git-ignored.
+
 - `fixture.mjs` — the four lab sessions + a shell (and a twelve-session set), usage 46 % / 82 %, the game,
   and five past sessions for 이어하기 (one open in the app, one running elsewhere). `snapshotPlain` is the same
   with nobody waiting: the `widget-plain` surface (no question card), compared with the lab's widget.

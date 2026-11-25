@@ -6408,7 +6408,8 @@ async function launchBrowser(chromium) {
   const errors = []
   for (const opts of tries) {
     try {
-      const browser = await chromium.launch({ headless: true, ...opts })
+      // SHOTS_ARGS: extra browser flags (tests/visual/regress.mjs: software raster, so a picture repeats to the pixel)
+      const browser = await chromium.launch({ headless: true, ...opts, args: (process.env.SHOTS_ARGS ?? '').split(' ').filter(Boolean) })
       return { browser, name: opts.executablePath ?? opts.channel ?? 'chromium' }
     } catch (err) {
       errors.push(`${opts.executablePath ?? opts.channel ?? 'chromium'}: ${String(err.message).split('\n')[0]}`)
@@ -6775,9 +6776,19 @@ async function shoot(browser, s, [W, H], opts, report) {
     if (s.page !== 'status-card' && !wsMessages && s.page !== 'qa') result.warnings.push('the page never opened its WebSocket')
 
     // The picture
-    let buf
-    if (s.clip) buf = await page.locator(s.clip).first().screenshot({ animations: 'disabled', caret: 'hide' })
-    else buf = await page.screenshot({ fullPage: !!s.fullPage, animations: 'disabled', caret: 'hide' })
+    // Settled: two pictures in a row the same. Chromium may paint a scaled sprite fast and low first and
+    // repaint it finer a moment later, so one picture could catch either (plan 5a: the pixel diff saw it)
+    const snap = () => s.clip
+      ? page.locator(s.clip).first().screenshot({ animations: 'disabled', caret: 'hide' })
+      : page.screenshot({ fullPage: !!s.fullPage, animations: 'disabled', caret: 'hide' })
+    let buf = await snap()
+    for (let tries = 0; tries < 8; tries++) {
+      await sleep(150)
+      const next = await snap()
+      if (next.equals(buf)) break
+      buf = next
+      if (tries === 7) result.warnings.push('the picture kept changing (8 tries)')
+    }
     const { w, h } = pngSize(buf)
     const file = join(opts.out, `${s.id}-${s.clip || s.fullPage ? `${w}x${h}` : sizeName}${opts.side ? `-side${opts.side}` : ''}${opts.text ? `-ts-${opts.text}` : ''}${opts.lang ? `-${opts.lang}` : ''}.png`)
     writeFileSync(file, buf)
