@@ -5,6 +5,8 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { playFor } from './sounds'
+// spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
+import '@spawn-ui/react/styles.css'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/toast.css'

@@ -7,6 +7,8 @@
  */
 
 import React from 'react'
+// spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
+import '@spawn-ui/react/styles.css'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'

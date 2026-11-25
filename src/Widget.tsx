@@ -8,6 +8,8 @@
 
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 // tokens.css before every other stylesheet: the design values they read
+// spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
+import '@spawn-ui/react/styles.css'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'

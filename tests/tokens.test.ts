@@ -284,10 +284,11 @@ describe('tokens.css', () => {
     }
   })
 
-  it('each page imports tokens.css before every other stylesheet', () => {
+  it('each page imports tokens.css before every other stylesheet of its own (spawn-ui\'s component CSS only ahead of it, plan 5a)', () => {
     for (const page of ['Widget.tsx', 'QaPage.tsx', 'Toast.tsx']) {
       const imports = [...read('src', page).matchAll(/^import\s+['"]([^'"]+\.css)['"]/gm)].map(m => m[1])
-      expect(imports[0], page).toBe('./styles/tokens.css')
+      expect(imports.filter(i => i !== '@spawn-ui/react/styles.css')[0], page).toBe('./styles/tokens.css')
+      expect(imports.indexOf('@spawn-ui/react/styles.css'), page).toBe(0)
     }
   })
 })

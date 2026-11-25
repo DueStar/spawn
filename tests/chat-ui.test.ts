@@ -364,8 +364,10 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
       return createHash('sha256').update(JSON.stringify(j)).digest('hex')
     }
     // (one dependency added on purpose, @phosphor-icons/react 2.1.10 (MIT) — the icon system;
-    // anything else new still fails here; build.nsis and the nsis target, the Windows installer, add no dependency)
-    expect(sha('package.json')).toBe('d4f0f830bf4ee497fe116393571e5472558e6b162eadb7f7a461e16377cf5599')
-    expect(sha('package-lock.json')).toBe('bbc6b9de9af963d8b8cbdbc659d634095d1b89e030f9bbbd86f6b33c7c2a4976')
+    // anything else new still fails here; build.nsis and the nsis target, the Windows installer, add no dependency;
+    // plan 5a: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.4.0 (MIT, spawn's own design system) as devDependencies
+    // from vendor/spawn-ui, with what they bring (@base-ui/react, @floating-ui/*), all dev: tests/spawn-ui-install.test.ts)
+    expect(sha('package.json')).toBe('e636af1e0d56cba00f1f534c3f5ade3d296f4244a378df044715765ab4cbe056')
+    expect(sha('package-lock.json')).toBe('54af40fb1a5f8b4a94d09dbed1dbfceda414e75a90fc810347554369460fcdc5')
   })
 })
