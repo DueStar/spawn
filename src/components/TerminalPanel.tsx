@@ -21,6 +21,8 @@ import { appShortcut, keptFromPty, wheelFontStep } from '../keys'
 import { handleClipboardKey } from '../terminalClipboard'
 import { fileRefPattern } from '../fileRef'
 import { withDates } from '../sameNames'
+// spawn-ui (plan 5b): the 이어하기 badges
+import { Tag } from '@spawn-ui/react'
 
 const THEME = {
   background: '#101218',
@@ -600,10 +602,10 @@ export const ResumePicker: React.FC<{
         <span className="resume-meta">
           <span className="resume-project">{it.project}</span>
           <span>{ago(it.updatedAt)}</span>
-          {it.superseded && <span className="resume-badge" title={t('/clear 하기 전의 대화예요. 그 뒤 대화가 같은 이름으로 이어져요')}>{t('/clear 전')}</span>}
-          {open ? <span className="resume-badge">{t('앱에서 열림')}</span>
-            : it.closing ? <span className="resume-badge">{t('닫는 중')}</span>
-            : it.running && <span className="resume-badge run">{t('실행 중')}</span>}
+          {it.superseded && <Tag tone="badge" whole title={t('/clear 하기 전의 대화예요. 그 뒤 대화가 같은 이름으로 이어져요')}>{t('/clear 전')}</Tag>}
+          {open ? <Tag tone="badge" whole title="">{t('앱에서 열림')}</Tag>
+            : it.closing ? <Tag tone="badge" whole title="">{t('닫는 중')}</Tag>
+            : it.running && <Tag tone="run" whole title="">{t('실행 중')}</Tag>}
         </span>
       </button>
       {!open && !it.running && waiting !== it.id && (

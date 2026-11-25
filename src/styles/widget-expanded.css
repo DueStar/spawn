@@ -316,9 +316,7 @@
 .resume-title { display: block; max-width: 100%; font-size: var(--t-name); font-weight: var(--w-name); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resume-meta { display: flex; gap: 10px; color: var(--ink-3); font-size: var(--t-meta); align-items: center; }
 .resume-project { color: var(--ink-2); }
-/* A hairline tag; 실행 중 keeps its amber (opening it asks first) */
-.resume-badge { background: none; color: var(--ink-2); border: 1px solid var(--line); padding: 0 5px; border-radius: var(--r-xs); }
-.resume-badge.run { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 38%, transparent); }
+/* (the badges: spawn-ui's Tag, tone badge / run — plan 5b) */
 .resume-warn { padding: 14px 16px; line-height: 1.55; }
 .resume-warn code { background: none; border: 1px solid var(--line); padding: 0 4px; border-radius: var(--r-xs); }
 .resume-warn-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
