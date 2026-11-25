@@ -7,16 +7,24 @@
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '..')
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8')
-const css = read('src', 'styles', 'tokens.css').replace(/\/\*[\s\S]*?\*\//g, '')
+/** tokens.css as the page gets it: its `@import` of a package's CSS followed (plan 5a: the tokens come from @spawn-ui/tokens) */
+function loaded(file: string): string {
+  return readFileSync(file, 'utf8').replace(/@import\s+['"]([^'"]+)['"]\s*;/g, (_, spec: string) =>
+    loaded(spec.startsWith('.') ? join(file, '..', spec) : createRequire(join(ROOT, 'package.json')).resolve(spec)))
+}
+const tokensFile = join(ROOT, 'src', 'styles', 'tokens.css')
+const css = loaded(tokensFile).replace(/\/\*[\s\S]*?\*\//g, '')
 
 /** `--name: value` pairs of the first block whose selector matches `selector` exactly */
 function block(selector: string): Record<string, string> {
   const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const m = css.match(new RegExp(`(?:^|[}\\s])${esc}\\s*{([^}]*)}`))
+  // alone, or one of a selector list (spawn-ui writes `:root.ts-80, .sp-ts-80 { … }`)
+  const m = css.match(new RegExp(`(?:^|[}\\s,])${esc}\\s*(?:,[^{}]*)?{([^}]*)}`))
   if (!m) throw new Error(`no ${selector} block in tokens.css`)
   const out: Record<string, string> = {}
   for (const [, name, value] of m[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[name] = value.trim()
@@ -53,6 +61,36 @@ function contrast(fg: string, bg: string): number {
 
 const TYPE = ['--t-micro', '--t-meta', '--t-ui', '--t-name', '--t-prose', '--t-num', '--t-head', '--t-big', '--t-code']
 const px = (...n: number[]) => Object.fromEntries(TYPE.map((k, i) => [k, `${n[i]}px`]))
+
+/** Every selector's declarations, `selector → { prop: value }`, whitespace and comments set aside */
+function rules(text: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {}
+  for (const [, sel, body] of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    for (const one of sel.split(',').map(x => x.trim().replace(/\s+/g, ' '))) {
+      const d = (out[one] ??= {})
+      for (const decl of body.split(';')) { const i = decl.indexOf(':'); if (i > 0) d[decl.slice(0, i).trim()] = decl.slice(i + 1).trim().replace(/\s+/g, ' ') }
+    }
+  }
+  return out
+}
+
+describe('tokens.css keeps 1.10.14 (plan 5a)', () => {
+  const was = rules(read('tests', 'fixtures', 'tokens-1.10.14.css'))
+  const now = rules(css)
+  it('every rule 1.10.14 had is there with the same declarations', () => {
+    for (const [sel, decls] of Object.entries(was)) expect(now[sel], sel).toEqual(expect.objectContaining(decls))
+  })
+  it('the tokens come from @spawn-ui/tokens: the file only imports it', () => {
+    const own = readFileSync(tokensFile, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(own).toMatch(/@import\s+['"]@spawn-ui\/tokens\/tokens\.css['"]/)
+    expect(own).not.toMatch(/--[\w-]+\s*:/)
+  })
+  it('what the package adds is only new names (no 1.10.14 rule restyled, no new selector spawn uses)', () => {
+    const added = Object.keys(now).filter(sel => !(sel in was))
+    for (const sel of added) expect(sel, sel).toMatch(/^\.sp-ts-\d+$/)
+    expect(Object.keys(now[':root']).filter(k => !(k in was[':root'])).sort()).toEqual(['--dur-base', '--dur-fast', '--ease'])
+  })
+})
 
 describe('tokens.css', () => {
   it('holds the three greys, the line, the radii and the measures of the table', () => {
