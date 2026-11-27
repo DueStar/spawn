@@ -274,8 +274,7 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 /* a sent picture, over its bubble: as large as the pictures Claude shows (the chip in the input stays small) */
 .chat-thumb img { display: block; width: 160px; height: 100px; object-fit: cover; object-position: top left; background: #fff; }
 .chat-ichip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-ichip-x { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink-3); cursor: pointer; }
-.chat-ichip-x:hover { color: var(--ink); background: var(--hover); }
+/* (the chip's ×: spawn-ui's IconButton sm — plan 5b) */
 .chat-input { display: block; width: 100%; min-height: 22px; max-height: 160px; margin: 0; padding: 2px 0; box-sizing: border-box; border: 0; outline: none; resize: none; overflow-y: hidden; background: none; color: var(--ink); font-family: 'W Pretendard', 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Hiragino Sans', system-ui, sans-serif; font-size: var(--t-prose); line-height: 1.6; }
 .chat-input::placeholder { color: var(--ink-3); opacity: 1; }
 .chat-input[readonly] { color: var(--ink-3); }

@@ -553,13 +553,7 @@
 .set-btn:hover { border-color: var(--line-hover); background: var(--hover); }
 .set-btn.ghost { background: transparent; color: var(--ink-2); }
 .set-btn.ghost:hover { color: var(--ink); background: var(--hover); }
-/* 32×18, a 14px knob; on: the HP green with a dark knob */
-.set-switch { flex: none; position: relative; width: 32px; height: 18px; padding: 0; border-radius: 999px; border: 0; background: #2c303b; cursor: pointer; transition: background 0.15s; }
-.set-switch i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #c9cdd6; transition: transform 0.15s, background 0.15s; }
-/* on: the primary colour (not green: that is the HP bar's) */
-.set-switch.on { background: var(--accent); }
-.set-switch.on i { transform: translateX(14px); background: var(--accent-ink); }
-.set-switch:disabled { cursor: default; }
+/* (the settings switch: spawn-ui's Switch — plan 5b) */
 .set-times { display: flex; align-items: center; gap: 6px; font-size: var(--t-ui); color: var(--ink-2); }
 .set-times input { font: inherit; font-size: var(--t-ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 4px 6px; color-scheme: dark; }
 .set-times input:focus { outline: none; border-color: var(--ink-3); }
@@ -574,7 +568,7 @@
   .set-version { display: none; }
   .set-body { padding: 14px 14px 18px; }
   .set-row { flex-wrap: wrap; gap: 8px; }
-  .set-row:has(> .set-switch) { flex-wrap: nowrap; }
+  .set-row:has(> .sp-switch) { flex-wrap: nowrap; }
 }
 .set-btn.primary { background: var(--ink); border-color: transparent; color: var(--accent-ink); }
 .set-btn.primary:hover { background: var(--ink); filter: brightness(1.08); }

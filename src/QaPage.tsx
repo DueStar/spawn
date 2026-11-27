@@ -9,6 +9,7 @@
 import React from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
+import { Meter } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
@@ -89,7 +90,7 @@ const QaRows: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
           {!compact && (
             <div className="w-row-bottom">
               <span className="w-hp-label" aria-hidden="true">HP</span>
-              <div className={`w-ctx w-hp ${hpTone(r.left)}`}><span style={{ width: `${r.left}%` }} /></div>
+              <Meter kind="hp" value={r.left / 100} label="HP" className="w-hp" />
               <span className="w-row-model">{r.model}</span>
               <span className="w-row-num">{r.num}</span>
             </div>
@@ -114,7 +115,7 @@ const QaRows: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
         {!compact && (
           <div className="w-row-bottom">
             <span className="w-hp-label" aria-hidden="true">HP</span>
-            <div className={`w-ctx w-hp ${hpTone(74)}`}><span style={{ width: '74%' }} /></div>
+            <Meter kind="hp" value={0.74} label="HP" className="w-hp" />
             <span className="w-row-model">Sonnet 5.5</span>
             <span className="w-row-num">148k</span>
           </div>

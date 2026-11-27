@@ -10,6 +10,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 // tokens.css before every other stylesheet: the design values they read
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
+// spawn-ui (plan 5b): the session row's HP bar
+import { Meter } from '@spawn-ui/react'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'
@@ -1761,9 +1763,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                     const m = modelLabel(r.meter?.model, r.session?.model)
                     return <>
                       <span className="w-hp-label" aria-hidden="true">{parts.barLabel === 'HP' ? 'HP' : t(parts.barLabel)}</span>
-                      <div className={`w-ctx w-hp ${hpTone(left)}`} title={tip} role="meter" aria-valuenow={left ?? 100} aria-valuemin={0} aria-valuemax={100} aria-label={tip}>
-                        <span style={{ width: `${left ?? 100}%` }} />
-                      </div>
+                      <Meter kind="hp" value={(left ?? 100) / 100} full={left === null} label={tip} title={tip} className="w-hp" />
                       {/* (fixed columns, always there: every row's HP bar the same length whatever its model or number) */}
                       <span className="w-row-model" title={m ? r.meter?.modelId ?? r.session?.model : undefined}>{m ?? ''}</span>
                       <span className="w-row-num" title={tip}>{leftTokens !== null ? tokens(leftTokens) : left !== null ? `${Math.round(left)}%` : '—'}</span>

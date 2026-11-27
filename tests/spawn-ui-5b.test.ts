@@ -27,3 +27,48 @@ describe('이어하기 badges → Tag', () => {
     expect(css('widget-expanded.css')).not.toMatch(/\.resume-badge/)
   })
 })
+
+describe('chip × → IconButton sm', () => {
+  for (const f of ['FileChips.tsx', 'ImageChips.tsx']) {
+    it(`${f}: the × is spawn-ui's IconButton sm (still .chat-ichip-x for the harness), no hand-made button`, () => {
+      const s = src('components', 'chat', f)
+      expect(s).toMatch(/import \{[^}]*\bIconButton\b[^}]*\} from '@spawn-ui\/react'/)
+      expect(s).toMatch(/<IconButton size="sm" icon=\{X\} className="chat-ichip-x"/)
+      expect(s).not.toMatch(/<button[^>]*chat-ichip-x/)
+    })
+  }
+  it('spawn\'s own .chat-ichip-x rules are gone', () => {
+    expect(css('chat.css')).not.toMatch(/\.chat-ichip-x/)
+  })
+})
+
+describe('HP bar → Meter hp', () => {
+  for (const f of ['Widget.tsx', 'QaPage.tsx']) {
+    it(`${f}: the HP bars are spawn-ui Meters, no hand-made .w-ctx`, () => {
+      const s = src(f)
+      expect(s).toMatch(/<Meter kind="hp"/)
+      expect(s).not.toMatch(/w-ctx/)
+    })
+  }
+  it('the session row keeps its hover text, its exact width and its full state', () => {
+    expect(src('Widget.tsx')).toMatch(/<Meter kind="hp" value=\{\(left \?\? 100\) \/ 100\} full=\{left === null\} label=\{tip\} title=\{tip\} className="w-hp" \/>/)
+  })
+  it('spawn\'s own .w-ctx rules are gone', () => {
+    expect(css('widget.css')).not.toMatch(/\.w-ctx/)
+  })
+})
+
+describe('settings switch → Switch', () => {
+  it('SettingsView\'s Toggle and the system page draw spawn-ui\'s Switch, no hand-made .set-switch', () => {
+    for (const s of [src('components', 'SettingsView.tsx'), src('SystemPage.tsx')]) {
+      expect(s).toMatch(/import \{[^}]*\bSwitch\b[^}]*\} from '@spawn-ui\/react'/)
+      expect(s).toMatch(/<Switch /)
+      expect(s).not.toMatch(/set-switch/)
+    }
+  })
+  it('spawn\'s own .set-switch rules are gone; the narrow row keeps the switch on its line', () => {
+    const c = css('widget-expanded.css')
+    expect(c).not.toMatch(/\.set-switch/)
+    expect(c).toMatch(/\.set-row:has\(> \.sp-switch\) \{ flex-wrap: nowrap; \}/)
+  })
+})

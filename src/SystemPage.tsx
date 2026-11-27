@@ -13,6 +13,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
+import { Switch } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
@@ -149,7 +150,7 @@ const Controls: React.FC = () => {
       </Spec>
       <Spec name="스위치" file="src/components/SettingsView.tsx" note="설정의 켜고 끄기. 켜지면 노랑.">
         <div className="sys-row">
-          <button className={`set-switch${on ? ' on' : ''}`} role="switch" aria-checked={on} onClick={() => setOn(!on)}><i /></button>
+          <Switch label="스위치" checked={on} onCheckedChange={setOn} />
           <span className="sys-small">{on ? '켜짐' : '꺼짐'}</span>
         </div>
       </Spec>

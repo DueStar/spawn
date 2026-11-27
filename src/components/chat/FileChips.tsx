@@ -7,7 +7,10 @@
 import React from 'react'
 import { t } from '../../i18n'
 import { baseName } from '../../chat/mentions'
-import { FileIcon, XIcon } from './ChatIcons'
+import { FileIcon } from './ChatIcons'
+// spawn-ui (plan 5b): the chip's ×
+import { IconButton } from '@spawn-ui/react'
+import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 
 export const FileChips: React.FC<{ files: string[]; onRemove(path: string): void }> = ({ files, onRemove }) => {
   if (!files.length) return null
@@ -19,7 +22,7 @@ export const FileChips: React.FC<{ files: string[]; onRemove(path: string): void
           <span key={path} className="chat-fchip" title={path}>
             <span className="chat-fchip-ico"><FileIcon size={13} /></span>
             <span className="chat-fchip-name">{name}</span>
-            <button type="button" className="chat-ichip-x" onClick={() => onRemove(path)} aria-label={`${t('빼기')}: ${name}`} title={t('빼기')}><XIcon /></button>
+            <IconButton size="sm" icon={X} className="chat-ichip-x" onClick={() => onRemove(path)} label={`${t('빼기')}: ${name}`} title={t('빼기')} />
           </span>
         )
       })}

@@ -9,6 +9,8 @@ import { bridge, type AppSettings, type SettingsPatch } from '../desktop'
 import { useSettings, changeSettings } from '../settingsStore'
 import { cloudErrorText, useCloud } from '../cloudStore'
 import { CloseIcon } from './Icons'
+// spawn-ui (plan 5b): the settings switch
+import { Switch } from '@spawn-ui/react'
 import { t, tSense, locale } from '../i18n'
 import { isMac, modLabel, platformWord } from '../platform'
 import { termFontLabel } from '../termFont'
@@ -103,7 +105,7 @@ const ToolsSection: React.FC<{ s: AppSettings; set: (part: Partial<AppSettings['
 const Toggle: React.FC<{ label: string; hint?: string; title?: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }> = ({ label, hint, title, on, onChange, disabled }) => (
   <label className={`set-row${disabled ? ' off' : ''}`} title={title}>
     <span className="set-text"><b>{label}</b>{hint && <small>{hint}</small>}</span>
-    <button type="button" role="switch" aria-checked={on} disabled={disabled} className={`set-switch${on ? ' on' : ''}`} onClick={() => onChange(!on)}><i /></button>
+    <Switch label={label} checked={on} onCheckedChange={onChange} disabled={disabled} />
   </label>
 )
 

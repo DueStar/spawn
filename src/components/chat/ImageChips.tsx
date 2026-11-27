@@ -7,7 +7,9 @@
 
 import React from 'react'
 import { t } from '../../i18n'
-import { XIcon } from './ChatIcons'
+// spawn-ui (plan 5b): the chip's ×
+import { IconButton } from '@spawn-ui/react'
+import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 
 export interface Chip { token: string; url: string; n: number }
 
@@ -27,7 +29,7 @@ export const ImageChips: React.FC<{
               <img src={c.url} alt="" draggable={false} />
             </button>
             <span className="chat-ichip-name">{name}</span>
-            <button type="button" className="chat-ichip-x" onClick={() => onRemove(c)} aria-label={`${t('빼기')}: ${name}`} title={t('빼기')}><XIcon /></button>
+            <IconButton size="sm" icon={X} className="chat-ichip-x" onClick={() => onRemove(c)} label={`${t('빼기')}: ${name}`} title={t('빼기')} />
           </span>
         )
       })}
