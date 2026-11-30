@@ -132,3 +132,11 @@ export function withRemoteName(text: string, name: string | null | undefined): s
   const n = (name ?? '').trim()
   return m && n ? `/${m[1]} ${n}` : text
 }
+
+/**
+ * /usage alone (or its aliases /cost, /stats): the chat answers it with a card of its own (UsageCard) and sends
+ * nothing; with anything after it, it goes to the terminal as typed
+ */
+export function isUsageCommand(text: string): boolean {
+  return /^\s*\/(usage|cost|stats)\s*$/i.test(text)
+}

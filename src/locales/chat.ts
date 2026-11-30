@@ -336,6 +336,11 @@ const en: Record<string, string> = {
   '생각 정도를 바꿨어요 · {level}': 'Effort changed · {level}',
   '낮음': 'Low',
   '높음': 'High',
+  // /usage card
+  '아직 몰라요': 'Not known yet',
+  '추가 사용량': 'Extra usage',
+  '남음': 'left',
+  '세션 비용과 활동 통계는 터미널에서 볼 수 있어요': 'Session cost and activity stats are in the terminal',
   '매우 높음': 'Extra high',
   '최대': 'Max',
   // the sub-agents at work (AgentPanel.tsx): the strip above the composer and the panel beside the chat
@@ -676,6 +681,11 @@ const ja: Record<string, string> = {
   '생각 정도를 바꿨어요 · {level}': '思考の深さを変更しました · {level}',
   '낮음': '低',
   '높음': '高',
+  // /usage card
+  '아직 몰라요': 'まだ不明',
+  '추가 사용량': '追加使用量',
+  '남음': '残り',
+  '세션 비용과 활동 통계는 터미널에서 볼 수 있어요': 'セッションの費用と利用統計はターミナルで見られます',
   '매우 높음': '非常に高',
   '최대': '最大',
   // the sub-agents at work (AgentPanel.tsx)
