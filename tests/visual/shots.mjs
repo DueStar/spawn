@@ -70,6 +70,8 @@ Before: npx vite build   (the harness reads dist/, it never builds)
   --out <dir>      where the PNGs go (default tests/visual/.home/shots). Made if missing.
   --only a,b       only these surface ids (default: all of them, below)
   --size WxH       only this size (1440x900 or 1100x720); with --sheet, the size to compare
+  --viewport WxH   every surface without a size of its own at this size instead (e.g. 1920x1080)
+  --scale <n>      the device pixel ratio (default 1): --viewport 1920x1080 --scale 1.3333 gives 2560x1440 pictures
   --side <px>      the left panel at this width (seeds spawn-side-w); the files end in -side<px>
   --lang <en|ja>   every shot in this language (the page's locale: 설정's 언어 is 자동); files end in -en / -ja
   --text <step>    every shot at this text step: small, large or xlarge (seeds spawn-text-size);
@@ -304,7 +306,12 @@ const SURFACES = {
     view: 'terminal', noMon: 1, ready: '.w-swap-cell',
     open: async page => { const row = page.locator('.w-party .w-row').filter({ hasText: '타입 정리' }); await row.hover(); await row.locator('.w-row-swap').click() },
   },
-  notes: { view: 'terminal', open: async page => { await page.locator('.w-side .w-brand').click() }, ready: '.w-notes-body h3' },
+  notes: { view: 'terminal', open: async page => { await page.locator('.w-side .w-brand').click(); await page.locator('.w-brand-item').first().click() }, ready: '.w-notes-body h3' },
+  // three sessions side by side (a click on an unopened row opens it beside the others while there is room)
+  split: {
+    view: 'terminal', ready: '.w-sess-bar.split .w-pane-head',
+    open: async page => { const rows = page.locator('.w-party .w-row'); for (const i of [1, 2]) { await rows.nth(i).click(); await sleep(500) } },
+  },
   find: {
     view: 'terminal', ready: '.term-search',
     open: async page => { await page.locator('.w-term-body .xterm').first().click(); await page.keyboard.press('Control+f'); await page.locator('.term-search input').fill('login') },
@@ -490,7 +497,7 @@ function labRef(surface, size) {
 // ---------------------------------------------------------------- arguments
 
 function parseArgs(argv) {
-  const o = { out: join(HOME, 'shots'), only: null, size: null, side: null, text: null, lang: null, checks: new Set(), flows: [], sheets: [], help: false }
+  const o = { out: join(HOME, 'shots'), only: null, size: null, viewport: null, scale: 1, side: null, text: null, lang: null, checks: new Set(), flows: [], sheets: [], help: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const val = () => { const v = argv[++i]; if (v === undefined || v.startsWith('--')) fail(`${a} needs a value`); return v }
@@ -498,6 +505,8 @@ function parseArgs(argv) {
     else if (a === '--out') o.out = resolve(val())
     else if (a === '--only') o.only = val().split(',').map(s => s.trim()).filter(Boolean)
     else if (a === '--size') o.size = val()
+    else if (a === '--viewport') o.viewport = val()
+    else if (a === '--scale') o.scale = Number(val())
     else if (a === '--side') o.side = val()
     else if (a === '--text') o.text = val()
     else if (a === '--lang') o.lang = val()
@@ -508,6 +517,8 @@ function parseArgs(argv) {
   }
   for (const c of o.checks) if (c !== 'fit' && c !== 'work') fail(`unknown check "${c}": fit or work`)
   if (o.size && !/^\d+x\d+$/.test(o.size)) fail(`--size wants WxH, e.g. 1100x720`)
+  if (o.viewport && !/^\d+x\d+$/.test(o.viewport)) fail(`--viewport wants WxH, e.g. 1920x1080`)
+  if (!(o.scale >= 1 && o.scale <= 3)) fail(`--scale wants a pixel ratio from 1 to 3, e.g. 1.3333`)
   if (o.side !== null && !/^\d+$/.test(o.side)) fail(`--side wants a width in px, e.g. 240`)
   if (o.text !== null && !['small', 'large', 'xlarge'].includes(o.text)) fail(`--text wants small, large or xlarge`)
   if (o.lang !== null && !['en', 'ja'].includes(o.lang)) fail(`--lang wants en or ja`)
@@ -6797,7 +6808,7 @@ async function shoot(browser, s, [W, H], opts, report) {
     ...(opts.text ? { 'spawn-text-size': opts.text } : {}),
   }
   const ctx = await browser.newContext({
-    viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: LOCALE[opts.lang] ?? 'ko-KR', timezoneId: 'Asia/Seoul',
+    viewport: { width: W, height: H }, deviceScaleFactor: opts.scale ?? 1, locale: LOCALE[opts.lang] ?? 'ko-KR', timezoneId: 'Asia/Seoul',
     colorScheme: 'dark', bypassCSP: true, reducedMotion: 'no-preference',
   })
   const result = { id: s.id, size: sizeName, file: null, problems: [], warnings: [], row: null }
@@ -6862,7 +6873,10 @@ async function shoot(browser, s, [W, H], opts, report) {
         }
       }
       if (s.settings) {
-        await page.locator(`.w-head .w-icon[aria-label="${shown('설정', opts.lang)}"]`).click()
+        // the gear in 업무 모드; elsewhere the logo's menu (설정 · 패치노트, since 1.10.18)
+        const gear = page.locator(`.w-head .w-icon[aria-label="${shown('설정', opts.lang)}"]`)
+        if (await gear.count()) await gear.click()
+        else { await page.locator('.w-side .w-brand').click(); await page.locator('.w-brand-item', { hasText: shown('설정', opts.lang) }).click() }
         await page.locator('.set-nav button', { hasText: new RegExp(`^${shown('앱', opts.lang)}$`) }).click()
         await page.waitForSelector('.set-modal', { timeout: 10_000 })
       }
@@ -7010,6 +7024,8 @@ async function main() {
   const jobs = []
   for (const id of ids) {
     const s = parseId(id)
+    // --viewport: every surface without a size of its own at that one size (the portfolio's desktop shots)
+    if (opts.viewport && !s.sizes) { jobs.push([s, opts.viewport.split('x').map(Number)]); continue }
     for (const size of s.sizes ?? SIZES) if (!opts.size || opts.size === `${size[0]}x${size[1]}` || s.sizes) jobs.push([s, size])
   }
   // A work check with no 업무 모드 shot would check nothing and pass
