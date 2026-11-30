@@ -2,6 +2,9 @@
 
 ## spawn
 
+### 1.10.19
+- 화면의 색과 일부 부품(설정 스위치, HP 막대, 첨부 칩의 ×, 이어하기 배지)을 spawn 디자인 시스템(spawn-ui)에서 가져오도록 바꿨어요. 보이는 모습은 그대로예요.
+
 ### 1.10.18
 - 칸을 나란히 띄웠을 때 경계를 끌면 절반(2칸)이나 3분의 1(3칸) 지점에 살짝 걸려서, 칸 폭을 정확히 똑같이 맞출 수 있어요. 걸려 있는 동안 경계선이 밝아져요.
 - 보조 에이전트의 보고가 내가 보낸 메시지처럼 채팅에 뜨던 문제를 고쳤어요. 이제 "보조 에이전트가 끝났어요" 한 줄로만 보여요.
@@ -575,6 +578,9 @@
 
 ## spawn (English)
 
+### 1.10.19
+- The colours and a few parts (the settings switch, the HP bar, an attachment chip's ×, the Resume badges) now come from spawn's design system (spawn-ui). Nothing looks different.
+
 ### 1.10.18
 - With panes side by side, a dragged edge catches gently at the half (two panes) or the thirds (three panes), so you can make the panes exactly even. The edge lights while it holds there.
 - A sub-agent's report no longer shows in the chat as if you had sent it. It now shows as one line, "A sub-agent finished".
@@ -1007,6 +1013,9 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.10.19
+- 色と一部の部品（設定のスイッチ、HPバー、添付チップの×、再開のバッジ）を spawn のデザインシステム（spawn-ui）から使うようにしました。見た目は変わりません。
 
 ### 1.10.18
 - ペインを並べているとき、境界をドラッグすると半分（2つ）や3分の1（3つ）の位置で軽く止まるので、幅をぴったり揃えられます。止まっている間は境界線が明るくなります。
