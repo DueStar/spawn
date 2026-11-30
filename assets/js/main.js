@@ -507,7 +507,7 @@
 
   /* The list's header: 세션 n */
   function renderCount() {
-    els.listCount.textContent = t('app.sessions', { n: demo.sessions.length });
+    if (els.listCount) els.listCount.textContent = t('app.sessions', { n: demo.sessions.length });
   }
 
   function renderDex() {
