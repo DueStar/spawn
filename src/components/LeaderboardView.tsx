@@ -13,6 +13,8 @@ import { iconUrl, pokemonById } from '../theme'
 import { t, locale, nameOf, josa, useLang } from '../i18n'
 import { npcsFor, npcValue } from '../npcTrainers'
 import { recentPartnerDex } from '../resting'
+// spawn-ui (plan 5b): the settings buttons
+import { Button } from '@spawn-ui/react'
 
 /** A row as shown: a trainer from the database, or an NPC (marked as one) */
 interface Shown { key: string; place: number; nickname: string; partner: number | null; value: number; me: boolean; npc: boolean }
@@ -128,7 +130,7 @@ const LeaderboardView: React.FC = () => {
         {!cloud?.enabled ? <span className="rank-me-text">{t('이 버전에서는 리더보드를 쓸 수 없어요.')}</span>
           : !signedIn ? <>
             <span className="rank-me-text">{t('로그인하면 닉네임으로 랭킹에 참여할 수 있어요. 보기는 누구나 할 수 있어요.')}</span>
-            <button className="set-btn" onClick={() => bridge?.cloud.signIn()}>{t('Google로 로그인')}</button>
+            <Button size="md" onClick={() => bridge?.cloud.signIn()}>{t('Google로 로그인')}</Button>
           </>
           : editing ? <div className="rank-form">
             <label className="rank-field">
@@ -145,19 +147,19 @@ const LeaderboardView: React.FC = () => {
             </div>
             <p className="rank-fine">{t('Google 계정의 이름과 이메일은 공개되지 않아요. 닉네임, 대표 포켓몬, 숫자만 공개돼요.')}</p>
             <div className="rank-actions">
-              <button className="set-btn ghost" onClick={() => setEditing(false)}>{t('취소')}</button>
-              <button className="set-btn primary" disabled={busy} onClick={() => save(true)}>{joined ? t('저장') : t('참여하기')}</button>
+              <Button size="md" variant="ghost" onClick={() => setEditing(false)}>{t('취소')}</Button>
+              <Button size="md" variant="solid" disabled={busy} onClick={() => save(true)}>{joined ? t('저장') : t('참여하기')}</Button>
             </div>
           </div>
           : joined ? <>
             {profile?.partner ? <img className="rank-me-icon" src={iconUrl(profile.partner)} alt="" /> : null}
             <span className="rank-me-text">{withNick(t('{name}{ro} 참여 중', { ro: josa(profile?.nickname ?? '', '으로') }), profile?.nickname ?? '')}{profile?.flagged ? ` · ${t('숫자를 확인하는 중이라 지금은 순위에 안 보여요')}` : ''}</span>
-            <button className="set-btn ghost" onClick={startEdit}>{t('수정')}</button>
-            <button className="set-btn ghost" disabled={busy} onClick={() => save(false)}>{t('그만두기')}</button>
+            <Button size="md" variant="ghost" onClick={startEdit}>{t('수정')}</Button>
+            <Button size="md" variant="ghost" disabled={busy} onClick={() => save(false)}>{t('그만두기')}</Button>
           </>
           : <>
             <span className="rank-me-text">{t('닉네임을 정하고 랭킹에 참여해 보세요.')}</span>
-            <button className="set-btn primary" onClick={startEdit}>{t('참여하기')}</button>
+            <Button size="md" variant="solid" onClick={startEdit}>{t('참여하기')}</Button>
           </>}
       </div>
       {note && <p className="rank-msg">{note}</p>}

@@ -72,3 +72,19 @@ describe('settings switch → Switch', () => {
     expect(c).toMatch(/\.set-row:has\(> \.sp-switch\) \{ flex-wrap: nowrap; \}/)
   })
 })
+
+describe('settings buttons → Button md', () => {
+  for (const f of [['components', 'SettingsView.tsx'], ['components', 'LeaderboardView.tsx']]) {
+    it(`${f[1]}: every .set-btn is spawn-ui's Button md (outline, ghost, solid for primary)`, () => {
+      const s = src(...f)
+      expect(s).toMatch(/import \{[^}]*\bButton\b[^}]*\} from '@spawn-ui\/react'/)
+      expect(s).not.toMatch(/set-btn/)
+      expect(s).toMatch(/<Button size="md"/)
+    })
+  }
+  it('spawn\'s own .set-btn rules are gone; the presets keep their smaller size', () => {
+    const c = css('widget-expanded.css')
+    expect(c).not.toMatch(/\.set-btn/)
+    expect(c).toMatch(/\.set-presets \.sp-button \{ padding: 3px 10px; font-size: var\(--t-meta\); \}/)
+  })
+})
