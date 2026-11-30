@@ -41,7 +41,8 @@ import { QueueStrip } from './QueueStrip'
 import { AtIcon, PlusIcon, SendUpIcon } from './ChatIcons'
 import { MENU_ROWS, MentionMenu } from './MentionMenu'
 import { SlashMenu } from './SlashMenu'
-import { BUILTIN_COMMANDS, filterCommands, mergeCommands, noteCommand, slashAt, withRemoteName, type SlashCommand } from '../../chat/slash'
+import { BUILTIN_COMMANDS, filterCommands, isUsageCommand, mergeCommands, noteCommand, slashAt, withRemoteName, type SlashCommand } from '../../chat/slash'
+import { UsageCard } from './UsageCard'
 import { useChatContext } from './context'
 import { isTypingTarget } from './ChatList'
 
@@ -282,6 +283,19 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
   }
   const setChipList = (l: Chip[]) => { chipsOf.set(id, l); setChips(l) }
   const setRefList = (l: string[]) => { refsOf.set(id, l); setRefs(l) }
+  // the /usage card (closed on another session)
+  const [usageOpen, setUsageOpen] = useState(false)
+  useEffect(() => { setUsageOpen(false) }, [id])
+  const closeUsage = () => { setUsageOpen(false); ta.current?.focus({ preventScroll: true }) }
+  // 터미널에서 열기: the command goes there after all (cost and stats are only on its screen)
+  const usageInTerminal = async () => {
+    setUsageOpen(false)
+    if (chat && !ended) {
+      const r = await sendDraft({ id, text: '/usage', images: [] }, depsFor()).catch(() => null)
+      if (r?.ok && r.command) noteCommand(id, Date.now())
+    }
+    onTerminal()
+  }
   const say = (n: Note | null, ms?: number) => {
     clearTimeout(noteTimer.current)
     setNote(n)
@@ -354,6 +368,8 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
     if (sending.current || !chat) return
     const value = ta.current?.value ?? text
     if (!value.trim() && (shell || (!chips.length && !refs.length))) return
+    // /usage alone: the chat's own card, nothing sent (UsageCard)
+    if (!shell && isUsageCommand(value)) { say(null); setDraft(''); setUsageOpen(true); return }
     if (ended) { say({ key: '세션이 끝나서 보낼 수 없어요', terminal: true }); return }
     if (value.length > MAX_CHARS) { say(refusalNote('too-long', who)); return }
     sending.current = true
@@ -660,6 +676,7 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
   return (
     <div className="chat-composer">
       <div className="chat-composer-in">
+        {usageOpen && <UsageCard control={control} onClose={closeUsage} onTerminal={() => { void usageInTerminal() }} />}
         <div className="chat-cnote" role="status">
           {note && <>
             <span>{t(note.key, note.vars)}</span>

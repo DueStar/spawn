@@ -20,7 +20,8 @@ export interface ComposerControl {
   effort?: string | null
   /** left: the context left in %, tip: the side panel's tooltip; label: the side panel's barLabel */
   context: { left: number | null; tip: string; label: 'HP' | '컨텍스트' }
-  usage: { fiveHour?: number; weekly?: number }
+  /** in %; ResetsAt: epoch seconds (absent once its window reset: nothing used yet); extra: the extra-usage limit */
+  usage: { fiveHour?: number; weekly?: number; extra?: number; fiveHourResetsAt?: number; weeklyResetsAt?: number; extraResetsAt?: number }
 }
 
 /** The models offered (Claude Code's own aliases, read from its binary 2.1.326: default, fable, opus, sonnet, haiku) */

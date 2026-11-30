@@ -1191,6 +1191,9 @@ const Widget: React.FC = () => {
   // A window that has reset starts again at the next use: no reset time to show yet
   const fiveReset = fiveHour === 0 ? undefined : lim?.fiveHourResetsAt
   const sevenReset = sevenDay === 0 ? undefined : lim?.sevenDayResetsAt
+  // the extra-usage limit (can run past 100 once exceeded): only the /usage card shows it
+  const extra = limitNow(lim?.spendLimit, lim?.spendLimitResetsAt)
+  const extraReset = extra === 0 ? undefined : lim?.spendLimitResetsAt
   const claudeOpen = rows.some(r => r.terminal?.status === 'running' && (r.terminal.tool ?? 'claude') === 'claude')
   // the composer's control row: the shown session's model and context as its row shows them, the usage as the panel's
   const controlOf = (shown: Row | undefined): ComposerControl => {
@@ -1206,10 +1209,14 @@ const Widget: React.FC = () => {
       model: modelLabel(shown?.meter?.model, shown?.session?.model) || null,
       effort: shown?.meter?.effort ?? null,
       context: { left, tip, label: barLabel },
-      usage: { ...(typeof fiveHour === 'number' ? { fiveHour } : {}), ...(typeof sevenDay === 'number' ? { weekly: sevenDay } : {}) },
+      usage: {
+        ...(typeof fiveHour === 'number' ? { fiveHour } : {}), ...(typeof sevenDay === 'number' ? { weekly: sevenDay } : {}),
+        ...(typeof extra === 'number' ? { extra } : {}),
+        ...(fiveReset ? { fiveHourResetsAt: fiveReset } : {}), ...(sevenReset ? { weeklyResetsAt: sevenReset } : {}), ...(extraReset ? { extraResetsAt: extraReset } : {}),
+      },
     }
   }
-  const chatControl = useMemo<ComposerControl>(() => controlOf(shown), [shown?.meter, shown?.session?.model, shown?.title, shown?.name, shown?.project, workMode, fiveHour, sevenDay, lang()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const chatControl = useMemo<ComposerControl>(() => controlOf(shown), [shown?.meter, shown?.session?.model, shown?.title, shown?.name, shown?.project, workMode, fiveHour, sevenDay, extra, fiveReset, sevenReset, extraReset, lang()]) // eslint-disable-line react-hooks/exhaustive-deps
   const showClaudeLimits = typeof fiveHour === 'number' || typeof sevenDay === 'number' || claudeOpen
   // Codex CLI's windows, labelled by their length (5 hours, a week on today's plans)
   // (none while other AI tools are switched off, src/features.ts: Claude's rows only)
