@@ -101,7 +101,7 @@ export const QuestionCard: React.FC<CardProps> = ({ card, local, shownAt, onAnsw
             </AnswerButton>
           ))}
           <WordsRow value={words[0]} disabled={busy} on={own(0) !== null} onChange={v => setWord(0, v)} onEnter={sendAll}>
-            <AnswerButton className="chat-btn solid chat-card-btn" shownAt={shownAt} disabled={busy || !ready} onAnswer={sendAll}>{t('보내기')}</AnswerButton>
+            <AnswerButton solid shownAt={shownAt} disabled={busy || !ready} onAnswer={sendAll}>{t('보내기')}</AnswerButton>
           </WordsRow>
         </div>
       ) : qs.map((x, qi) => (
@@ -130,7 +130,7 @@ export const QuestionCard: React.FC<CardProps> = ({ card, local, shownAt, onAnsw
       ))}
       <div className="chat-card-acts">
         {several && (
-          <AnswerButton className="chat-btn solid chat-card-btn" shownAt={shownAt} disabled={busy || !ready} onAnswer={sendAll}>
+          <AnswerButton solid shownAt={shownAt} disabled={busy || !ready} onAnswer={sendAll}>
             {t('보내기')}
           </AnswerButton>
         )}

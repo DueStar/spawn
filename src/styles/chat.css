@@ -399,14 +399,14 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-dl.nonum { grid-template-columns: 22px minmax(0, 1fr); }
 .chat-dl.nonum .sg { text-align: center; }
 .chat-card-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 28px; }
-.chat-card-btn { min-height: 28px; padding: 0 12px; font-size: var(--t-ui); font-weight: var(--w-name); }
+/* (a card's buttons: spawn-ui's Button sm, .chat-card-btn kept as their hook — plan 5b) */
 .chat-card .chat-btn:disabled { opacity: 0.5; cursor: default; }
 .chat-card .chat-btn:disabled:hover { color: var(--ink-2); border-color: var(--line); }
 .chat-card .chat-btn.solid:disabled:hover { background: var(--ink); color: var(--accent-ink); border-color: transparent; }
 .chat-card-hint { margin-left: auto; font-size: var(--t-meta); color: var(--ink-3); }
 .chat-card-term { font-size: var(--t-meta); }
 .chat-card-state { min-width: 0; font-size: var(--t-ui); color: var(--ink-3); }
-.chat-card-state + .chat-btn { margin-left: auto; }
+.chat-card-state + .chat-btn, .chat-card-state + .sp-button { margin-left: auto; }
 /* a fact about the call, a line of its own; "outside the sandbox" carries the amber "needs you" dot, no fill */
 .chat-card-fact { display: flex; align-items: baseline; gap: 6px; margin-top: -4px; font-size: var(--t-meta); line-height: 1.5; color: var(--ink-3); overflow-wrap: anywhere; min-width: 0; }
 .chat-card-fact > span { min-width: 0; }
