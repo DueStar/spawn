@@ -15,6 +15,8 @@ import { commandRecent } from '../../chat/slash'
 import { boxSegments } from '../../chat/boxTable'
 import { CardShell, Exact } from './AnswerSurface'
 import { copyText } from './CodeBlock'
+// spawn-ui (plan 5b): a card's buttons
+import { Button } from '@spawn-ui/react'
 
 const POLL_MS = 400
 
@@ -101,9 +103,9 @@ export const DialogCard: React.FC<{ id: string; dialog: Dialog; dialogKey: KeyFn
               {dialog.links.map(u => (
                 <div key={u} className="chat-card-dlink">
                   <code><Exact text={u} /></code>
-                  <button type="button" className="chat-btn chat-card-btn" onClick={() => { void copyText(u).then(ok => setCopied(ok ? u : '')) }}>
+                  <Button size="sm" className="chat-card-btn" onClick={() => { void copyText(u).then(ok => setCopied(ok ? u : '')) }}>
                     {copied === u ? t('복사했어요') : copied === '' ? t('복사하지 못했어요') : t('링크 복사')}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -122,11 +124,11 @@ export const DialogCard: React.FC<{ id: string; dialog: Dialog; dialogKey: KeyFn
               <input ref={field} className="chat-card-field" value={words.text} disabled={busy} placeholder={t('여기에 적어 주세요')}
                 onChange={e => setWords({ index: words.index, text: e.target.value })}
                 onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setWords(null) } }} />
-              <button type="submit" className="chat-btn solid chat-card-btn" disabled={busy || !words.text.trim()}>{t('보내기')}</button>
+              <Button type="submit" size="sm" variant="solid" className="chat-card-btn" disabled={busy || !words.text.trim()}>{t('보내기')}</Button>
             </form>
           )}
           <div className="chat-card-acts">
-            {esc && <button type="button" className="chat-btn chat-card-btn" disabled={busy} onClick={() => { void cancel() }}>{t('취소')}</button>}
+            {esc && <Button size="sm" className="chat-card-btn" disabled={busy} onClick={() => { void cancel() }}>{t('취소')}</Button>}
             <span className="chat-card-hint" role="status">{busy ? t('보내는 중…') : note ? t(note) : ''}</span>
           </div>
         </CardShell>

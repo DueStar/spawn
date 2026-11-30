@@ -25,6 +25,8 @@ import type { AnswerChoice, AnswerRefusal, AskCard } from '../../chat/types'
 import { PermissionCard, permissionTitle } from './PermissionCard'
 import { QuestionCard } from './QuestionCard'
 import { PlanCard } from './PlanCard'
+// spawn-ui (plan 5b): a card's buttons
+import { Button } from '@spawn-ui/react'
 
 export type AnswerFn = (p: { id: string; holdId: string; choice: AnswerChoice; option?: number; picks?: number[][]; other?: (string | null)[] }) => Promise<{ ok: true } | { ok: false; reason: AnswerRefusal }>
 
@@ -70,20 +72,25 @@ export const WithExact: React.FC<{ k: string; name: string; value: string; vars?
   return <>{before}<Exact text={value} />{after}</>
 }
 
-/** A button that answers: a pointer press counts only once the card had been painted a moment (and the window in front); a key on it always */
-export const AnswerButton: React.FC<{ shownAt(): number; disabled: boolean; className: string; title?: string; label?: string; describedBy?: string; onAnswer(): void; children: React.ReactNode }> = ({ shownAt, disabled, className, title, label, describedBy, onAnswer, children }) => {
+/**
+ * A button that answers: a pointer press counts only once the card had been painted a moment (and the window in front); a key on
+ * it always. A card's answer is spawn-ui's Button sm (solid: the one strong answer); `className` keeps a hand-drawn
+ * button (a question's options, .chat-card-opt)
+ */
+export const AnswerButton: React.FC<{ shownAt(): number; disabled: boolean; solid?: boolean; className?: string; title?: string; label?: string; describedBy?: string; onAnswer(): void; children: React.ReactNode }> = ({ shownAt, disabled, solid = false, className, title, label, describedBy, onAnswer, children }) => {
   const downAt = useRef<number | null>(null)
-  return (
-    <button
-      type="button" className={className} disabled={disabled} title={title} aria-label={label} aria-describedby={describedBy}
-      onPointerDown={() => { downAt.current = performance.now() }}
-      onClick={(e) => {
-        const ok = clickAccepted({ detail: e.detail, downAt: downAt.current, shownAt: shownAt(), wokeAt: lastWake() })
-        downAt.current = null
-        if (ok) onAnswer()
-      }}
-    >{children}</button>
-  )
+  const props = {
+    disabled, title, 'aria-label': label, 'aria-describedby': describedBy,
+    onPointerDown: () => { downAt.current = performance.now() },
+    onClick: (e: React.MouseEvent) => {
+      const ok = clickAccepted({ detail: e.detail, downAt: downAt.current, shownAt: shownAt(), wokeAt: lastWake() })
+      downAt.current = null
+      if (ok) onAnswer()
+    },
+  }
+  return className
+    ? <button type="button" className={className} {...props}>{children}</button>
+    : <Button size="sm" variant={solid ? 'solid' : 'outline'} className="chat-card-btn" {...props}>{children}</Button>
 }
 
 /** A card's frame: the amber edge, its head (dot, title, kind), its body; the arrows move between its buttons */
@@ -171,7 +178,7 @@ export function cardState(card: AskCard, local: CardLocal): { text: string; term
 export const StateLine: React.FC<{ state: { text: string; terminal: boolean }; onTerminal(): void; solid?: boolean }> = ({ state, onTerminal, solid = false }) => (
   <div className="chat-card-acts">
     <span className="chat-card-state">{t(state.text)}</span>
-    {state.terminal && <button type="button" className={`chat-btn${solid ? ' solid' : ''} chat-card-btn`} onClick={onTerminal}>{t('터미널에서 답하기')}</button>}
+    {state.terminal && <Button size="sm" variant={solid ? 'solid' : 'outline'} className="chat-card-btn" onClick={onTerminal}>{t('터미널에서 답하기')}</Button>}
   </div>
 )
 

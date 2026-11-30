@@ -116,7 +116,7 @@ describe('the cards\' sources', () => {
     }
     expect(card.some(r => /\.chat-card\.ask::before/.test(r.sel) && /--amber/.test(r.body))).toBe(true)
     const src = read(CARDS[1])
-    expect(src).toMatch(/className="chat-btn solid chat-card-btn"[^\n]*>\{t\('허용'\)\}/)
+    expect(src).toMatch(/<AnswerButton solid [^\n]*>\{t\('허용'\)\}/)
     for (const line of src.split('\n').filter(l => /\{t\('(거부|항상 허용)'\)\}/.test(l))) expect(line).not.toMatch(/solid/)
   })
 

@@ -129,12 +129,12 @@ export const PermissionCard: React.FC<CardProps> = ({ card, who, local, shownAt,
       {card.agent && <Fact>{t('보조 에이전트의 요청이에요')}</Fact>}
       {state ? <StateLine state={state} onTerminal={onTerminal} /> : (
         <div className="chat-card-acts">
-          <AnswerButton className="chat-btn solid chat-card-btn" shownAt={shownAt} disabled={busy || !allSeen} title={gate} onAnswer={() => onAnswer('allow')} describedBy={allowDescribedBy}>{t('허용')}</AnswerButton>
+          <AnswerButton solid shownAt={shownAt} disabled={busy || !allSeen} title={gate} onAnswer={() => onAnswer('allow')} describedBy={allowDescribedBy}>{t('허용')}</AnswerButton>
           {card.always && (
-            <AnswerButton className="chat-btn chat-card-btn" shownAt={shownAt} disabled={busy || !allSeen} onAnswer={() => onAnswer('always')}
+            <AnswerButton shownAt={shownAt} disabled={busy || !allSeen} onAnswer={() => onAnswer('always')}
               title={gate ?? t('이 세션 동안 같은 요청은 묻지 않아요: {rule}', { rule: card.always.rule })} describedBy={[`${card.key}-rule`, ...(gate ? [hintId] : [])].join(' ')}>{t('항상 허용')}</AnswerButton>
           )}
-          <AnswerButton className="chat-btn chat-card-btn" shownAt={shownAt} disabled={busy} onAnswer={() => onAnswer('deny')}>{t('거부')}</AnswerButton>
+          <AnswerButton shownAt={shownAt} disabled={busy} onAnswer={() => onAnswer('deny')}>{t('거부')}</AnswerButton>
           <span className="chat-card-hint" id={hintId}>
             {busy ? t('보내는 중…') : gate ?? (local.retry ? t('보내지 못했어요 · 다시 눌러 주세요') : t('거부하면 {name}{iga} 다른 방법을 찾을 수 있어요', nameVars(who.name)))}
           </span>

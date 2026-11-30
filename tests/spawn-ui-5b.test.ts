@@ -88,3 +88,22 @@ describe('settings buttons → Button md', () => {
     expect(c).toMatch(/\.set-presets \.sp-button \{ padding: 3px 10px; font-size: var\(--t-meta\); \}/)
   })
 })
+
+describe('card buttons → Button sm', () => {
+  const files = ['AnswerSurface.tsx', 'DialogCard.tsx', 'PermissionCard.tsx', 'PlanCard.tsx', 'QuestionCard.tsx']
+  it('no hand-made chat-card-btn button left; each card button is a Button sm (chat-card-btn stays as its hook)', () => {
+    for (const f of files) {
+      const s = src('components', 'chat', f)
+      expect(s, f).not.toMatch(/className=\{?[`"]chat-btn[^`"]*chat-card-btn/)
+      expect(s, f).not.toMatch(/className="chat-btn( solid)? chat-card-btn"/)
+    }
+    const a = src('components', 'chat', 'AnswerSurface.tsx')
+    expect(a).toMatch(/<Button size="sm" variant=\{solid \? 'solid' : 'outline'\} className="chat-card-btn"/)
+    expect(src('components', 'chat', 'PermissionCard.tsx')).toMatch(/<AnswerButton solid [^\n]*>\{t\('허용'\)\}/)
+  })
+  it('spawn\'s own chat-card-btn rule is gone (the Button draws it); the state line still pushes it right', () => {
+    const c = css('chat.css')
+    expect(c).not.toMatch(/\.chat-card-btn\s*\{/)
+    expect(c).toMatch(/\.chat-card-state \+ \.sp-button/)
+  })
+})

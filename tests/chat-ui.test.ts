@@ -367,9 +367,9 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     }
     // (one dependency added on purpose, @phosphor-icons/react 2.1.10 (MIT) — the icon system;
     // anything else new still fails here; build.nsis and the nsis target, the Windows installer, add no dependency;
-    // plan 5a/5b: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.4.3 (MIT, spawn's own design system) as devDependencies
+    // plan 5a/5b: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.4.4 (MIT, spawn's own design system) as devDependencies
     // from vendor/spawn-ui, with what they bring (@base-ui/react, @floating-ui/*, and base-ui's optional date-fns 4 peer that npm 10's npm ci wants in the lock), all dev: tests/spawn-ui-install.test.ts)
-    expect(sha('package.json')).toBe('b75b842c96266858af244a1df6065681b55b56f3b5c3101b7c6abe672b4fbc34')
-    expect(sha('package-lock.json')).toBe('6a45c07df01cc3d7db7b3a16d6059cc273b321d8d5c7022ed93dcc4345488d04')
+    expect(sha('package.json')).toBe('7e5ef35ed27affc126bfacfb6f2f54418bb6746406c846ad946f1b76be7ebec5')
+    expect(sha('package-lock.json')).toBe('c488f539981325296b19b681a0edce61fc47439d2d03d10163c8e51838bf56eb')
   })
 })

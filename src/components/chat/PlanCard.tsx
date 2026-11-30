@@ -34,8 +34,8 @@ export const PlanCard: React.FC<CardProps> = ({ card, local, shownAt, onAnswer, 
       )}
       {card.holdId && !cardState(card, local) ? (
         <div className="chat-card-acts">
-          <AnswerButton className="chat-btn solid chat-card-btn" shownAt={shownAt} disabled={local.busy !== null} onAnswer={() => onAnswer('allow')}>{t('승인')}</AnswerButton>
-          <AnswerButton className="chat-btn chat-card-btn" shownAt={shownAt} disabled={local.busy !== null} onAnswer={() => onAnswer('deny')}>{t('계속 계획하기')}</AnswerButton>
+          <AnswerButton solid shownAt={shownAt} disabled={local.busy !== null} onAnswer={() => onAnswer('allow')}>{t('승인')}</AnswerButton>
+          <AnswerButton shownAt={shownAt} disabled={local.busy !== null} onAnswer={() => onAnswer('deny')}>{t('계속 계획하기')}</AnswerButton>
           <span className="chat-card-hint">{local.busy !== null ? t('보내는 중…') : local.retry ? t('보내지 못했어요 · 다시 눌러 주세요') : ''}</span>
           <button type="button" className="chat-link-btn chat-card-term" onClick={onTerminal} title={t('수정 자동 허용으로 승인하려면 터미널에서 골라 주세요')}>{t('터미널에서 답하기')}</button>
         </div>
