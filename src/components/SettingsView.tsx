@@ -9,8 +9,8 @@ import { bridge, type AppSettings, type SettingsPatch } from '../desktop'
 import { useSettings, changeSettings } from '../settingsStore'
 import { cloudErrorText, useCloud } from '../cloudStore'
 import { CloseIcon } from './Icons'
-// spawn-ui (plan 5b): the settings switch
-import { Switch } from '@spawn-ui/react'
+// spawn-ui (plan 5b): the settings switch and buttons
+import { Button, Switch } from '@spawn-ui/react'
 import { t, tSense, locale } from '../i18n'
 import { isMac, modLabel, platformWord } from '../platform'
 import { termFontLabel } from '../termFont'
@@ -70,14 +70,14 @@ const ToolsSection: React.FC<{ s: AppSettings; set: (part: Partial<AppSettings['
     <p className="set-lead">{t('Claude Code 말고도 터미널에서 도는 AI 도구를 세션으로 열 수 있어요. 새 세션을 열 때 고를 수 있어요.')}</p>
     <div className="set-row">
       <span className="set-text"><b>Claude Code</b><small>{t('훅으로 도구 사용, 확인 필요, 사용량, 이어하기까지 모두 연결돼요')}</small></span>
-      <span className="set-actions">{isDefault('claude') ? <span className="set-tag">{t('기본')}</span> : <button className="set-btn ghost" onClick={() => set({ defaultTool: 'claude' })}>{t('기본으로')}</button>}</span>
+      <span className="set-actions">{isDefault('claude') ? <span className="set-tag">{t('기본')}</span> : <Button size="md" variant="ghost" onClick={() => set({ defaultTool: 'claude' })}>{t('기본으로')}</Button>}</span>
     </div>
     {tools.map(x => (
       <div className="set-row" key={x.id}>
         <span className="set-text"><b>{x.name}</b><small className="set-mono">{x.command}</small></span>
         <span className="set-actions">
-          {isDefault(x.id) ? <span className="set-tag">{t('기본')}</span> : <button className="set-btn ghost" onClick={() => set({ defaultTool: x.id })}>{t('기본으로')}</button>}
-          <button className="set-btn ghost" onClick={() => remove(x.id)}>{t('삭제')}</button>
+          {isDefault(x.id) ? <span className="set-tag">{t('기본')}</span> : <Button size="md" variant="ghost" onClick={() => set({ defaultTool: x.id })}>{t('기본으로')}</Button>}
+          <Button size="md" variant="ghost" onClick={() => remove(x.id)}>{t('삭제')}</Button>
         </span>
       </div>
     ))}
@@ -87,14 +87,14 @@ const ToolsSection: React.FC<{ s: AppSettings; set: (part: Partial<AppSettings['
           <b>{t('도구 추가')}</b>
           <small>{t('터미널에서 그 도구를 실행하는 명령을 적어 주세요. 도구는 직접 설치해야 해요.')}</small>
           <span className="set-presets">{PRESETS.filter(p => !tools.some(x => x.command === p.command)).map(p => (
-            <button key={p.command} className="set-btn ghost" onClick={() => { setName(p.name); setCommand(p.command) }}>{p.name}</button>
+            <Button key={p.command} size="md" variant="ghost" onClick={() => { setName(p.name); setCommand(p.command) }}>{p.name}</Button>
           ))}</span>
         </span>
         <span className="set-tool-form">
           <input value={name} onChange={e => setName(e.target.value)} placeholder={t('이름')} aria-label={t('이름')} maxLength={30} />
           <input className="set-mono" value={command} onChange={e => setCommand(e.target.value)} placeholder={t('명령 (예: codex)')} aria-label={t('명령')} maxLength={300}
             onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) add() }} />
-          <button className="set-btn" onClick={add} disabled={!name.trim() || !command.trim()}>{t('추가')}</button>
+          <Button size="md" onClick={add} disabled={!name.trim() || !command.trim()}>{t('추가')}</Button>
         </span>
       </div>
     )}
@@ -206,8 +206,8 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             <div className="set-row">
               <span className="set-text"><b>{t('기본 작업 폴더')}</b><small>{s.session.defaultCwd || t('문서 (기본값)')}</small></span>
               <span className="set-actions">
-                {s.session.defaultCwd && <button className="set-btn ghost" onClick={() => set('session', { defaultCwd: '' })}>{t('초기화')}</button>}
-                <button className="set-btn" onClick={pickFolder}>{t('폴더 선택')}</button>
+                {s.session.defaultCwd && <Button size="md" variant="ghost" onClick={() => set('session', { defaultCwd: '' })}>{t('초기화')}</Button>}
+                <Button size="md" onClick={pickFolder}>{t('폴더 선택')}</Button>
               </span>
             </div>
             <Choice label={t('모델')} hint={t('기본값은 Claude Code 설정을 따라요')} value={s.session.model} options={[['', t('기본값')], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku']]} onChange={v => set('session', { model: v })} />
@@ -242,7 +242,7 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             {onFeedback && (
               <div className="set-row">
                 <span className="set-text"><b>{t('의견 보내기')}</b><small>{t('고쳤으면 하는 것, 더해졌으면 하는 것을 GitHub 이슈로 보내요. 원하면 화면 위치도 찍을 수 있어요')}</small></span>
-                <button className="set-btn" onClick={onFeedback}>{t('보내기')}</button>
+                <Button size="md" onClick={onFeedback}>{t('보내기')}</Button>
               </div>
             )}
           </>}
@@ -260,17 +260,17 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
               </span>
               <span className="set-actions">
                 {cloud?.enabled && (cloud.user
-                  ? <><button className="set-btn" onClick={() => bridge?.cloud.sync()}>{t('지금 동기화')}</button><button className="set-btn ghost" onClick={() => bridge?.cloud.signOut()}>{t('로그아웃')}</button></>
-                  : <button className="set-btn" onClick={() => bridge?.cloud.signIn()}>{t('Google로 로그인')}</button>)}
+                  ? <><Button size="md" onClick={() => bridge?.cloud.sync()}>{t('지금 동기화')}</Button><Button size="md" variant="ghost" onClick={() => bridge?.cloud.signOut()}>{t('로그아웃')}</Button></>
+                  : <Button size="md" onClick={() => bridge?.cloud.signIn()}>{t('Google로 로그인')}</Button>)}
               </span>
             </div>
             <div className="set-row">
               <span className="set-text"><b>{t('백업')}</b><small>{t('도감과 기록을 JSON 파일로 내보내요')}</small></span>
-              <button className="set-btn" onClick={exportBackup}>{t('내보내기')}</button>
+              <Button size="md" onClick={exportBackup}>{t('내보내기')}</Button>
             </div>
             <div className="set-row">
               <span className="set-text"><b>{t('데이터 폴더')}</b><small>{t('pokedex.json이 저장된 폴더예요')}</small></span>
-              <button className="set-btn ghost" onClick={() => bridge?.data.openFolder()}>{t('열기')}</button>
+              <Button size="md" variant="ghost" onClick={() => bridge?.data.openFolder()}>{t('열기')}</Button>
             </div>
             {note && <p className="set-note">{note}</p>}
           </>}

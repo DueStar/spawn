@@ -549,10 +549,7 @@
 .set-text small { font-size: var(--t-meta); color: var(--ink-3); line-height: 1.45; overflow-wrap: anywhere; }
 .set-actions { display: flex; gap: 6px; flex: none; }
 /* A hairline button; .primary is solid --ink (yellow is for the chosen session and send only) */
-.set-btn { flex: none; font: inherit; font-size: var(--t-ui); font-weight: var(--w-name); padding: 6px 12px; border-radius: var(--r-s); border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; white-space: nowrap; }
-.set-btn:hover { border-color: var(--line-hover); background: var(--hover); }
-.set-btn.ghost { background: transparent; color: var(--ink-2); }
-.set-btn.ghost:hover { color: var(--ink); background: var(--hover); }
+/* (the settings buttons: spawn-ui's Button md — outline, ghost, solid — plan 5b) */
 /* (the settings switch: spawn-ui's Switch — plan 5b) */
 .set-times { display: flex; align-items: center; gap: 6px; font-size: var(--t-ui); color: var(--ink-2); }
 .set-times input { font: inherit; font-size: var(--t-ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 4px 6px; color-scheme: dark; }
@@ -570,10 +567,6 @@
   .set-row { flex-wrap: wrap; gap: 8px; }
   .set-row:has(> .sp-switch) { flex-wrap: nowrap; }
 }
-.set-btn.primary { background: var(--ink); border-color: transparent; color: var(--accent-ink); }
-.set-btn.primary:hover { background: var(--ink); filter: brightness(1.08); }
-.set-btn:disabled { opacity: 0.45; cursor: default; }
-.set-btn:disabled:hover { border-color: var(--line); background: transparent; }
 /* 설정 › AI 도구 */
 .set-mono { font-family: 'Monaspace Neon Var', 'Monaspace Neon', 'Pretendard Variable', 'Apple SD Gothic Neo', 'SF Mono', Menlo, monospace; }
 /* A Mac: Menlo (on every Mac) before the proportional faces, as in the terminal (src/termFont.ts) */
@@ -581,7 +574,7 @@
 .set-tag { font-size: var(--t-meta); color: var(--ink-3); padding: 6px 4px; }
 .set-tool-add { flex-direction: column; align-items: stretch; gap: 10px; }
 .set-presets { display: flex; gap: 6px; margin-top: 6px; }
-.set-presets .set-btn { padding: 3px 10px; font-size: var(--t-meta); }
+.set-presets .sp-button { padding: 3px 10px; font-size: var(--t-meta); }
 .set-tool-form { display: flex; gap: 6px; }
 .set-tool-form input { font: inherit; font-size: var(--t-ui); color: var(--ink); min-width: 0; padding: 6px 9px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--card); }
 .set-tool-form input:first-child { width: 120px; flex: none; }
