@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.10.21
+- 채팅에서 /usage(/cost, /stats)를 보내면 터미널로 가지 않고 채팅에 사용량 카드가 떠요. 5시간·주간 한도(초기화 시각 포함), 남은 컨텍스트, 모델과 생각 정도가 보여요. 세션 비용과 활동 통계는 카드의 "터미널에서 열기"로 볼 수 있어요.
+- 설정·랭킹의 버튼과 채팅 카드(허락·질문·계획·선택 창)의 버튼을 spawn 디자인 시스템(spawn-ui)에서 가져오도록 바꿨어요. 보이는 모습은 그대로예요.
+
 ### 1.10.20
 - 채팅에 번호 목록(1. 2. 3.)을 보내면 "선택" 카드로 잘못 뜨던 문제를 고쳤어요. 내가 쓴 목록은 이제 그냥 내 메시지로 보여요.
 - 맥 버전도 다시 나와요(1.10.19는 맥 빌드가 실패해서 윈도우만 나갔어요).
@@ -582,6 +586,10 @@
 
 ## spawn (English)
 
+### 1.10.21
+- /usage (/cost, /stats) sent from the chat opens a usage card in the chat instead of going to the terminal: the 5-hour and weekly limits with when they reset, the context left, the model and effort. The session's cost and activity stats are one click away (Open in the terminal).
+- The buttons of Settings, the leaderboard and the chat's cards (permission, question, plan, dialog) come from spawn's design system (spawn-ui). They look the same.
+
 ### 1.10.20
 - A numbered list (1. 2. 3.) you sent in the chat no longer shows as a "Choose" card. Your own list stays your message.
 - The Mac version is out again (1.10.19's Mac build failed, so only Windows got it).
@@ -1021,6 +1029,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.10.21
+- チャットで /usage（/cost、/stats）を送ると、ターミナルに行かずチャットに使用量カードが出ます。5時間・週間の上限（リセット時刻つき）、残りのコンテキスト、モデルと思考の深さが見られます。セッションの費用と利用統計はカードの「ターミナルで開く」から。
+- 設定・ランキングのボタンとチャットのカード（許可・質問・計画・選択）のボタンを spawn のデザインシステム（spawn-ui）から使うようにしました。見た目は同じです。
 
 ### 1.10.20
 - チャットで番号付きリスト（1. 2. 3.）を送ると「選択」カードとして表示されていた問題を修正しました。自分のリストは自分のメッセージとして表示されます。
