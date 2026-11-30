@@ -218,8 +218,7 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-think .chat-prose code { color: var(--ink-2); }
 .chat-think .chat-cut { margin: 4px 0 0; color: var(--ink-3); font-size: var(--t-meta); }
 .chat-notice { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 22px; font-size: var(--t-ui); color: var(--ink-3); }
-.chat-link-btn { min-height: 22px; padding: 0 2px; border: 0; background: none; color: var(--ink-2); font: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.28); text-underline-offset: 3px; cursor: pointer; border-radius: var(--r-xs); }
-.chat-link-btn:hover { color: var(--ink); text-decoration-color: var(--ink); }
+/* (the link buttons: spawn-ui's Button link, .chat-link-btn kept as their hook — plan 5b) */
 
 /* working / waiting, at the end; the same height when nothing shows (no jump when work starts) */
 .chat-status { display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: 2px; font-size: var(--t-ui); color: var(--ink-3); }
@@ -242,7 +241,9 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-banner-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .chat-banner .chat-btn { min-height: 28px; padding: 0 12px; font-size: var(--t-ui); }
 .chat-note { flex: none; max-width: var(--read-w); margin: 10px auto 0; padding: 0 16px; text-align: center; font-size: var(--t-meta); color: var(--ink-3); }
-.chat-note .chat-link-btn { font-size: var(--t-meta); color: var(--ink-3); }
+.chat-note .chat-link-btn.sp-button--link { font-size: var(--t-meta); color: var(--ink-3); }
+/* (as before: in the note, a hovered link keeps its quiet colour; only its underline brightens) */
+.chat-note .chat-link-btn:not(:disabled):hover { color: var(--ink-3); }
 .chat-note-more { margin-top: 4px; }
 
 /* a new session: who is waiting, where, and how to send */
@@ -404,7 +405,7 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-card .chat-btn:disabled:hover { color: var(--ink-2); border-color: var(--line); }
 .chat-card .chat-btn.solid:disabled:hover { background: var(--ink); color: var(--accent-ink); border-color: transparent; }
 .chat-card-hint { margin-left: auto; font-size: var(--t-meta); color: var(--ink-3); }
-.chat-card-term { font-size: var(--t-meta); }
+.chat-card-term.chat-link-btn.sp-button--link { font-size: var(--t-meta); }
 .chat-card-state { min-width: 0; font-size: var(--t-ui); color: var(--ink-3); }
 .chat-card-state + .chat-btn, .chat-card-state + .sp-button { margin-left: auto; }
 /* a fact about the call, a line of its own; "outside the sandbox" carries the amber "needs you" dot, no fill */
@@ -474,7 +475,7 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-ch-ewords { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-ch-cut { flex: none; white-space: nowrap; }
 .chat-ch-note { margin: 2px 14px 4px; font-size: var(--t-meta); line-height: 1.6; color: var(--ink-3); }
-.chat-ch-note .chat-link-btn { font-size: var(--t-meta); }
+.chat-ch-note .chat-link-btn.sp-button--link { font-size: var(--t-meta); }
 /* the diff grid, at the panel's size and wrapped (nothing out of sight to the right) */
 .chat-ch-lines { padding: 2px 0; font-family: 'Monaspace Neon Var', Consolas, 'SF Mono', Menlo, monospace; font-weight: var(--w-mono); font-size: var(--t-meta); line-height: 1.55; }
 .chat-ch-lines .chat-dl { grid-template-columns: 32px 14px minmax(0, 1fr); min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -483,7 +484,8 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 /* what the panel cannot know, always said */
 .chat-ch-foot { flex: none; padding: 8px 14px 10px; border-top: 1px solid var(--line); font-size: var(--t-micro); line-height: 1.5; color: var(--ink-3); }
 .chat-ch-foot p { margin: 0; }
-.chat-card-more { align-self: flex-start; margin-top: -6px; font-size: var(--t-meta); }
+.chat-card-more { align-self: flex-start; margin-top: -6px; }
+.chat-card-more.chat-link-btn.sp-button--link { font-size: var(--t-meta); }
 
 /* find in the conversation: the terminal's .term-search place and size, in the chat's greys; the matches are
    painted with the Custom Highlight API (no markup touched), every one a light grey, the current one a stronger grey

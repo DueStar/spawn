@@ -14,6 +14,8 @@
 import React, { useState } from 'react'
 import { t } from '../../i18n'
 import { AnswerButton, CardShell, Exact, StateLine, cardState, type CardProps } from './AnswerSurface'
+// spawn-ui (plan 5b): the link buttons
+import { Button } from '@spawn-ui/react'
 
 type Question = NonNullable<CardProps['card']['question']> & { multiSelect?: true }
 
@@ -135,7 +137,7 @@ export const QuestionCard: React.FC<CardProps> = ({ card, local, shownAt, onAnsw
           </AnswerButton>
         )}
         <span className="chat-card-hint">{hint || (several && !ready ? t('모든 질문에 골라 주거나 직접 적어 주세요') : '')}</span>
-        <button type="button" className="chat-link-btn chat-card-term" onClick={onTerminal}>{t('터미널에서 답하기')}</button>
+        <Button variant="link" className="chat-link-btn chat-card-term" onClick={onTerminal}>{t('터미널에서 답하기')}</Button>
       </div>
     </CardShell>
   )

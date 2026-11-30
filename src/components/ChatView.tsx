@@ -63,6 +63,8 @@ import { AgentPanel, AgentStrip, useAgentChips, useAgentWidth } from './chat/Age
 import { cardNote, screenDialogs, shownCard } from '../chat/answer'
 import { findOwner, noticeText, overlayOpen } from '../chat/find'
 import { appShortcut } from '../keys'
+// spawn-ui (plan 5b): the link buttons
+import { Button } from '@spawn-ui/react'
 
 export interface ChatViewProps {
   term: TerminalInfo
@@ -94,10 +96,10 @@ const VersionNote: React.FC<{ version: string | null; onHelp?: () => void }> = (
   return (
     <div className="chat-note">
       {t('확인하지 않은 Claude Code 버전({version})이에요. 이상하면 터미널로 보세요', { version: version ?? '?' })}
-      {' '}<button type="button" className="chat-link-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>{t('자세히')}</button>
+      {' '}<Button variant="link" className="chat-link-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>{t('자세히')}</Button>
       {more && <div className="chat-note-more">
         {t('이 버전에서는 허락·질문 버튼이 꺼지고 터미널에서 답해요')}
-        {onHelp && <>{' '}<button type="button" className="chat-link-btn" onClick={onHelp}>{t('설정에서 더 보기')}</button></>}
+        {onHelp && <>{' '}<Button variant="link" className="chat-link-btn" onClick={onHelp}>{t('설정에서 더 보기')}</Button></>}
       </div>}
     </div>
   )
@@ -187,11 +189,11 @@ const NoticeRow: React.FC<{ item: NoticeItem }> = ({ item }) => {
       <span>{text}</span>
       {kind === 'remote' && item.text && <>
         <span aria-hidden="true">·</span>
-        <button type="button" className="chat-link-btn" title={item.text} onClick={() => openUrlFromChat(item.text!)}>{t('링크 열기')}</button>
+        <Button variant="link" className="chat-link-btn" title={item.text} onClick={() => openUrlFromChat(item.text!)}>{t('링크 열기')}</Button>
       </>}
       {kind === 'unknown-block' && <>
         <span aria-hidden="true">·</span>
-        <button type="button" className="chat-link-btn" onClick={onTerminal}>{t('터미널로 보기')}</button>
+        <Button variant="link" className="chat-link-btn" onClick={onTerminal}>{t('터미널로 보기')}</Button>
       </>}
     </div>
   )

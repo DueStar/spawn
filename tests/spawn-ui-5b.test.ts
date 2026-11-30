@@ -107,3 +107,28 @@ describe('card buttons → Button sm', () => {
     expect(c).toMatch(/\.chat-card-state \+ \.sp-button/)
   })
 })
+
+describe('link buttons → Button link', () => {
+  const files = [['components', 'chat', 'ChangesPanel.tsx'], ['components', 'chat', 'FullView.tsx'], ['components', 'chat', 'PermissionCard.tsx'], ['components', 'chat', 'PlanCard.tsx'],
+    ['components', 'chat', 'QuestionCard.tsx'], ['components', 'chat', 'ShellRow.tsx'], ['components', 'chat', 'UsageCard.tsx'], ['components', 'ChatView.tsx'], ['SystemPage.tsx']]
+  it('no hand-made chat-link-btn button left; each is a Button link (the class stays as a hook for find and the harness)', () => {
+    for (const f of files) {
+      const s = src(...f)
+      expect(s, f.join('/')).not.toMatch(/<button[^>]*chat-link-btn/)
+      expect(s, f.join('/')).toMatch(/<Button variant="link"/)
+    }
+  })
+  it('spawn\'s own .chat-link-btn base rules are gone; the context rules stay', () => {
+    const c = css('chat.css')
+    expect(c).not.toMatch(/(^|\n)\.chat-link-btn\s*\{/)
+    expect(c).not.toMatch(/(^|\n)\.chat-link-btn:hover\s*\{/)
+    expect(c).toMatch(/\.chat-note \.chat-link-btn\.sp-button--link\s*\{/)
+  })
+  it('a font-size spawn sets on a link outweighs spawn-ui\'s .sp-button--link.sp-button--sm (whatever the CSS order)', () => {
+    const c = css('chat.css')
+    for (const m of c.matchAll(/([^{}]*)\{([^}]*)\}/g)) {
+      if (!/chat-link-btn|chat-card-term|chat-card-more/.test(m[1]) || !/font-size/.test(m[2])) continue
+      for (const sel of m[1].split(',')) expect((sel.match(/\.[\w-]+/g) ?? []).length, sel.trim()).toBeGreaterThanOrEqual(3)
+    }
+  })
+})

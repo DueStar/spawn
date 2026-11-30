@@ -11,7 +11,7 @@ import { t } from '../../i18n'
 import { formatClockTime, formatResetDay, formatResetFull } from '../../meters'
 import { effortLabel, type ComposerControl } from './ControlRow'
 // spawn-ui (plan 5b): the bars and ×
-import { IconButton, Meter } from '@spawn-ui/react'
+import { Button, IconButton, Meter } from '@spawn-ui/react'
 import { XIcon as X } from '@phosphor-icons/react/dist/csr/X'
 
 interface LimitRow { label: string; value?: number; resetsAt?: number; long: boolean }
@@ -69,7 +69,7 @@ export const UsageCard: React.FC<{ control: ComposerControl; onClose(): void; on
       )}
       <div className="chat-usage-foot">
         <span>{t('세션 비용과 활동 통계는 터미널에서 볼 수 있어요')}</span>
-        <button type="button" className="chat-link-btn" onClick={onTerminal}>{t('터미널에서 열기')}</button>
+        <Button variant="link" className="chat-link-btn" onClick={onTerminal}>{t('터미널에서 열기')}</Button>
       </div>
     </div>
   )

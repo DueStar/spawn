@@ -13,7 +13,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
-import { Switch } from '@spawn-ui/react'
+import { Button, Switch } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
@@ -142,7 +142,7 @@ const Controls: React.FC = () => {
         <div className="sys-row">
           <button className="chat-btn">기본</button>
           <button className="chat-btn solid">강조</button>
-          <button className="chat-link-btn">글자 버튼</button>
+          <Button variant="link" className="chat-link-btn">글자 버튼</Button>
           <button className="w-update available" title="업데이트"><AppIcons.UpdateIcon size={14} /></button>
           <button className="w-update downloading" disabled title="받는 중"><AppIcons.UpdateIcon size={14} /></button>
           <button className="w-update available failed" title="실패"><AppIcons.UpdateIcon size={14} /></button>
