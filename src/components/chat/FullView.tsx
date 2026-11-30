@@ -10,6 +10,8 @@ import { parseMarkdown } from '../../chat/markdown'
 import { CopyButton } from './CodeBlock'
 import { Markdown } from './Markdown'
 import { useChatContext } from './context'
+// spawn-ui (plan 5b): the link buttons
+import { Button } from '@spawn-ui/react'
 
 export interface FullState { title: string; loading: boolean; text?: string; md?: boolean; truncated?: boolean; error?: 'gone' | 'unknown' | 'none' }
 
@@ -17,7 +19,7 @@ export interface FullState { title: string; loading: boolean; text?: string; md?
 export const FullButton: React.FC<{ itemId: string; title: string; label?: string }> = ({ itemId, title, label }) => {
   const { openFull } = useChatContext()
   if (!openFull) return null
-  return <button type="button" className="chat-link-btn chat-full-btn" onClick={() => openFull(itemId, title)}>{label ?? t('전체 보기')}</button>
+  return <Button variant="link" className="chat-link-btn chat-full-btn" onClick={() => openFull(itemId, title)}>{label ?? t('전체 보기')}</Button>
 }
 
 const ERRORS: Record<NonNullable<FullState['error']>, string> = {

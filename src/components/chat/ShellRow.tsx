@@ -10,6 +10,8 @@ import { t } from '../../i18n'
 import type { ShellItem } from '../../chat/types'
 import { useRowOpen } from './context'
 import { FullButton } from './FullView'
+// spawn-ui (plan 5b): the link buttons
+import { Button } from '@spawn-ui/react'
 
 const FOLD_LINES = 12
 
@@ -34,9 +36,9 @@ export const ShellRow: React.FC<{ item: ShellItem; time: string | null }> = ({ i
           </pre>
         )}
         {long && (
-          <button type="button" className="chat-link-btn chat-shell-more" onClick={() => setOpen(!open)}>
+          <Button variant="link" className="chat-link-btn chat-shell-more" onClick={() => setOpen(!open)}>
             {open ? t('접기') : t('{n}줄 더 보기', { n: lines - FOLD_LINES })}
-          </button>
+          </Button>
         )}
         {item.truncated && <p className="chat-tool-note">{t('출력이 길어서 앞부분만 보여요')} <FullButton itemId={item.id} title={`! ${item.command}`} /></p>}
       </div>

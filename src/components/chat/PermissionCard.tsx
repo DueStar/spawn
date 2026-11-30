@@ -14,6 +14,8 @@ import React, { useCallback, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import type { AskCard, DiffLine } from '../../chat/types'
 import { AnswerButton, CardShell, Exact, StateLine, WithExact, cardState, nameVars, useSeenToEnd, type CardProps } from './AnswerSurface'
+// spawn-ui (plan 5b): the link buttons
+import { Button } from '@spawn-ui/react'
 
 /** The card's title by tool ({tool}: the tool's own name) */
 export function permissionTitle(card: AskCard): string {
@@ -138,7 +140,7 @@ export const PermissionCard: React.FC<CardProps> = ({ card, who, local, shownAt,
           <span className="chat-card-hint" id={hintId}>
             {busy ? t('보내는 중…') : gate ?? (local.retry ? t('보내지 못했어요 · 다시 눌러 주세요') : t('거부하면 {name}{iga} 다른 방법을 찾을 수 있어요', nameVars(who.name)))}
           </span>
-          <button type="button" className="chat-link-btn chat-card-term" onClick={onTerminal}>{t('터미널에서 보기')}</button>
+          <Button variant="link" className="chat-link-btn chat-card-term" onClick={onTerminal}>{t('터미널에서 보기')}</Button>
         </div>
       )}
       {card.always && !state && <AlwaysRule id={`${card.key}-rule`} rule={card.always.rule} />}

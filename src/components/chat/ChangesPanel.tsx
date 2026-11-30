@@ -24,6 +24,8 @@ import { isRemotePath } from '../../chat/markdown'
 import { chatStore } from '../../chat/store'
 import type { ChangeEdit, ChangeFile, DiffBlock } from '../../chat/types'
 import { ChevIcon, XIcon } from './ChatIcons'
+// spawn-ui (plan 5b): the link buttons
+import { Button } from '@spawn-ui/react'
 
 const svg = (size: number, body: React.ReactNode) => (
   <svg className="ico" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{body}</svg>
@@ -102,12 +104,12 @@ export const EditSection: React.FC<{ edit: ChangeEdit; n: number; onReload(): vo
         <p className="chat-ch-note">
           <span>{t('기록이 바뀌어서 이 수정을 다시 읽지 못했어요')}</span>
           <span aria-hidden="true"> · </span>
-          <button type="button" className="chat-link-btn" onClick={onReload}>{t('다시 읽기')}</button>
+          <Button variant="link" className="chat-link-btn" onClick={onReload}>{t('다시 읽기')}</Button>
         </p>
       )}
       {edit.state === 'ok' && !diff && (
         <p className="chat-ch-note">
-          <button type="button" className="chat-link-btn" disabled={loading} onClick={() => onLoad(edit)}>{t('이 수정 보기')}</button>
+          <Button variant="link" className="chat-link-btn" disabled={loading} onClick={() => onLoad(edit)}>{t('이 수정 보기')}</Button>
         </p>
       )}
       {edit.state === 'ok' && diff && diff.hunks.length > 0 && (
