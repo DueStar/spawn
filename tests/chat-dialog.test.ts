@@ -80,6 +80,33 @@ describe('parseDialog', () => {
     expect(q.selected).toBe(0)
     expect(q.esc).toBe(true)
   })
+  // (2026-11-30: a numbered list the user sent showed as a 선택 card) the user's own message on the screen starts with
+  // the prompt's ❯, so "❯ 1. …" under it looked like a dialog with its first option marked. A dialog takes the prompt
+  // box's place: a list in the prompt box (a rule right over the marked row), or one with the prompt box under it
+  // (the message sent, or queued while Claude works), is the user's words
+  const LIST = [
+    '❯ 1. animation-principles',
+    '     디즈니 애니메이션 12원칙을 스킬로 정리한 모음',
+    '     https://github.com/dylantarre/animation-principles',
+    '  2. motion-skills',
+    '     모션그래픽, 영상 스킬 55개. 필요한 팩만 골라 설치',
+    '  3. threejs-skills',
+    '     웹에서 돌아가는 3D를 잡아주는 스킬',
+  ]
+  const R = '─'.repeat(100)
+  const FOOT = '  ⏸ manual mode on · ? for shortcuts'
+  it('a numbered list the user typed or sent is no dialog (the prompt box is there)', () => {
+    // typed, still in the prompt box
+    expect(parseDialog(['● 확인하는 중이에요.', '', R, ...LIST, R, FOOT].join('\n'))).toBeNull()
+    // sent: the message in the record, the empty prompt box under it
+    expect(parseDialog(['● 확인하는 중이에요.', '', ...LIST, '', '● 받았어요.', '', R, '❯ ', R, FOOT].join('\n'))).toBeNull()
+    // queued while Claude works: the message over the prompt box, the working line between
+    expect(parseDialog(['● 확인하는 중이에요.', '', ...LIST, '', '✻ Working… (12s · esc to interrupt)', R, '❯ ', R, FOOT].join('\n'))).toBeNull()
+  })
+  it('a dialog is still read with a prompt-box-like rule over its body', () => {
+    expect(parseDialog(MODEL)!.options.length).toBe(2)
+    expect(parseDialog(screen('dialog-trust'))!.options.length).toBe(2)
+  })
   it('a rule between options only once, right before the last: a numbered list under a rule in an answer is no dialog', () => {
     expect(parseDialog('1. one\n2. two\n──────────────────\n3. three')).toBeNull()
   })

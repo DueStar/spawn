@@ -23,6 +23,8 @@ const LOOK = 48
 const OPT = /^(\s*)(?:([❯>])[\s ]*)?(\d{1,2})\.\s+(.*\S)\s*$/
 /** a rule: one character, repeated (─ ━ ▔ ▁ …); ╌ only separates the body's parts */
 const RULE = /^\s*(\S)\1{9,}\s*$/
+/** the prompt box's input row: ❯ (or >) and the typed words, or nothing */
+const PROMPT = /^\s*[❯>](?:[\s ]|$)/
 const FREE = /\b(type something|tell claude|something else|other)\b/i
 
 export function parseDialog(screen: string | null): Dialog | null {
@@ -72,6 +74,10 @@ function numbered(lines: string[]): Dialog | null {
     options.push({ n: Number(m[3]), label, desc, free: FREE.test(label) })
   }
   if (selected < 0) return null
+  // the user's own words, not a dialog (a dialog takes the prompt box's place): the list is in the prompt box (a rule
+  // right over the marked row, the prompt's ❯ read as the mark) or the prompt box is under it (sent, or queued)
+  if (selected === 0 && idx[0] > 0 && RULE.test(lines[idx[0] - 1])) return null
+  for (let j = idx[idx.length - 1] + 1; j + 1 < lines.length; j++) if (RULE.test(lines[j]) && PROMPT.test(lines[j + 1])) return null
   // after the last option and its description: the hints
   const lastOpt = idx[idx.length - 1]
   const hints: string[] = []
