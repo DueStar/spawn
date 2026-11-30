@@ -50,7 +50,7 @@
  * Windows only.
  */
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { checkDist } from './dist-check.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs'
@@ -233,6 +233,11 @@ if (publish) {
     const macCode = await runMacRelease({ root, version, notes: { notes, notesEn, notesJa, date: builtAt }, windowsOut: true, started: macStarted })
     if (macCode) process.exit(macCode)
   }
+  // The portfolio's screen archive and this release's entry candidates (this PC only; never fails the release)
+  try {
+    const p = spawnSync(process.execPath, [join(root, 'scripts', 'portfolio-archive.mjs'), '--version', version], { cwd: root, stdio: 'inherit' })
+    if (p.status) console.warn('portfolio: the screen archive did not finish (the release is out as it is): node scripts/portfolio-archive.mjs')
+  } catch (e) { console.warn(`portfolio: ${e?.message ?? e}`) }
 } else {
   console.log('Not published. Add --publish to create the GitHub release.')
 }
