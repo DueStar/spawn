@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.10.20
+- 채팅에 번호 목록(1. 2. 3.)을 보내면 "선택" 카드로 잘못 뜨던 문제를 고쳤어요. 내가 쓴 목록은 이제 그냥 내 메시지로 보여요.
+- 맥 버전도 다시 나와요(1.10.19는 맥 빌드가 실패해서 윈도우만 나갔어요).
+
 ### 1.10.19
 - 화면의 색과 일부 부품(설정 스위치, HP 막대, 첨부 칩의 ×, 이어하기 배지)을 spawn 디자인 시스템(spawn-ui)에서 가져오도록 바꿨어요. 보이는 모습은 그대로예요.
 
@@ -578,6 +582,10 @@
 
 ## spawn (English)
 
+### 1.10.20
+- A numbered list (1. 2. 3.) you sent in the chat no longer shows as a "Choose" card. Your own list stays your message.
+- The Mac version is out again (1.10.19's Mac build failed, so only Windows got it).
+
 ### 1.10.19
 - The colours and a few parts (the settings switch, the HP bar, an attachment chip's ×, the Resume badges) now come from spawn's design system (spawn-ui). Nothing looks different.
 
@@ -1013,6 +1021,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.10.20
+- チャットで番号付きリスト（1. 2. 3.）を送ると「選択」カードとして表示されていた問題を修正しました。自分のリストは自分のメッセージとして表示されます。
+- Mac 版も再び公開されます（1.10.19 は Mac のビルドに失敗し、Windows のみでした）。
 
 ### 1.10.19
 - 色と一部の部品（設定のスイッチ、HPバー、添付チップの×、再開のバッジ）を spawn のデザインシステム（spawn-ui）から使うようにしました。見た目は変わりません。
