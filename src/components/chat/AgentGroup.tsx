@@ -20,6 +20,7 @@ import { AgentIcon, ChevIcon } from './ChatIcons'
 import { useChatContext, useRowOpen } from './context'
 import { Markdown } from './Markdown'
 import { Meta, ToTerminal, ToolEntry } from './ToolRow'
+import { Button } from '@spawn-ui/react'
 
 /**
  * Requests in flight, and what each row last asked at (terminal:row → the sub-agent's moment, state:tools,
@@ -88,8 +89,8 @@ export const AgentGroup: React.FC<{ item: ToolItem; children: (ToolItem | TextIt
         {waits && <ToTerminal />}
         {/* its whole conversation, live, in the panel beside the chat (src/components/chat/AgentPanel.tsx) */}
         {ctx.openAgent && (item.agentId || hasRows) && (
-          <button type="button" className={`chat-btn chat-ag-open${ctx.agentShown === item.id ? ' on' : ''}`} aria-pressed={ctx.agentShown === item.id}
-            title={t('이 보조 에이전트의 작업을 옆에서 보기')} onClick={() => ctx.openAgent!(item.id)}>{t('열어 보기')}</button>
+          <Button size="xs" className={`chat-btn chat-ag-open${ctx.agentShown === item.id ? ' on' : ''}`} aria-pressed={ctx.agentShown === item.id}
+            title={t('이 보조 에이전트의 작업을 옆에서 보기')} onClick={() => ctx.openAgent!(item.id)}>{t('열어 보기')}</Button>
         )}
       </div>
       {open && (

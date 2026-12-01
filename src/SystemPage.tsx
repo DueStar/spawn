@@ -102,7 +102,7 @@ const Foundations: React.FC = () => {
       </Spec>
       <Spec name="글자" file="src/styles/tokens.css · src/textSize.ts" note="크기는 토큰 9개, 글자 크기 단계(80~130%)마다 정수 px로 바뀌어요. 아래 단계를 눌러 보세요." wide>
         <div className="sys-steps">
-          {TEXT_STEPS.map(s => <button key={s} className={`chat-btn${s === step ? ' solid' : ''}`} onClick={() => setTextStep(s)}>{textStepLabel(s)}</button>)}
+          {TEXT_STEPS.map(s => <Button size="xs" key={s} variant={s === step ? 'solid' : 'outline'} className="chat-btn" onClick={() => setTextStep(s)}>{textStepLabel(s)}</Button>)}
         </div>
         <div className="sys-type">
           {type.map(t => (
@@ -140,8 +140,8 @@ const Controls: React.FC = () => {
     <>
       <Spec name="버튼" file="src/styles/chat.css · widget.css" note="채팅 버튼(테두리), 강조 버튼(채움), 글자 버튼(밑줄 없는 링크), 업데이트 버튼(노랑 · 받는 중 · 실패).">
         <div className="sys-row">
-          <button className="chat-btn">기본</button>
-          <button className="chat-btn solid">강조</button>
+          <Button size="xs" className="chat-btn">기본</Button>
+          <Button size="xs" variant="solid" className="chat-btn">강조</Button>
           <Button variant="link" className="chat-link-btn">글자 버튼</Button>
           <button className="w-update available" title="업데이트"><AppIcons.UpdateIcon size={14} /></button>
           <button className="w-update downloading" disabled title="받는 중"><AppIcons.UpdateIcon size={14} /></button>
@@ -189,7 +189,7 @@ const DialogDemo: React.FC = () => {
     setScreen(MODEL_SCREEN(marked.current))
     return { ok: true }
   }
-  if (!dialog) return <div className="sys-row"><span className="sys-small">{said}</span><button className="chat-btn" onClick={() => { marked.current = 0; setScreen(MODEL_SCREEN(0)) }}>다시 띄우기</button></div>
+  if (!dialog) return <div className="sys-row"><span className="sys-small">{said}</span><Button size="xs" className="chat-btn" onClick={() => { marked.current = 0; setScreen(MODEL_SCREEN(0)) }}>다시 띄우기</Button></div>
   return <DialogCard id="demo" dialog={dialog} dialogKey={key} read={() => MODEL_SCREEN(marked.current)} />
 }
 

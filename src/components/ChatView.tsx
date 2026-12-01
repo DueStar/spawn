@@ -296,12 +296,12 @@ const WorkingLine: React.FC<{ status: LensStatus | null; who: ChatWho; onTermina
       {state === 'waiting' && !card && <>
         <i className="chat-dot amber" aria-hidden="true" />
         <span className="chat-status-text">{t('{name}{iga} 허락을 기다려요 · 터미널에서 답해 주세요', nameVars(who.name))}</span>
-        <button type="button" className="chat-btn" onClick={onTerminal}>{t('터미널로 보기')}</button>
+        <Button size="xs" className="chat-btn" onClick={onTerminal}>{t('터미널로 보기')}</Button>
       </>}
       {/* 멈추기 (the composer's): only while the session works and waits on nobody */}
       {/* (not while a card waits: Esc would answer what it asks) */}
       {state === 'working' && onStop && !card && (
-        <button type="button" className="chat-btn chat-stop" onClick={onStop} title={t('멈추기')}>{t('멈추기')} <kbd>Esc</kbd></button>
+        <Button size="xs" className="chat-btn chat-stop" onClick={onStop} title={t('멈추기')}>{t('멈추기')} <kbd>Esc</kbd></Button>
       )}
     </div>
   )

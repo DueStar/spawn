@@ -23,6 +23,7 @@ import { Markdown } from './Markdown'
 import { DiffBlock } from './DiffBlock'
 import { AgentGroup } from './AgentGroup'
 import { FullButton } from './FullView'
+import { Button } from '@spawn-ui/react'
 
 /** The first line of a failed call's output, without Claude Code's error tags */
 export function errorLine(item: ToolItem): string {
@@ -46,7 +47,7 @@ export const Meta: React.FC<{ meta: ToolMeta | null; extra?: string | null }> = 
 /** 터미널로 보기, beside a call that waits on the user */
 export const ToTerminal: React.FC = () => {
   const { onTerminal } = useChatContext()
-  return <button type="button" className="chat-btn" onClick={onTerminal}>{t('터미널로 보기')}</button>
+  return <Button size="xs" className="chat-btn" onClick={onTerminal}>{t('터미널로 보기')}</Button>
 }
 
 const ALWAYS_OPEN = new Set(['AskUserQuestion', 'ExitPlanMode'])

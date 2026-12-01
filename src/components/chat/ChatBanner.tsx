@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import type { BannerReason } from '../../chat/types'
 import { TerminalIcon } from '../Icons'
 import { WarnIcon } from './ChatIcons'
+import { Button } from '@spawn-ui/react'
 
 /** Each reason's line (ko keys, src/locales/chat.ts) */
 export const BANNER_REASON: Record<BannerReason, string> = {
@@ -40,8 +41,8 @@ export const ChatBanner: React.FC<{ reason: string; version: string | null; onTe
       <span>{bannerLine(reason, version)}</span>
     </div>
     <div className="chat-banner-acts">
-      <button type="button" className="chat-btn solid" onClick={onTerminal}><TerminalIcon size={13} />{t('터미널로 보기')}</button>
-      <button type="button" className="chat-btn" onClick={onReload}>{t('다시 읽기')}</button>
+      <Button size="xs" variant="solid" className="chat-btn" onClick={onTerminal}><TerminalIcon size={13} />{t('터미널로 보기')}</Button>
+      <Button size="xs" className="chat-btn" onClick={onReload}>{t('다시 읽기')}</Button>
     </div>
   </div>
 )
