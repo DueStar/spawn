@@ -1251,6 +1251,22 @@ function processEvent(body) {
       }
     }
 
+    case 'session_interrupted': {
+      // Esc stopped the turn: Claude Code fires no hook for it (no Stop), so the app, reading the interrupt in the
+      // transcript, says so. A working turn is over (waiting while a background task is still out); a dialog's hand comes down.
+      // A session this server has not seen is not made by it.
+      const session = typeof body.sessionId === 'string' ? sessions.get(body.sessionId) : undefined
+      if (!session || session.state !== 'active') return null
+      const now = Date.now()
+      const main = mainOf(session, now)
+      if (main.state !== 'working' && main.state !== 'needs-you' && main.state !== 'compacting') return null
+      cancelPendingNeedsYou(session.id)
+      delete main.needsYou
+      setMainState(session, main.waitingOn > 0 ? 'waiting' : 'idle', 'interrupted (Esc)', now)
+      saveSessions()
+      return mainEvent(session, 'interrupted', now)
+    }
+
     case 'session_needs_you': {
       // PermissionRequest / Notification: the session is waiting on a person.
       // The wait is parked for NEEDS_YOU_DEBOUNCE_MS (see applyNeedsYou) so a

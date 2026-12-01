@@ -13,6 +13,7 @@ export const KNOWN_EVENT_TYPES = new Set([
   // The session's own Claude (`main` on each session, server/index.js)
   'session_prompt',
   'session_turn_end',
+  'session_interrupted', // Esc stopped the turn: no hook fires for it, the app tells the server (chat lens)
   'session_needs_you',
   'session_tool_done',
   'session_error',

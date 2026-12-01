@@ -89,6 +89,8 @@ function createChatHost({
   previewsOn = () => false, preview: previewOpts = {},
   // the / menu's commands and skills (chatCommands.cjs; tests pass their own reader)
   readCommands = (cwd) => listCommands(cwd, typeof claudeDir === 'string' && claudeDir ? { config: claudeDir } : {}),
+  // a turn stopped with Esc (its session id): the game's server hears it, as no hook does
+  onInterrupted = () => {},
 }) {
   if (sweep) sweepChatFiles(userDataDir, fsx)
   const images = typeof imageRoot === 'string' && imageRoot ? makeImageStore({ root: imageRoot, log }) : null
@@ -169,6 +171,8 @@ function createChatHost({
       else if (m.t === 'reply') settle(m.req, m.result)
       // the reader heard UserPromptSubmit for this terminal: what was on its prompt row went
       else if (m.t === 'prompt' && typeof m.id === 'string') draft(m.id, { via: 'prompt' })
+      // Esc stopped this terminal's turn (the reader saw it in the record)
+      else if (m.t === 'interrupted' && typeof m.id === 'string') { const sid = termOf(m.id)?.sessionId; if (typeof sid === 'string' && sid) { try { onInterrupted(sid) } catch { /* (the server's news is not the reader's) */ } } }
       // a question or a plan to approve is open in this terminal (its dialog takes Enter and Esc), or none is
       else if (m.t === 'asking' && typeof m.id === 'string') { if (m.on === true) { const c = inputOf(m.id); if (!c.asking) c.askingAt = now(); c.asking = true } else if (inputs.has(m.id)) inputs.get(m.id).asking = false }
       // what a held request is, and when its call settled

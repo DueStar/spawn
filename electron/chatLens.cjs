@@ -322,6 +322,8 @@ function createLens({
   emit, callKey = require('../hooks/spawn-hook.cjs').callKey, log = () => {}, version = null,
   // UserPromptSubmit for a terminal: what was on its prompt row was taken (the composer's ledger, chatHost.cjs)
   onPrompt: promptSignal = () => {},
+  // Esc stopped a turn, read live from the record (not a replay): Claude Code fires no hook for it, so the app tells the game's server
+  onInterrupt: interruptSignal = () => {},
   // a question or a plan to approve open in a terminal, or none any more (the composer's Enter, chatHost.cjs)
   onAsking: askingSignal = () => {},
   // what a held request is (hold-bind / hold-pass) and when its call settled (hold-resolved), to main
@@ -628,7 +630,7 @@ function createLens({
     if (item.parent) return
     if (item.kind === 'turn-end') { setState(t, 'idle'); t.turnOpen = false; clearLive(t, removes); queueIdle(t) }
     // Esc writes "[Request interrupted by user…" (FINDINGS §1); a partial text alone only marks that text
-    if (item.kind === 'notice' && item.notice === 'interrupted') interrupted(t, upserts, removes)
+    if (item.kind === 'notice' && item.notice === 'interrupted') { interrupted(t, upserts, removes); try { interruptSignal(t.id) } catch { /* (a signal's fault is not the reader's) */ } }
     // a prompt another plugin's hook blocked: it never reached Claude, no turn follows (no Stop): the hook's early
     // bubble goes, the session is idle, and nothing waits for the record to grow
     if (item.kind === 'notice' && item.notice === 'prompt-blocked') {

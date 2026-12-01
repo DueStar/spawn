@@ -1180,6 +1180,8 @@ function registerTerminalIpc() {
     cacheFile: path.join(app.getPath('userData'), 'chat-version.json'),
     log: (level, msg) => (level === 'error' ? console.error : console.log)(`[chat] ${msg}`),
     sweep: true,
+    // a turn stopped with Esc: Claude Code fires no hook for it, so the game's server is told (the Pokémon rests)
+    onInterrupted: (sessionId) => { void serverPost('/event', { type: 'session_interrupted', sessionId }) },
     // the composer's pasted images: this app instance's own folder under the OS temp folder
     imageRoot: require('./chatImages.cjs').imageRoot(app.getPath('temp'), app.getPath('userData')),
     // development only: the buttons' hold times shortened for a trial (SPAWN_CHAT_HOLD_S, 5–300 s); a packaged build never reads it
