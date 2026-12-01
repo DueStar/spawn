@@ -1164,6 +1164,8 @@ describe('a session with no Pokémon', () => {
     const met = wild(st, 'a')
     expect(met).toHaveLength(5)
     for (const e of met) expect(e.partner).toBe(dexA)
+    // (a wild meeting says the level of the partner that met it, for the chat's battle scene)
+    for (const e of met) { expect(typeof e.partnerLevel).toBe('number'); expect(e.partnerLevel).toBeGreaterThanOrEqual(1) }
   })
 
   it("a helper back to rest goes to the oldest waiting session, before a newer one's event", () => {

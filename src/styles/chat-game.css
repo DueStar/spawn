@@ -16,6 +16,14 @@
    the box's own height before, half in and half out) */
 .chat-wild { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 12px 4px 6px; margin: 2px 0; font-size: var(--t-ui); color: var(--ink-3); min-width: 0; border: 1px solid var(--line); border-radius: var(--r-m); background: rgba(255, 255, 255, 0.015); opacity: 0.72; }
 .chat-wild-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+/* the battle scene (a meeting that knows who met it): under the line, lines a step in, the wild one's HP a thin bar on
+   your moves' lines. No colour of its own, no motion */
+.chat-wild { flex-wrap: wrap; }
+.chat-wild-more { font-size: var(--t-meta); color: var(--ink-3); margin-left: auto; }
+.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 2px; padding: 4px 0 4px 32px; min-width: 0; color: var(--ink-2); }
+.chat-battle-line { display: flex; align-items: center; gap: 10px; margin: 0; line-height: 1.5; min-width: 0; }
+.chat-battle-hp { flex: none; width: 44px; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.chat-battle-hp i { display: block; height: 100%; background: var(--ink-3); }
 .chat-wild-mon { width: 24px; height: 24px; flex: none; object-fit: contain; image-rendering: pixelated; }
 .chat-wild b { color: var(--ink-2); font-weight: var(--w-name); }
 .chat-wild-arrow { color: var(--ink-3); }
