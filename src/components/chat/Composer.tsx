@@ -45,6 +45,7 @@ import { BUILTIN_COMMANDS, filterCommands, isUsageCommand, mergeCommands, noteCo
 import { UsageCard } from './UsageCard'
 import { useChatContext } from './context'
 import { isTypingTarget } from './ChatList'
+import { Button } from '@spawn-ui/react'
 
 /** Where the card the composer waits behind stands (src/chat/answer.ts cardNote) */
 type CardNote = ReturnType<typeof cardNote>
@@ -681,10 +682,10 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
           {note && <>
             <span>{t(note.key, note.vars)}</span>
             {note.row !== undefined && <>
-              {note.row.trim() && <button type="button" className="chat-btn" disabled={busy} onClick={() => { void takeRow(note.row!, false) }}>{t('가져와서 이어 쓰기')}</button>}
-              <button type="button" className="chat-btn" disabled={busy} onClick={() => { void takeRow(note.row!, true) }}>{t('지우고 보내기')}</button>
+              {note.row.trim() && <Button size="xs" className="chat-btn" disabled={busy} onClick={() => { void takeRow(note.row!, false) }}>{t('가져와서 이어 쓰기')}</Button>}
+              <Button size="xs" className="chat-btn" disabled={busy} onClick={() => { void takeRow(note.row!, true) }}>{t('지우고 보내기')}</Button>
             </>}
-            {note.terminal && <button type="button" className="chat-btn" onClick={onTerminal}>{t('터미널로 보기')}</button>}
+            {note.terminal && <Button size="xs" className="chat-btn" onClick={onTerminal}>{t('터미널로 보기')}</Button>}
           </>}
         </div>
         {slashOpen

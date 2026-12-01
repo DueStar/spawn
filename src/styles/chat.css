@@ -68,10 +68,9 @@
 .chat-copy:hover { background: var(--hover); color: var(--ink); }
 
 /* ---------------------------------------------------------------- buttons and dots */
-.chat-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-meta); font-weight: 500; white-space: nowrap; cursor: pointer; flex: none; }
-.chat-btn:hover { color: var(--ink); border-color: var(--line-hover); }
-.chat-btn.solid { background: var(--ink); color: var(--accent-ink); border-color: transparent; }
-.chat-btn.solid:hover { background: #fff; color: var(--accent-ink); }
+/* (the chat buttons: spawn-ui's Button xs, .chat-btn kept as their hook — plan 5b; a card's options keep their own look) */
+.chat-card-opt { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-meta); font-weight: 500; white-space: nowrap; cursor: pointer; flex: none; }
+.chat-card-opt:hover { color: var(--ink); border-color: var(--line-hover); }
 .chat-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); flex: none; }
 .chat-dot.green { background: var(--green); }
 .chat-dot.amber { background: var(--amber); }
@@ -401,9 +400,8 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-dl.nonum .sg { text-align: center; }
 .chat-card-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 28px; }
 /* (a card's buttons: spawn-ui's Button sm, .chat-card-btn kept as their hook — plan 5b) */
-.chat-card .chat-btn:disabled { opacity: 0.5; cursor: default; }
-.chat-card .chat-btn:disabled:hover { color: var(--ink-2); border-color: var(--line); }
-.chat-card .chat-btn.solid:disabled:hover { background: var(--ink); color: var(--accent-ink); border-color: transparent; }
+.chat-card .chat-card-opt:disabled { opacity: 0.5; cursor: default; }
+.chat-card .chat-card-opt:disabled:hover { color: var(--ink-2); border-color: var(--line); }
 .chat-card-hint { margin-left: auto; font-size: var(--t-meta); color: var(--ink-3); }
 .chat-card-term.chat-link-btn.sp-button--link { font-size: var(--t-meta); }
 .chat-card-state { min-width: 0; font-size: var(--t-ui); color: var(--ink-3); }

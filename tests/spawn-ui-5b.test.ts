@@ -132,3 +132,23 @@ describe('link buttons → Button link', () => {
     }
   })
 })
+
+describe('chat buttons → Button xs', () => {
+  const files = [['components', 'chat', 'AgentGroup.tsx'], ['components', 'chat', 'ChatBanner.tsx'], ['components', 'chat', 'Composer.tsx'], ['components', 'chat', 'FullView.tsx'],
+    ['components', 'chat', 'ToolRow.tsx'], ['components', 'ChatView.tsx'], ['SystemPage.tsx']]
+  it('no hand-made chat-btn button left but the card options; each is a Button xs (the class stays as a hook for find and the harness)', () => {
+    for (const f of files) {
+      const s = src(...f)
+      const left = [...s.matchAll(/<button[^>]*className=\{?[`"]chat-btn[^`"]*/g)].map(m => m[0]).filter(m => !/chat-card-opt/.test(m))
+      expect(left, f.join('/')).toEqual([])
+      expect(s, f.join('/')).toMatch(/<Button [^>]*size="xs"[^>]*className=\{?[`"]chat-btn/)
+    }
+  })
+  it('spawn\'s own .chat-btn base rules are gone; the card options carry their own', () => {
+    const c = css('chat.css')
+    expect(c).not.toMatch(/(^|\n)\.chat-btn(\.solid)?(:hover)?\s*\{/)
+    expect(c).not.toMatch(/\.chat-card \.chat-btn:disabled/)
+    expect(c).toMatch(/(^|\n)\.chat-card-opt\s*\{[^}]*border: 1px solid var\(--line\)/)
+    expect(c).toMatch(/\.chat-card \.chat-card-opt:disabled\s*\{/)
+  })
+})

@@ -40,7 +40,7 @@ export const FullView: React.FC<{ state: FullState; onClose(): void }> = ({ stat
         <div className="chat-full-head">
           <b className="chat-full-title">{state.title}</b>
           {state.text !== undefined && <CopyButton text={state.text} label={t('복사')} />}
-          <button ref={closeRef} type="button" className="chat-btn" onClick={onClose}>{t('닫기')}</button>
+          <Button size="xs" ref={closeRef} className="chat-btn" onClick={onClose}>{t('닫기')}</Button>
         </div>
         <div className="chat-full-body" tabIndex={0}>
           {state.loading && <p className="chat-full-note">{t('불러오는 중…')}</p>}
