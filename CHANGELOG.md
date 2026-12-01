@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.10.22
+- 채팅에서 멈추기를 누르면 포켓몬도 쉬는 상태로 돌아와요. 전에는 터미널에서만 멈추고 포켓몬이 계속 일하는 것처럼 보였어요. 터미널에서 직접 Esc를 눌러 멈춰도 같아요.
+- 채팅의 글자 버튼(링크 모양)과 채팅 버튼을 spawn 디자인 시스템(spawn-ui)에서 가져오도록 바꿨어요. 보이는 모습은 그대로예요.
+
 ### 1.10.21
 - 채팅에서 /usage(/cost, /stats)를 보내면 터미널로 가지 않고 채팅에 사용량 카드가 떠요. 5시간·주간 한도(초기화 시각 포함), 남은 컨텍스트, 모델과 생각 정도가 보여요. 세션 비용과 활동 통계는 카드의 "터미널에서 열기"로 볼 수 있어요.
 - 설정·랭킹의 버튼과 채팅 카드(허락·질문·계획·선택 창)의 버튼을 spawn 디자인 시스템(spawn-ui)에서 가져오도록 바꿨어요. 보이는 모습은 그대로예요.
@@ -586,6 +590,10 @@
 
 ## spawn (English)
 
+### 1.10.22
+- Pressing Stop in the chat now lets the Pokémon rest too. Before, it stopped only in the terminal and the Pokémon kept looking busy. Stopping with Esc in the terminal does the same.
+- The chat's text (link-style) buttons and chat buttons now come from the spawn design system (spawn-ui). They look the same.
+
 ### 1.10.21
 - /usage (/cost, /stats) sent from the chat opens a usage card in the chat instead of going to the terminal: the 5-hour and weekly limits with when they reset, the context left, the model and effort. The session's cost and activity stats are one click away (Open in the terminal).
 - The buttons of Settings, the leaderboard and the chat's cards (permission, question, plan, dialog) come from spawn's design system (spawn-ui). They look the same.
@@ -1029,6 +1037,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.10.22
+- チャットで「止める」を押すと、ポケモンも休む状態に戻るようになりました。以前はターミナルでだけ止まり、ポケモンはずっと働いているように見えていました。ターミナルで直接 Esc を押して止めた場合も同じです。
+- チャットの文字ボタン(リンク風)とチャットボタンを spawn デザインシステム(spawn-ui)から読み込むようにしました。見た目は変わりません。
 
 ### 1.10.21
 - チャットで /usage（/cost、/stats）を送ると、ターミナルに行かずチャットに使用量カードが出ます。5時間・週間の上限（リセット時刻つき）、残りのコンテキスト、モデルと思考の深さが見られます。セッションの費用と利用統計はカードの「ターミナルで開く」から。
