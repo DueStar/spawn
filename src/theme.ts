@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react'
 // texts are in virtual:pokedex-text, loaded with the Pokédex view
 import POKEDEX from 'virtual:pokedex'
 import { nameOf } from './i18n'
+import { pushStep, stepAt, type CastStep } from './castHistory'
 
 export interface PokemonEntry {
   id: number
@@ -56,7 +57,10 @@ export function iconUrl(id: number): string {
 interface Cast { dex: number; shiny: boolean }
 
 const CAST_KEY = 'spawn-session-cast'
+// each session's cast over time (castHistory.ts): the chat draws an answer with the Pokémon of its own time
+const STEPS_KEY = 'spawn-session-cast-steps'
 let cast: Record<string, Cast> = loadCast()
+let steps: Record<string, CastStep[]> = loadSteps()
 let version = 0
 const listeners = new Set<() => void>()
 
@@ -73,9 +77,27 @@ function loadCast(): Record<string, Cast> {
   return out
 }
 
+/** The saved steps; a session with a cast and no steps (from before they were kept) starts at its current Pokémon, from the beginning */
+function loadSteps(): Record<string, CastStep[]> {
+  const out: Record<string, CastStep[]> = {}
+  try {
+    const saved = JSON.parse(localStorage.getItem(STEPS_KEY) ?? 'null')
+    if (saved && typeof saved === 'object') {
+      for (const [sessionId, list] of Object.entries(saved as Record<string, unknown>)) {
+        if (!Array.isArray(list)) continue
+        const ok = list.filter((s): s is CastStep => !!s && typeof s.at === 'number' && typeof s.dex === 'number' && BY_ID.has(s.dex)).map(s => ({ at: s.at, dex: s.dex, shiny: s.shiny === true }))
+        if (ok.length) out[sessionId] = ok
+      }
+    }
+  } catch {}
+  for (const [sessionId, c] of Object.entries(cast)) if (!out[sessionId]) out[sessionId] = [{ at: 0, dex: c.dex, shiny: c.shiny }]
+  return out
+}
+
 function changed() {
   version++
   try { localStorage.setItem(CAST_KEY, JSON.stringify(cast)) } catch {}
+  try { localStorage.setItem(STEPS_KEY, JSON.stringify(steps)) } catch {}
   listeners.forEach(l => l())
 }
 
@@ -84,6 +106,7 @@ try {
   window.addEventListener('storage', (e) => {
     if (e.key !== CAST_KEY) return
     cast = loadCast()
+    steps = loadSteps()
     version++
     listeners.forEach(l => l())
   })
@@ -103,7 +126,21 @@ export function castSession(sessionId: string, dex: number, shiny = false) {
   const prev = cast[sessionId]
   if (!BY_ID.has(dex) || (prev && prev.dex === dex && prev.shiny === shiny)) return
   cast = { ...cast, [sessionId]: { dex, shiny } }
+  // the first Pokémon a session is seen with has been its from the start; a later one only from now
+  steps = { ...steps, [sessionId]: pushStep(steps[sessionId] ?? [], { at: steps[sessionId]?.length ? Date.now() : 0, dex, shiny }) }
   changed()
+}
+
+/** The session's Pokémon at a time (an answer's): its step then, null when the time or the steps are not known (the caller uses the current one) */
+export function castAt(sessionId: string, at: number | null): Cast | null {
+  const s = stepAt(steps[sessionId] ?? [], at)
+  return s ? { dex: s.dex, shiny: s.shiny } : null
+}
+
+/** The picture and name for a Pokémon of a session's past (what sessionSprite / sessionArt / sessionName say of the current one) */
+export function castLook(c: { dex: number; shiny: boolean }): { sprite: string; art: string; name: string } {
+  const p = BY_ID.get(c.dex)
+  return { sprite: iconUrl(c.dex), art: spriteUrl(c.dex, c.shiny), name: p ? (c.shiny ? `✨${nameOf(p)}` : nameOf(p)) : '' }
 }
 
 /** The session's Pokémon, as its box icon (the panel and the terminal tabs). */
