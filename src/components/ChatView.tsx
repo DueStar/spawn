@@ -69,6 +69,8 @@ import { Button } from '@spawn-ui/react'
 export interface ChatViewProps {
   term: TerminalInfo
   who: ChatWho
+  /** who answered at a time (a swap changes only what comes after it); none: `who` for every answer */
+  whoAt?: (at: number | null) => ChatWho
   project: string
   branch: string | null
   /** Show this session's terminal (the flip, or a banner's 터미널로 보기) */
@@ -199,17 +201,20 @@ const NoticeRow: React.FC<{ item: NoticeItem }> = ({ item }) => {
   )
 }
 
-function renderRow(row: Row, who: ChatWho, noCopy = false): React.ReactNode {
+function renderRow(row: Row, who: ChatWho, noCopy = false, whoAt?: (at: number | null) => ChatWho): React.ReactNode {
   switch (row.row) {
     case 'day': return <div className="chat-day">{row.label}</div>
     case 'user': return <UserMessage item={row.item} time={row.item.at !== null ? clock(row.item.at) : null} />
-    case 'turn-head': return (
+    case 'turn-head': {
+      const head = whoAt ? whoAt(row.at) : who
+      return (
       <div className="chat-turn-head">
-        <Picture who={who} size="head" />
-        <b>{who.name}</b>
+        <Picture who={head} size="head" />
+        <b>{head.name}</b>
         {row.at !== null && <span>· {clock(row.at)}</span>}
       </div>
-    )
+      )
+    }
     case 'text': return <TextRow item={row.item} copy={!noCopy} />
     case 'tool': return <ToolEntry item={row.item} children={row.children} />
     case 'group': return <ToolGroup groupKey={row.key} items={row.items} files={row.files} searches={row.searches} />
@@ -246,10 +251,10 @@ export function sameRow(a: Row, b: Row): boolean {
  * One row, drawn again only when its items changed (a streaming tick touches only the bubble) — or
  * when the language changes (it follows the language itself, as BoxView and TodayLog do)
  */
-const RowView = React.memo(function RowView({ row, who, noCopy = false }: { row: Row; who: ChatWho; noCopy?: boolean }) {
+const RowView = React.memo(function RowView({ row, who, whoAt, noCopy = false }: { row: Row; who: ChatWho; whoAt?: (at: number | null) => ChatWho; noCopy?: boolean }) {
   useLang()
-  return <>{renderRow(row, who, noCopy)}</>
-}, (p, n) => p.who === n.who && p.noCopy === n.noCopy && sameRow(p.row, n.row))
+  return <>{renderRow(row, who, noCopy, whoAt)}</>
+}, (p, n) => p.who === n.who && p.whoAt === n.whoAt && p.noCopy === n.noCopy && sameRow(p.row, n.row))
 
 // ---------------------------------------------------------------- the working line
 
@@ -430,7 +435,7 @@ const noSub = () => () => {}
 const qaAnswer: AnswerFn = () => new Promise(() => {})
 const bridgeAnswer: AnswerFn = (p) => bridge?.chat.answer(p) ?? Promise.resolve({ ok: false, reason: 'off' })
 
-export const ChatView: React.FC<ChatViewProps> = ({ term, who, project, branch, onTerminal, footer, onStop, state: fixed, onChanges, workMode = false, onHelp }) => {
+export const ChatView: React.FC<ChatViewProps> = ({ term, who, whoAt, project, branch, onTerminal, footer, onStop, state: fixed, onChanges, workMode = false, onHelp }) => {
   const lang = useLang()
   const today = useToday()
   const live = useChat(fixed ? null : term.id)
@@ -658,7 +663,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ term, who, project, branch, 
                 hasOlder={!!status?.hasOlder && !atCap}
                 olderCut={!!status?.hasOlder && atCap}
                 onOlder={older}
-                renderRow={row => <RowView row={row} who={who} noCopy={footed.has(row.key)} />}
+                renderRow={row => <RowView row={row} who={who} whoAt={whoAt} noCopy={footed.has(row.key)} />}
                 tail={<WorkingLine status={status} who={who} onTerminal={onTerminal} onStop={onStop} card={card?.kind ?? (dialog ? 'dialog' : null)} />}
                 dim={!!banner}
                 waiting={waiting}

@@ -1859,6 +1859,35 @@ const FLOWS = {
    * The read-failed banner: shown with the conversation dimmed to 0.45; 다시 읽기 asks main for a
    * fresh read once; 터미널로 보기 shows the terminal and the flip says 터미널.
    */
+  /**
+   * A session's Pokémon over time: the head of each answer shows the Pokémon the session had THEN. The page is opened
+   * with a step saved from long ago (a Pokémon 4, from the start), the fixture's own Pokémon (a later step) being
+   * what the session has now: every answer in the fixture is older than that, so its head is the 4's, and the working
+   * line, the composer and the empty state keep the current one.
+   */
+  'chat-cast-time': async ({ browser, fixture }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      const sid = fixture.terminals[0].sessionId
+      app = await openApp(browser, { chat: 'chat', local: { 'spawn-session-cast-steps': JSON.stringify({ [sid]: [{ at: 0, dex: 4, shiny: false }] }) } })
+      const { page } = app
+      await page.waitForSelector('.chat-turn-head', { timeout: 15_000 })
+      await sleep(300)
+      const heads = await page.$$eval('.chat-turn-head img', els => els.map(e => e.getAttribute('src')))
+      if (!heads.length) bad('no turn head')
+      if (heads.some(s => !/\/icon\/4\.png$/.test(s ?? ''))) bad(`a head is not the Pokémon of its time (4): ${heads.join(' ')}`)
+      const side = await page.$eval('.w-row.on img, .w-row.selected img', e => e.getAttribute('src')).catch(() => null)
+      if (side && /\/icon\/4\.png$/.test(side)) bad('the list row took the old Pokémon too')
+    } catch (err) {
+      bad(String(err.message).split('\n')[0])
+    } finally {
+      if (app) await app.ctx.close()
+    }
+    return problems
+  },
+
   'chat-banner': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)
@@ -4849,7 +4878,7 @@ const FLOWS = {
       // the page's storage after the walk (privacy): only the known keys; the chat's a word or a number; the
       // carry's chatModes ids and words; no conversation text anywhere
       const store = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])))
-      const KNOWN = new Set(['spawn-box-sort', 'spawn-carry', 'spawn-changes-open', 'spawn-changes-w', 'spawn-chat-density', 'spawn-dex-viewed', 'spawn-list-mode', 'spawn-rank-npc', 'spawn-seen-version', 'spawn-session-cast', 'spawn-side-hidden', 'spawn-side-w', 'spawn-term-font', 'spawn-text-size'])
+      const KNOWN = new Set(['spawn-box-sort', 'spawn-carry', 'spawn-changes-open', 'spawn-changes-w', 'spawn-chat-density', 'spawn-dex-viewed', 'spawn-list-mode', 'spawn-rank-npc', 'spawn-seen-version', 'spawn-session-cast', 'spawn-session-cast-steps', 'spawn-side-hidden', 'spawn-side-w', 'spawn-term-font', 'spawn-text-size'])
       for (const [k, v] of Object.entries(store)) {
         if (!KNOWN.has(k)) bad(`localStorage holds an unknown key ${k}`)
         if (/^spawn-(changes|chat)-/.test(k) && !/^[a-z0-9.]{1,16}$/.test(String(v))) bad(`localStorage ${k} holds more than a word or a number: ${String(v).slice(0, 40)}`)

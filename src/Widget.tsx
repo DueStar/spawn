@@ -24,7 +24,7 @@ import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatReset
 import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
-import { castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
+import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
 import { isHardNeedsYou } from './mainState'
 import { cloudErrorText, dispatchCloud, useCloud } from './cloudStore'
 import { dispatchPokedex, usePokedex, useViewed, levelOf, restingUids as restingOf, type Mon } from './pokedexStore'
@@ -41,7 +41,7 @@ import { DexRecent } from './components/DexRecent'
 import { clampSideWidth, readSideWidth, sideMin, SIDE_DEFAULT, SIDE_MAX, writeSideWidth } from './sideWidth'
 import { autoFold, canOpen, changesWidthFor, clampChangesWidth, CH_MAX, RAIL_W, readChangesWidth, readOpen, writeChangesWidth, writeOpen } from './changesWidth'
 import { modeFromUrl, readCarry, writeCarry } from './carry'
-import { askChatFocus, chatWho, effectiveMode, forgetChatTerminal, lensAvailability, readLensAll, writeLensAll, type LensMode } from './chat/lensMode'
+import { askChatFocus, chatWho, type ChatWho, effectiveMode, forgetChatTerminal, lensAvailability, readLensAll, writeLensAll, type LensMode } from './chat/lensMode'
 import { closeTab, MAX_TABS, openTab, pruneTabs, showIn } from './sessionTabs'
 import { addSpot, dropSpot, placeTab } from './paneDrop'
 import { numbered } from './sameNames'
@@ -295,6 +295,25 @@ const PaneEdge: React.FC<{ left: string; panes: number; onAt: (at: number, done:
       onLostPointerCapture={() => { if (!box.current) return; end() }}
       onDoubleClick={onEven} />
   )
+}
+
+/**
+ * Who answered at a time, for one session's chat: the Pokémon the session had then (src/castHistory.ts), so a swap changes
+ * only what is said after it. The current one is `current` itself (the same object: its rows are not drawn again), and
+ * with no Pokémon (업무 모드, a glyph) or no steps known it is `current` for every time.
+ */
+function makeWhoAt(sessionId: string, current: ChatWho): (at: number | null) => ChatWho {
+  const looks = new Map<string, ChatWho>()
+  const now = castAt(sessionId, Number.MAX_SAFE_INTEGER)
+  return (at) => {
+    if (current.picture !== 'pokemon') return current
+    const c = castAt(sessionId, at)
+    if (!c || (now && c.dex === now.dex && c.shiny === now.shiny)) return current
+    const key = `${c.dex}:${c.shiny}`
+    let w = looks.get(key)
+    if (!w) { const l = castLook(c); w = { picture: 'pokemon', sprite: l.sprite, art: l.art, name: l.name || current.name }; looks.set(key, w) }
+    return w
+  }
 }
 
 const Widget: React.FC = () => {
@@ -874,6 +893,16 @@ const Widget: React.FC = () => {
   const chatArt = shown ? sessionArt(shown.sessionId) : ''
   const shownNoMon = shown ? noPokemon(shown) : false
   const who = useMemo(() => chatWho({ name: shown?.name ?? '', sprite: shown?.sprite ?? '', art: chatArt, noPokemon: shownNoMon }, workMode), [shown?.name, shown?.sprite, chatArt, shownNoMon, workMode])
+  // and who answered at each answer's time (a swap changes only what comes after it); new when the cast or who changes
+  const whoAt = useMemo(() => (shown ? makeWhoAt(shown.sessionId, who) : undefined), [shown?.sessionId, who, castVersion])
+  const paneWhoAts = useRef(new Map<string, { who: ChatWho; version: number; fn: (at: number | null) => ChatWho }>())
+  const paneWhoAt = (sid: string, paneWho: ChatWho) => {
+    const hit = paneWhoAts.current.get(sid)
+    if (hit && hit.who === paneWho && hit.version === castVersion) return hit.fn
+    const fn = makeWhoAt(sid, paneWho)
+    paneWhoAts.current.set(sid, { who: paneWho, version: castVersion, fn })
+    return fn
+  }
   // The composer under the chat: its handle (focus, 멈추기), and its control row from the side panel's own meters
   const composerRef = useRef<ComposerHandle | null>(null)
   const stopChat = useCallback(() => composerRef.current?.stop(), [])
@@ -2018,6 +2047,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                         key={r.terminal.id}
                         term={r.terminal}
                         who={paneWho}
+                        whoAt={paneWhoAt(sid, paneWho)}
                         project={r.project}
                         branch={r.branch ?? null}
                         onTerminal={onTerm}
@@ -2043,6 +2073,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                       key={shown.terminal.id}
                       term={shown.terminal}
                       who={who}
+                      whoAt={whoAt}
                       project={shown.project}
                       branch={shown.branch ?? null}
                       onTerminal={toTerminal}
