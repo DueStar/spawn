@@ -234,7 +234,8 @@
       close: (id) => { record('close', [id]); return Promise.resolve() },
       rename: (id, title) => { record('rename', [id, title]); return Promise.resolve(true) },
       move: (id, index) => { record('move', [id, index]); return Promise.resolve(true) },
-      pathForFile: () => '',
+      // a dropped file's path on disk: only a file named plan… has one (the others, like a blob from another app, none)
+      pathForFile: (f) => (f && /^plan/.test(f.name) ? 'C:\\docs\\' + f.name : ''),
       openUrl: () => Promise.resolve(),
       openPath: (...args) => { record('terminals.openPath', args); return Promise.resolve(false) },
       onData: (fn) => { dataListeners.add(fn); return () => dataListeners.delete(fn) },

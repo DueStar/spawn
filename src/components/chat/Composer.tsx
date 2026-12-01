@@ -25,6 +25,7 @@ import { footerMode, promptRow, suggestionOf, type FooterMode } from '../../chat
 import { parseDialog } from '../../chat/dialog'
 import { switchMode } from '../../chat/modeSwitch'
 import { clearPromptRow, ownLeftover } from '../../chat/clearRow'
+import { sortFiles } from '../../chat/attach'
 import { createImeTracker, keyAction, mentionAt } from '../../chat/composerKeys'
 import { onChatForget, takeChatFocus, type ChatWho } from '../../chat/lensMode'
 import { baselineOf, outboxFor } from '../../chat/outbox'
@@ -70,6 +71,8 @@ export interface ComposerDeps {
   termDim?(id: string): string | null
   now(): number
   sleep(ms: number): Promise<void>
+  /** a dropped file's path on disk (the bridge's own: tests pass theirs) */
+  pathForFile(file: File): string
 }
 
 /** row: words left on the terminal's prompt row stopped the send; the note offers to take them or clear them */
@@ -96,7 +99,6 @@ const SUGGEST_POLL_MS = 700
 const MAX_CHARS = 20_000
 const MAX_IMAGES = 8
 const MAX_MB = 10
-const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
 
 const drafts = new Map<string, string>()
 /** what this page sent lately, per session (the words it may clear from the terminal's prompt row by itself) */
@@ -582,10 +584,14 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
 
   async function attach(files: File[]) {
     if (!files.length) return
-    const images = files.filter(f => IMAGE_TYPES.has(f.type))
-    if (images.length < files.length) say({ key: 'PNG, JPEG, GIF, WebP 이미지만 붙일 수 있어요' })
-    if (!images.length) return
     if (ended || !chat) { say({ key: '세션이 끝나서 보낼 수 없어요', terminal: true }); return }
+    // a picture is read to a chip; any other file (a PDF …) is not copied: its path becomes a badge, sent as `@path`
+    const pathOf = deps?.pathForFile ?? ((f: File) => bridge?.terminals?.pathForFile?.(f) ?? '')
+    const { images, paths, missing } = sortFiles(files, pathOf)
+    if (paths.length && shell) { say({ key: '셸에는 파일을 붙일 수 없어요' }); return }
+    if (paths.length) setRefList([...(refsOf.get(id) ?? []), ...paths.filter(p => !(refsOf.get(id) ?? []).includes(p))])
+    if (missing) say({ key: '파일의 위치를 알 수 없어서 붙이지 못했어요' })
+    if (!images.length) return
     for (const f of images) {
       if ((chipsOf.get(id) ?? []).length >= MAX_IMAGES) { say({ key: '이미지는 한 번에 {n}장까지 보낼 수 있어요', vars: { n: MAX_IMAGES } }); break }
       if (f.size > MAX_MB << 20) { say(imageNote('size')); continue }
@@ -768,7 +774,7 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
                 <b>!</b>{t('셸 모드')}
               </button>
             ) : <>
-            <button type="button" className="chat-ib" onClick={() => picker.current?.click()} aria-label={t('이미지 붙이기')} title={t('이미지 붙이기')} disabled={ended}><PlusIcon /></button>
+            <button type="button" className="chat-ib" onClick={() => picker.current?.click()} aria-label={t('파일 붙이기')} title={t('파일 붙이기')} disabled={ended}><PlusIcon /></button>
             {chat && (
               <button type="button" className="chat-ib" aria-label={t('파일 멘션')} title={t('파일 멘션')} disabled={ended}
                 onClick={() => {
@@ -781,7 +787,7 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
                 }}><AtIcon /></button>
             )}
             </>}
-            <input ref={picker} className="chat-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple tabIndex={-1} aria-hidden="true"
+            <input ref={picker} className="chat-file" type="file" multiple tabIndex={-1} aria-hidden="true"
               onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void attach(files) }} />
             {suggestion && !text && <kbd className="chat-sugg-key" title={t('Tab으로 추천 문장 채우기')}>Tab</kbd>}
             <button

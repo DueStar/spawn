@@ -1483,7 +1483,7 @@ const FLOWS = {
       await composerField(page).focus()
       const walk = []
       for (let k = 0; k < 3; k++) { await page.keyboard.press('Tab'); walk.push(await at()) }
-      if (walk.join(' | ') !== '이미지 붙이기 | 파일 멘션 | 보내기') bad(`Tab from the field: ${walk.join(' | ')}`)
+      if (walk.join(' | ') !== '파일 붙이기 | 파일 멘션 | 보내기') bad(`Tab from the field: ${walk.join(' | ')}`)
       for (let k = 0; k < 3; k++) await page.keyboard.press('Shift+Tab')
       if (!(await page.evaluate(() => document.activeElement?.matches('textarea.chat-input:not(.chat-input-twin)')))) bad(`Shift+Tab back did not reach the field (${await at()})`)
       await page.keyboard.press('Shift+Tab')
@@ -3397,7 +3397,17 @@ const FLOWS = {
       })
       await sleep(150)
       if ((await callsOf(page, 'chat.image')).length !== 1) bad('a dropped .txt went to main')
-      if (!(await page.locator('.chat-cnote').innerText()).includes('PNG, JPEG, GIF, WebP')) bad('a dropped .txt: no type note')
+      if (!(await page.locator('.chat-cnote').innerText()).includes('파일의 위치를 알 수 없어서')) bad('a dropped file with no path: no note')
+      if (await page.locator('.chat-fchip').count()) bad('a dropped file with no path became a badge')
+      await page.evaluate(() => {
+        const dt = new DataTransfer()
+        dt.items.add(new File(['%PDF'], 'plan report.pdf', { type: 'application/pdf' }))
+        document.querySelector('.chat-cbox').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }))
+      })
+      await sleep(150)
+      if ((await callsOf(page, 'chat.image')).length !== 1) bad('a dropped PDF went to main as an image')
+      if ((await page.locator('.chat-fchip').count()) !== 1) bad('a dropped PDF is not one badge')
+      if (!(await page.locator('.chat-fchip').first().innerText()).includes('plan report.pdf')) bad('the PDF badge does not name the file')
       await page.evaluate(() => {
         const dt = new DataTransfer()
         dt.setData('text/plain', 'just words')

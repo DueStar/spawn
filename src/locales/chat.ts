@@ -107,7 +107,9 @@ const en: Record<string, string> = {
   '잘린 부분은 복사되지 않았어요': "The cut part wasn't copied",
   // the composer
   '에이전트에게 지시하기…': 'Give the agent an instruction…',
-  '이미지 붙이기': 'Attach an image',
+  '파일 붙이기': 'Attach a file',
+  '파일의 위치를 알 수 없어서 붙이지 못했어요': "Couldn't attach: the file's location is unknown",
+  '셸에는 파일을 붙일 수 없어요': "Files can't be attached in a shell",
   '붙여넣은 이미지 {n}': 'Pasted image {n}',
   '빼기': 'Remove',
   '크게 보기': 'View larger',
@@ -454,7 +456,9 @@ const ja: Record<string, string> = {
   '잘린 부분은 복사되지 않았어요': '省略された部分はコピーされていません',
   // the composer
   '에이전트에게 지시하기…': 'エージェントに指示する…',
-  '이미지 붙이기': '画像を添付',
+  '파일 붙이기': 'ファイルを添付',
+  '파일의 위치를 알 수 없어서 붙이지 못했어요': 'ファイルの場所が分からないため添付できませんでした',
+  '셸에는 파일을 붙일 수 없어요': 'シェルにはファイルを添付できません',
   '붙여넣은 이미지 {n}': '貼り付けた画像 {n}',
   '빼기': '外す',
   '크게 보기': '拡大表示',
