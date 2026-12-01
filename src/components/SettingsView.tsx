@@ -10,7 +10,7 @@ import { useSettings, changeSettings } from '../settingsStore'
 import { cloudErrorText, useCloud } from '../cloudStore'
 import { CloseIcon } from './Icons'
 // spawn-ui (plan 5b): the settings switch and buttons
-import { Button, Switch } from '@spawn-ui/react'
+import { Button, SegmentedControl, Switch } from '@spawn-ui/react'
 import { t, tSense, locale } from '../i18n'
 import { isMac, modLabel, platformWord } from '../platform'
 import { termFontLabel } from '../termFont'
@@ -115,9 +115,7 @@ function Choice<T extends string>({ label, hint, value, options, onChange }: { l
   return (
     <div className="set-row">
       <span className="set-text"><b>{label}</b>{hint && <small>{hint}</small>}</span>
-      <div className="dex-seg">
-        {options.map(([v, text]) => <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>)}
-      </div>
+      <SegmentedControl className="dex-seg" label={label} value={value} options={options.map(([v, text]) => ({ value: v, label: text }))} onChange={onChange} />
     </div>
   )
 }

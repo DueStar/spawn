@@ -101,22 +101,15 @@ html.widget-mode, html.widget-mode body, html.widget-mode #root {
 .w-list-head { display: flex; align-items: center; gap: 4px; margin: 2px 0 6px; font-size: var(--t-meta); color: var(--ink-3); min-width: 0; }
 /* the first button after 간략 / 상세 takes the free space, so both buttons sit at the right */
 .w-list-shell { margin-left: auto; }
-.w-list-mode, .w-list-sort { flex: none; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); padding: 1px; margin-right: 2px; }
-.w-list-mode button, .w-list-sort button {
-  position: relative; font: inherit; font-size: var(--t-micro); line-height: 1.4; color: var(--ink-3);
-  padding: 1px 7px; border: 0; border-radius: calc(var(--r-s) - 1px); background: none; cursor: pointer; white-space: nowrap;
-}
-/* the hit area reaches 22px tall, the box stays small */
-.w-list-mode button::after, .w-list-sort button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 22px; transform: translateY(-50%); }
-.w-list-mode button:hover, .w-list-sort button:hover { color: var(--ink-2); }
-.w-list-mode button.on, .w-list-sort button.on { background: var(--sel-bg); color: var(--ink); }
+/* (the list mode: spawn-ui's SegmentedControl xs, .w-list-mode kept as its hook — plan 5b) */
+.w-list-mode { margin-right: 2px; }
 .w-list-btn {
   flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0;
   border: 0; border-radius: var(--r-s); background: none; color: var(--ink-3); cursor: pointer;
   font: 500 var(--t-micro)/1 'Monaspace Neon Var', Consolas, monospace;
 }
 .w-list-btn:hover { background: var(--hover); color: var(--ink); }
-.w-list-mode button:focus-visible, .w-list-sort button:focus-visible, .w-list-btn:focus-visible, .w-sess-head-close:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.w-list-btn:focus-visible, .w-sess-head-close:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
 .w-rows { position: relative; display: flex; flex-direction: column; gap: var(--row-gap); }
 /* A row dragged within the list: it stays dimmed in its place, a line where it would land */
 .w-row.lifted { position: relative; z-index: 3; background: var(--card-2); border-radius: var(--r-m); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line); cursor: grabbing; }

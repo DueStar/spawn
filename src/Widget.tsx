@@ -11,7 +11,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
 // spawn-ui (plan 5b): the session row's HP bar
-import { Meter } from '@spawn-ui/react'
+import { Meter, SegmentedControl } from '@spawn-ui/react'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'
@@ -1657,10 +1657,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           <section className="w-card w-party">
             {/* The list's header: 간략 / 상세, then at the right a new shell, a new session (the order is the user's: drag a row) */}
             <div className="w-list-head">
-              <span className="w-list-mode" role="group" aria-label={t('목록 보기')}>
-                <button className={compact ? 'on' : ''} aria-pressed={compact} onClick={() => setListMode('compact')} title={t('한 줄씩 (많이 보기)')}>{t('간략')}</button>
-                <button className={compact ? '' : 'on'} aria-pressed={!compact} onClick={() => setListMode('detail')} title={t('이름·상태·컨텍스트·모델까지')}>{t('상세')}</button>
-              </span>
+              <SegmentedControl<'compact' | 'detail'> size="xs" className="w-list-mode" label={t('목록 보기')} value={compact ? 'compact' : 'detail'} onChange={setListMode}
+                options={[{ value: 'compact', label: t('간략'), title: t('한 줄씩 (많이 보기)') }, { value: 'detail', label: t('상세'), title: t('이름·상태·컨텍스트·모델까지') }]} />
               <button className="w-list-btn w-list-shell" onClick={async () => { if (await openShell()) setExpanded(true) }}
                 title={workMode ? t('셸 열기') : t('셸 열기 (포켓몬 없이 {shell})', { shell: shellLabel(rows) })} aria-label={t('셸 열기')}>&gt;_</button>
               <button className="w-list-btn" onClick={() => launch(false)} title={t('새로운 세션 시작하기')} aria-label={t('새로운 세션 시작하기')}><PlusIcon size={13} /></button>

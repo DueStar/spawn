@@ -14,6 +14,7 @@ import { bridge } from '../desktop'
 import { PokeBall } from './Icons'
 import { ballName, levelOf, usePokedex, useViewed, markViewed, TIER_LABEL, TYPE_KO, NATURE_BY_ID, genderMark, sourceText, placeText, type Tier } from '../pokedexStore'
 import { t, locale, nameOf, statName, useLang } from '../i18n'
+import { SegmentedControl } from '@spawn-ui/react'
 
 const GENS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 const TIERS: Tier[] = ['common', 'rare', 'sub', 'legendary', 'mythical']
@@ -149,18 +150,13 @@ const PokedexView: React.FC = () => {
         <div className="dex-filterbar">
           <div className="dex-fgroup">
             <span className="dex-flabel">{t('세대')}</span>
-            <div className="dex-seg">
-              <button className={gen === null ? 'on' : ''} onClick={() => setGen(null)}>{t('전체')}</button>
-              {GENS.map(g => <button key={g} className={gen === g ? 'on' : ''} onClick={() => setGen(g)} title={t('{n}세대', { n: g })}>{g}</button>)}
-            </div>
+            <SegmentedControl className="dex-seg" label={t('세대')} value={gen === null ? 'all' : String(gen)} onChange={v => setGen(v === 'all' ? null : Number(v))}
+              options={[{ value: 'all', label: t('전체') }, ...GENS.map(g => ({ value: String(g), label: String(g), title: t('{n}세대', { n: g }) }))]} />
           </div>
           <div className="dex-fgroup">
             <span className="dex-flabel">{t('보기')}</span>
-            <div className="dex-seg">
-              <button className={show === 'all' ? 'on' : ''} onClick={() => setShow('all')}>{t('전체')}</button>
-              <button className={show === 'caught' ? 'on' : ''} onClick={() => setShow('caught')}>{t('잡은 것')}</button>
-              <button className={show === 'missing' ? 'on' : ''} onClick={() => setShow('missing')}>{t('못 잡은 것')}</button>
-            </div>
+            <SegmentedControl<'all' | 'caught' | 'missing'> className="dex-seg" label={t('보기')} value={show} onChange={setShow}
+              options={[{ value: 'all', label: t('전체') }, { value: 'caught', label: t('잡은 것') }, { value: 'missing', label: t('못 잡은 것') }]} />
           </div>
           <div className="dex-fgroup">
             <span className="dex-flabel">{t('등급')}</span>

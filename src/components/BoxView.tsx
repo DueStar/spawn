@@ -14,6 +14,7 @@ import { bridge } from '../desktop'
 import { t, locale, nameOf, statName, useLang } from '../i18n'
 import { usePokedex, TIER_LABEL, NATURE_BY_ID, genderMark, sourceText, placeText, ballName, levelOf, minutesToNext, BALL_BY_ID, BALL_TIER_LABEL, type Mon, type Tier } from '../pokedexStore'
 import { PokeBall, SearchIcon } from './Icons'
+import { SegmentedControl } from '@spawn-ui/react'
 
 type Sort = 'mine' | 'recent' | 'dex' | 'tier' | 'steps'
 /** The sort is remembered: an arranged box opens in its own order */
@@ -174,19 +175,14 @@ const BoxView: React.FC = () => {
               </label>
               <div className="dex-fgroup">
                 <span className="dex-flabel">{t('정렬')}</span>
-                <div className="dex-seg">
-                  {([['mine', '내 순서'], ['recent', '최근'], ['dex', '번호'], ['tier', '등급'], ['steps', '걸음']] as [Sort, string][]).map(([k, label]) => (
-                    <button key={k} className={sort === k ? 'on' : ''} onClick={() => setSort(k)}>{t(label)}</button>
-                  ))}
-                </div>
+                <SegmentedControl<Sort> className="dex-seg" label={t('정렬')} value={sort} onChange={setSort}
+                  options={([['mine', '내 순서'], ['recent', '최근'], ['dex', '번호'], ['tier', '등급'], ['steps', '걸음']] as [Sort, string][]).map(([k, label]) => ({ value: k, label: t(label) }))} />
               </div>
               <div className="dex-seg">
                 <button className={shinyOnly ? 'on' : ''} onClick={() => setShinyOnly(v => !v)} title={t('색이 다른 포켓몬만 보기')}>✦ {t('색이 다른 포켓몬')}</button>
               </div>
-              <div className="dex-seg" role="group" aria-label={t('보기')}>
-                <button className={look === 'icon' ? 'on' : ''} onClick={() => setLook('icon')} title={t('작은 아이콘으로 많이 보기')}>{t('아이콘')}</button>
-                <button className={look === 'art' ? 'on' : ''} onClick={() => setLook('art')} title={t('큰 그림으로 보기')}>{t('그림')}</button>
-              </div>
+              <SegmentedControl<Look> className="dex-seg" label={t('보기')} value={look} onChange={setLook}
+                options={[{ value: 'icon', label: t('아이콘'), title: t('작은 아이콘으로 많이 보기') }, { value: 'art', label: t('그림'), title: t('큰 그림으로 보기') }]} />
             </div>
           </div>
           {/* A drop in the gap between cells goes where the bar shows */}
