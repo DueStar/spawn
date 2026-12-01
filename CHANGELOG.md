@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.10.23
+- 야생 포켓몬을 만나면 채팅에서 전투 장면을 볼 수 있어요. 세션의 내 포켓몬과 야생 포켓몬이 본가 게임처럼 레벨업으로 배운 기술을 주고받고("효과는 굉장했다!"), 마지막에 몬스터볼을 던져요. 잡을지 놓칠지는 예전과 같은 확률로 정해지고, 내 포켓몬이 쓰러지는 일은 없어요. 방금 만난 장면은 펼쳐져 있고, 지난 장면은 "전투 보기"로 열어요.
+- 입력창에 PDF를 포함한 모든 파일을 끌어다 놓거나 붙일 수 있어요. 파일은 복사하지 않고 경로만 보내요(이미지는 지금처럼 미리보기).
+- 세션의 포켓몬을 바꾸면 바꾼 시점부터만 바뀌어요. 이전 대화의 답변 머리는 그때 있던 포켓몬 그대로예요.
+
 ### 1.10.22
 - 채팅에서 멈추기를 누르면 포켓몬도 쉬는 상태로 돌아와요. 전에는 터미널에서만 멈추고 포켓몬이 계속 일하는 것처럼 보였어요. 터미널에서 직접 Esc를 눌러 멈춰도 같아요.
 - 채팅의 글자 버튼(링크 모양)과 채팅 버튼을 spawn 디자인 시스템(spawn-ui)에서 가져오도록 바꿨어요. 보이는 모습은 그대로예요.
@@ -590,6 +595,11 @@
 
 ## spawn (English)
 
+### 1.10.23
+- Meeting a wild Pokémon now plays out as a battle scene in the chat. The session's Pokémon and the wild one trade the moves they learn by level, as in the games ("It's super effective!"), then a ball is thrown. Whether it is caught is decided with the same odds as before, and your Pokémon never faints. A meeting you just saw is open; older ones open with "Show the battle".
+- You can drop or paste any file into the composer, PDFs included. The file is not copied; only its path is sent (images still show a preview).
+- Changing a session's Pokémon now changes it only from that point on. Earlier answers keep the Pokémon the session had then.
+
 ### 1.10.22
 - Pressing Stop in the chat now lets the Pokémon rest too. Before, it stopped only in the terminal and the Pokémon kept looking busy. Stopping with Esc in the terminal does the same.
 - The chat's text (link-style) buttons and chat buttons now come from the spawn design system (spawn-ui). They look the same.
@@ -1037,6 +1047,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.10.23
+- 野生のポケモンに出会うと、チャットでバトルの場面が見られます。セッションのポケモンと野生のポケモンが、ゲームのようにレベルで覚えた技を出し合い(「効果は ばつぐんだ!」)、最後にモンスターボールを投げます。捕まえられるかどうかは今までと同じ確率で決まり、こちらのポケモンが倒れることはありません。出会ったばかりの場面は開いた状態で、以前のものは「バトルを見る」で開けます。
+- 入力欄に PDF を含むすべてのファイルをドラッグ&ドロップまたは貼り付けできます。ファイルはコピーせず、パスだけを送ります(画像はこれまでどおりプレビュー表示)。
+- セッションのポケモンを替えると、替えた時点からだけ変わります。それ以前の返答は、その時にいたポケモンのままです。
 
 ### 1.10.22
 - チャットで「止める」を押すと、ポケモンも休む状態に戻るようになりました。以前はターミナルでだけ止まり、ポケモンはずっと働いているように見えていました。ターミナルで直接 Esc を押して止めた場合も同じです。
