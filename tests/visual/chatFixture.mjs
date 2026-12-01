@@ -322,13 +322,14 @@ function wildItems() {
 export function wild(name, sessionId) {
   if (name !== 'chat-wild') return null
   const via = { tool: 'Edit', label: 'Edit(src/middleware.ts)', prompt: '좋아요, 그렇게 고쳐 주세요. 테스트도 꼭 넣어 주세요.' }
-  const ev = (o) => ({ shiny: false, place: '@wild|shop-web|forest||0', gender: 'male', nature: 3, pity: false, attendance: false, toProfessor: false, ...o })
+  // (partner: the session's Pokémon that met it, and its level: the battle scene's; the 꼬렛 and the 미뇽 meetings keep the older shape, with the partner only)
+  const ev = (o) => ({ shiny: false, place: '@wild|shop-web|forest||0', gender: 'male', nature: 3, pity: false, attendance: false, toProfessor: false, partner: 27, ...o })
   return [
     ev({ kind: 'catch', id: 19, name: '꼬렛', tier: 'common', ball: 'poke-ball', level: 6, newSpecies: true, sessionId, uid: 'w19', via, at: WILD_WORK + 25_000 }),
     ev({ kind: 'catch', id: 16, name: '구구', tier: 'common', ball: 'great-ball', level: 7, newSpecies: false, sessionId: 'other-session', uid: 'w16', via, at: WILD_WORK + 26_000 }),
     ev({ kind: 'levelup', id: 27, name: '모래두지', level: 18, sessionId, uid: 'p1', at: WILD_WORK + 40_000 }),
     ev({ kind: 'flee', id: 147, name: '미뇽', tier: 'rare', ball: null, level: 9, newSpecies: false, sessionId, via, at: WILD_WORK + 47_000 }),
-    ev({ kind: 'catch', id: 133, name: '이브이', tier: 'common', shiny: true, ball: 'great-ball', level: 12, newSpecies: false, sessionId, uid: 'w133', via, at: minutes(3) }),
+    ev({ kind: 'catch', id: 133, name: '이브이', tier: 'common', shiny: true, ball: 'great-ball', level: 12, newSpecies: false, sessionId, uid: 'w133', via, partnerLevel: 18, at: minutes(3) }),
   ]
 }
 

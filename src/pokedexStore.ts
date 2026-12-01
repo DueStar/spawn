@@ -103,6 +103,9 @@ export interface DexEvent {
   ball?: string | null
   gender?: Gender
   nature?: number | null
+  /** The Pokémon of the session that met it (a wild meeting), and its level then: the chat's battle scene */
+  partner?: number
+  partnerLevel?: number
   from?: number
   fromName?: string
   uid?: string

@@ -6,6 +6,7 @@ Usage:  python -I tools/fetch-pokemon-moves.py <project-root>
   moves    every move some species learns by level: names (ko, en, ja), type, power, class (physical / special / status)
   learn    species id -> [[move id, level], ...]: what it learns by level-up in the newest game that has it
            (a species the newest games lack is read from an older game; levels as that game gave them)
+  speed    species id -> base speed (copied from server/pokemon-data.json)
 
 Writes server/battle-data.json (src/chat/battle.ts reads it when a battle scene is shown; it is not in the app bundle's
 first load). Only level-up moves that exist as moves with a power or a status class are kept; a move with no name in a
@@ -102,6 +103,8 @@ def main():
         "chart": [[types[a][2].get(d, 1) for d in range(len(BATTLE_TYPES))] for a in range(len(BATTLE_TYPES))],
         "moves": {str(k): v for k, v in moves.items()},
         "learn": {str(k): v for k, v in learn.items()},
+        # base speed (from server/pokemon-data.json, fetched by fetch-pokemon-stats.py): who moves first
+        "speed": {str(r["id"]): r.get("speed", 50) for r in json.loads((ROOT / "server" / "pokemon-data.json").read_text(encoding="utf-8"))},
     }
     (ROOT / "server" / "battle-data.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     empty = [k for k, v in learn.items() if not v]

@@ -355,7 +355,8 @@ describe('the chat view in 업무 모드', () => {
     const users = chatFiles.filter(f => /\.tsx?$/.test(f))
       .filter(f => { const s = strip(readFileSync(f, 'utf8')); return keys.some(k => s.includes(`'${k}'`)) })
       .map(f => f.slice(SRC.length + 1).replace(/\\/g, '/'))
-    expect(users).toEqual(['components/chat/TurnFoot.tsx', 'components/chat/WildRow.tsx'])
+    // (chat/battleText.ts: the wild battle scene's lines, made only by the wild row's scene, after its guard)
+    expect(users).toEqual(['chat/battleText.ts', 'components/chat/TurnFoot.tsx', 'components/chat/WildRow.tsx'])
     // the wild row: ChatView gives it no entries in 업무 모드, and it draws nothing there itself, before any word
     const wild = strip(readFileSync(join(SRC, 'components', 'chat', 'WildRow.tsx'), 'utf8'))
     const guard = wild.indexOf('if (workMode) return null')

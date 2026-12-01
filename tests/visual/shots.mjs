@@ -1888,6 +1888,49 @@ const FLOWS = {
     return problems
   },
 
+  /**
+   * The wild battle scene: a meeting that names the Pokémon of the session that met it can be opened under its line
+   * ("전투 보기": the wild one appears, yours is sent out, moves with the games' effects, the ball, the end). Folded for
+   * old meetings, nothing for one with no partner, the data loaded only when one is opened.
+   */
+  'chat-wild-battle': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat-wild' })
+      const { page } = app
+      const requested = []
+      page.on('request', r => { if (/battle-data/.test(r.url())) requested.push(r.url()) })
+      await page.waitForSelector('.chat-wild', { timeout: 15_000 })
+      await sleep(300)
+      const buttons = await page.locator('.chat-wild-more').count()
+      if (buttons < 3) bad(`only ${buttons} "전투 보기" buttons for 3 meetings that name their partner`)
+      if (await page.locator('.chat-battle').count()) bad('a scene was open for a meeting seen before the view opened')
+      const loaded = async () => requested.length > 0
+      if (await loaded()) bad('the battle data was fetched before any scene was opened')
+      await page.locator('.chat-wild-more').first().click()
+      await page.waitForSelector('.chat-battle', { timeout: 5_000 })
+      const lines = await page.locator('.chat-battle .chat-battle-line').allInnerTexts()
+      if (lines.length < 8) bad(`a scene of ${lines.length} lines`)
+      if (!/나타났다/.test(lines[0] ?? '') || !/가랏! 모래두지/.test(lines[1] ?? '')) bad(`the scene does not begin with the appearance and the send-out: ${lines.slice(0, 2).join(' | ')}`)
+      if (!lines.some(l => /^모래두지의 .+!/.test(l))) bad("no move of the session's Pokémon")
+      if (!lines.some(l => /붙잡았다|나와버렸다|도망쳤다/.test(l))) bad('the scene has no ending')
+      if (lines.some(l => /쓰러/.test(l))) bad('your Pokémon fainted')
+      if (!(await loaded())) bad('the battle data did not load when a scene was opened')
+      if (await page.locator('.chat-wild-more').first().getAttribute('aria-expanded') !== 'true') bad('the button does not say it is open')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-wild-battle.png'), animations: 'disabled', caret: 'hide' })
+      await page.locator('.chat-wild-more').first().click()
+      await sleep(100)
+      if (await page.locator('.chat-battle').count() !== 0) bad('the second press did not fold the scene')
+    } catch (err) {
+      bad(String(err.message).split('\n')[0])
+    } finally {
+      if (app) await app.ctx.close()
+    }
+    return problems
+  },
+
   'chat-banner': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)

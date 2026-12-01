@@ -20,7 +20,7 @@ const ROOT = join(__dirname, '..')
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8')
 const HANGUL = /[가-힣]/
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1')
-const PARTICLES = ['iga']
+const PARTICLES = ['iga', 'eul']
 const holes = (s: string) => [...new Set([...s.matchAll(/\{(\w+)(?:\|[^|{}]*\|[^|{}]*)?\}/g)].map(m => m[1]))].sort()
 
 /** the chat view's source files */

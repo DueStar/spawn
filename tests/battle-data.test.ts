@@ -12,6 +12,7 @@ const data = JSON.parse(readFileSync(join(ROOT, 'server', 'battle-data.json'), '
   chart: number[][]
   moves: Record<string, { n: string[]; t: number; p: number; c: 'p' | 's' | 'x' }>
   learn: Record<string, [number, number][]>
+  speed: Record<string, number>
 }
 const species = JSON.parse(readFileSync(join(ROOT, 'server', 'pokemon-data.json'), 'utf8')) as { id: number }[]
 const typeIndex = (id: string) => data.types.findIndex(t => t.id === id)
@@ -55,6 +56,12 @@ describe('moves', () => {
       expect(['p', 's', 'x'], id).toContain(m.c)
       if (m.c !== 'x') expect(m.p, `${id} is a damaging class with a power`).toBeGreaterThanOrEqual(0)
     }
+  })
+})
+
+describe('speed', () => {
+  it("every species has one, the same as the Pokédex data's", () => {
+    for (const s of species as { id: number; speed: number }[]) expect(data.speed[String(s.id)], `#${s.id}`).toBe(s.speed)
   })
 })
 

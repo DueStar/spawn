@@ -78,6 +78,8 @@ describe('wildEntries: this session\'s catches and flees inside the conversation
     expect(got[0]).toEqual({
       key: `catch:${at('2026-11-14T03:10:04.000Z')}:16`, at: at('2026-11-14T03:10:04.000Z'), kind: 'catch', dex: 16,
       shiny: false, tier: 'common', level: 6, newSpecies: true, ball: 'great-ball',
+      // (the fixture's events say which Pokémon met them but not its level: from before the battle scene)
+      partner: 1, partnerLevel: null,
     } satisfies WildEntry)
     expect(got[1]).toMatchObject({ kind: 'flee', dex: 147, tier: 'rare', shiny: false, newSpecies: false, ball: null })
     const text = JSON.stringify(got)
