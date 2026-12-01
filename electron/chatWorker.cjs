@@ -121,6 +121,8 @@ parentPort.on('message', async (m) => {
         log: (level, msg) => post({ t: 'log', level, msg: String(msg) }),
         // UserPromptSubmit mapped to this terminal: main's ledger of its prompt row hears it
         onPrompt: (id) => post({ t: 'prompt', id }),
+        // Esc stopped this terminal's turn (read from its record): main tells the server, which has no hook for it
+        onInterrupt: (id) => post({ t: 'interrupted', id }),
         // a question or a plan to approve open in this terminal (on), or none any more: main holds the composer's Enter
         onAsking: (id, on) => post({ t: 'asking', id, on: on === true }),
         // a held request bound or passed, a call settled (main answers or releases the hold)

@@ -609,3 +609,22 @@ describe('a stale wait the page sees no dialog for', () => {
     expect(await s.host.send({ id: C1, sendId: s.sendId(), text: 'x', images: [], screen: 'empty', noDialog: true })).toEqual({ ok: false, reason: 'waiting' })
   })
 })
+
+describe('Esc read from the record is the game server\'s news', () => {
+  it('the worker says a terminal\'s turn was interrupted: the host passes that terminal\'s session id on, once per message', async () => {
+    const heard: string[] = []
+    const s = await setup([], { onInterrupted: (sid: string) => heard.push(sid) })
+    s.terms[0] = { ...s.terms[0], sessionId: 'sess-1' } as any
+    s.workers[0].send({ t: 'interrupted', id: C1 })
+    expect(heard).toEqual(['sess-1'])
+    // a terminal with no session id yet: nothing to say
+    s.workers[0].send({ t: 'interrupted', id: C2 })
+    s.workers[0].send({ t: 'interrupted', id: 5 })
+    expect(heard).toEqual(['sess-1'])
+  })
+  it('a fault in the listener is not the reader\'s', async () => {
+    const s = await setup([], { onInterrupted: () => { throw new Error('server down') } })
+    s.terms[0] = { ...s.terms[0], sessionId: 'sess-1' } as any
+    expect(() => s.workers[0].send({ t: 'interrupted', id: C1 })).not.toThrow()
+  })
+})
