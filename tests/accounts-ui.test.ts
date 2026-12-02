@@ -161,3 +161,37 @@ describe('the widget', () => {
     expect(w).toMatch(/multiAccounts && <select className="w-launch-acct"/)
   })
 })
+
+describe("a folder's account (2단계)", async () => {
+  const { ruleFor, folderOffer } = await import('../src/accounts')
+  const BS = String.fromCharCode(92)
+  const ME = ['C:', 'me'].join(BS)
+  const PROJ = ['D:', 'proj'].join(BS)
+  const info = (over: Record<string, unknown> = {}) => ({ main: { label: '회사' }, extra: [{ id: 'a1b2c3d4', label: '개인', loggedIn: true }], defaultId: 'main', folders: [{ path: ME, accountId: 'a1b2c3d4' }], declinedFolders: [] as string[], canAdd: true, ...over })
+  it('ruleFor: the longest rule holding the folder, case and slashes aside, or none', () => {
+    const f = [{ path: ['C:', 'work'].join(BS), accountId: 'main' }, { path: ['C:', 'work', 'me'].join(BS), accountId: 'a1b2c3d4' }]
+    expect(ruleFor(f, 'c:/Work/Me/app')).toBe('a1b2c3d4')
+    expect(ruleFor(f, ['C:', 'work', 'x'].join(BS))).toBe('main')
+    expect(ruleFor(f, ['C:', 'workshop'].join(BS))).toBeNull()
+  })
+  it('folderOffer: picked an account the folder does not already go to: offer it once; not for a declined folder, nor with nothing picked', () => {
+    expect(folderOffer(info(), PROJ, 'a1b2c3d4')).toEqual({ path: PROJ, accountId: 'a1b2c3d4' })
+    expect(folderOffer(info(), [ME, 'x'].join(BS), 'a1b2c3d4')).toBeNull()
+    expect(folderOffer(info(), PROJ, undefined)).toBeNull()
+    expect(folderOffer(info(), undefined, 'a1b2c3d4')).toBeNull()
+    expect(folderOffer(info({ declinedFolders: ['d:/proj'] }), PROJ, 'a1b2c3d4')).toBeNull()
+    expect(folderOffer(info(), PROJ, 'main')).toBeNull()
+  })
+  it('설정 › 계정 lists the folder rules and can add one', async () => {
+    const { AccountsSection } = await import('../src/components/AccountsSection')
+    const h = renderToStaticMarkup(React.createElement(AccountsSection, { data: info(), act: async () => ({ ok: true }) }))
+    expect(h).toContain('폴더별 계정')
+    expect(h).toContain(ME)
+    expect(h).toContain('폴더 추가')
+  })
+  it('the launcher offers "always this account" for a folder picked with an account', () => {
+    const w = readFileSync(join(ROOT, 'src', 'Widget.tsx'), 'utf8')
+    expect(w).toMatch(/folderOffer\(accountInfo, /)
+    expect(w).toMatch(/kind: 'decline'/)
+  })
+})

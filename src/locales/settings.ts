@@ -148,6 +148,11 @@ const en: Record<string, string> = {
   '추가하고 로그인': 'Add and log in',
   '취소': 'Cancel',
   '회사·개인처럼 다른 계정을 함께 써요': 'Use another account alongside, like work and personal',
+  '폴더별 계정': 'Account by folder',
+  '이 폴더와 그 아래에서 연 세션': 'Sessions opened in this folder and below',
+  '빼기': 'Remove',
+  '폴더 추가': 'Add folder',
+  '고른 폴더에서 연 세션은 정한 계정으로 열려요': 'Sessions opened in a chosen folder use its account',
 }
 const ja: Record<string, string> = {
   // sections
@@ -298,5 +303,10 @@ const ja: Record<string, string> = {
   '추가하고 로그인': '追加してログイン',
   '취소': 'キャンセル',
   '회사·개인처럼 다른 계정을 함께 써요': '仕事用・個人用のように別のアカウントを一緒に使います',
+  '폴더별 계정': 'フォルダごとのアカウント',
+  '이 폴더와 그 아래에서 연 세션': 'このフォルダとその下で開いたセッション',
+  '빼기': '外す',
+  '폴더 추가': 'フォルダを追加',
+  '고른 폴더에서 연 세션은 정한 계정으로 열려요': '選んだフォルダで開いたセッションは決めたアカウントで開きます',
 }
 export default { en, ja }

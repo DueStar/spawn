@@ -303,6 +303,9 @@ const en: Record<string, string> = {
   '아직 사용량이 없어요': 'No usage yet',
   '기본 계정': 'Main account',
   '이름 없는 계정': 'Unnamed account',
+  '이 폴더는 항상 {name} 계정으로 열까요?': 'Always open this folder with the {name} account?',
+  '항상 이 계정으로': 'Always this account',
+  '아니요': 'No',
 }
 
 const ja: Record<string, string> = {
@@ -608,6 +611,9 @@ const ja: Record<string, string> = {
   '아직 사용량이 없어요': 'まだ使用量がありません',
   '기본 계정': 'メインアカウント',
   '이름 없는 계정': '名前のないアカウント',
+  '이 폴더는 항상 {name} 계정으로 열까요?': 'このフォルダはいつも {name} アカウントで開きますか?',
+  '항상 이 계정으로': 'いつもこのアカウントで',
+  '아니요': 'いいえ',
 }
 
 export default { en, ja }

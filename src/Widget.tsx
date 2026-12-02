@@ -25,7 +25,7 @@ import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setList
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
 import { AccountLimits } from './components/AccountLimits'
-import { accountLabel, limitsFor, useAccounts } from './accounts'
+import { accountAct, accountLabel, folderOffer, limitsFor, useAccounts } from './accounts'
 import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
 import { isHardNeedsYou } from './mainState'
 import { cloudErrorText, dispatchCloud, useCloud } from './cloudStore'
@@ -1286,6 +1286,8 @@ const Widget: React.FC = () => {
       if (!chosenDir) return
       cwd = chosenDir
     }
+    // a folder picked with an account picked: offer once that the folder always goes to that account (2단계)
+    setAccountOffer(multiAccounts ? folderOffer(accountInfo, cwd, launchAccount) : null)
     sendOut({ cwd })
   }
 
@@ -1318,6 +1320,7 @@ const Widget: React.FC = () => {
    * `quiet` (the restore at startup): no terminal view and no note about the throw
    */
   const [launchAccount, setLaunchAccount] = useState<string | undefined>(undefined)
+  const [accountOffer, setAccountOffer] = useState<{ path: string; accountId: string } | null>(null)
   const openSession = async (where: { cwd?: string; resume?: PastSession; tool?: string }, uid: string | null, quiet = false): Promise<void> => {
     setThrowing(null)
     if (!bridge) return
@@ -1630,6 +1633,13 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <option value="">{t('계정: 폴더에 맞게')}</option>
               {[{ id: 'main', label: accountLabel(accountInfo, 'main', t('기본 계정')) }, ...(accountInfo?.extra ?? [])].map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
             </select>}
+            {accountOffer && (
+              <div className="w-launch-offer" role="status">
+                <span>{t('이 폴더는 항상 {name} 계정으로 열까요?', { name: accountLabel(accountInfo, accountOffer.accountId, t('기본 계정')) })}</span>
+                <button type="button" onClick={() => { void accountAct({ kind: 'folders', folders: [...(accountInfo?.folders ?? []).filter(f => f.path !== accountOffer.path), accountOffer] }); setAccountOffer(null) }}>{t('항상 이 계정으로')}</button>
+                <button type="button" onClick={() => { void accountAct({ kind: 'decline', path: accountOffer.path }); setAccountOffer(null) }}>{t('아니요')}</button>
+              </div>
+            )}
           </section>
 
           {/* 업무 모드: no Pokédex card (not drawn, so no pictures are fetched) */}

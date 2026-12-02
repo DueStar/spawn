@@ -365,3 +365,8 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-launch-acct { flex: 1 0 100%; margin: 4px 0 0; width: 100%; font: inherit; font-size: var(--t-meta); color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 3px 6px; }
 /* (the launcher wraps so the account picker takes a line of its own under the buttons) */
 .w-launch:has(> .w-launch-acct) { flex-wrap: wrap; }
+/* the launcher's one-time offer: this folder always goes to the picked account (2단계) */
+.w-launch-offer { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: var(--t-meta); color: var(--ink-2); }
+.w-launch-offer button { font: inherit; font-size: var(--t-meta); color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: var(--r-s); padding: 1px 8px; cursor: pointer; }
+.w-launch-offer button:hover { color: var(--ink); border-color: var(--line-hover); }
+.w-launch:has(> .w-launch-offer) { flex-wrap: wrap; }

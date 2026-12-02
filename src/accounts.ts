@@ -11,6 +11,8 @@ export interface AccountsInfo {
   extra: { id: string; label: string; loggedIn: boolean | null }[]
   defaultId: string
   folders: { path: string; accountId: string }[]
+  /** folders whose "always this account?" was answered no */
+  declinedFolders?: string[]
   /** accounts can be added here (not on a Mac yet) */
   canAdd: boolean
 }
@@ -61,4 +63,32 @@ export function useAccounts(): { accounts: AccountsInfo | null; multi: boolean }
 export function limitsFor(m: { limits?: import('./meters').SavedLimits; limitsByAccount?: Record<string, import('./meters').SavedLimits> }, accountId: string | undefined): import('./meters').SavedLimits | undefined {
   const id = accountId || 'main'
   return m.limitsByAccount?.[id] ?? (id === 'main' ? m.limits : undefined)
+}
+
+/** A folder as compared: one kind of slash, no trailing one, lower case (Windows and macOS folders ignore case) */
+const normDir = (p: string) => p.replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase()
+
+/** The account a folder goes to by the rules (the longest rule holding it), or null (electron/accounts.cjs resolveAccount) */
+export function ruleFor(folders: { path: string; accountId: string }[], cwd: string): string | null {
+  const dir = normDir(cwd)
+  let best: { len: number; id: string } | null = null
+  for (const f of folders) {
+    const p = normDir(f.path)
+    if (!p || (dir !== p && !dir.startsWith(`${p}/`))) continue
+    if (!best || p.length > best.len) best = { len: p.length, id: f.accountId }
+  }
+  return best?.id ?? null
+}
+
+/**
+ * After a session is sent out from a picked folder with a picked account: offer "this folder always goes to this account"
+ * once — not when the rules already send it there, nor for a folder the user said no to, nor for the main account when
+ * no rule says otherwise (that is what happens anyway).
+ */
+export function folderOffer(info: AccountsInfo | null, cwd: string | undefined, picked: string | undefined): { path: string; accountId: string } | null {
+  if (!info || !cwd || !picked) return null
+  if ((info.declinedFolders ?? []).some(d => normDir(d) === normDir(cwd))) return null
+  const now = ruleFor(info.folders, cwd) ?? (info.defaultId || 'main')
+  if (now === picked) return null
+  return { path: cwd, accountId: picked }
 }

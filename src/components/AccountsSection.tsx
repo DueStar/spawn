@@ -9,7 +9,7 @@ import { Button } from '@spawn-ui/react'
 import { t } from '../i18n'
 import type { AccountsInfo, AccountAction } from '../accounts'
 
-export const AccountsSection: React.FC<{ data: AccountsInfo | null; act: (a: AccountAction) => Promise<{ ok: boolean; reason?: string }> }> = ({ data, act }) => {
+export const AccountsSection: React.FC<{ data: AccountsInfo | null; act: (a: AccountAction) => Promise<{ ok: boolean; reason?: string }>; pickFolder?: () => Promise<string | null> }> = ({ data, act, pickFolder }) => {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [note, setNote] = useState<string | null>(null)
@@ -52,6 +52,27 @@ export const AccountsSection: React.FC<{ data: AccountsInfo | null; act: (a: Acc
           </select>
         </div>
       )}
+      {data.extra.length > 0 && <>
+        <h3>{t('폴더별 계정')}</h3>
+        {data.folders.map((f, i) => (
+          <div className="set-row" key={`${f.path}:${i}`}>
+            <span className="set-text"><b className="set-path" title={f.path}>{f.path}</b><small>{t('이 폴더와 그 아래에서 연 세션')}</small></span>
+            <span className="set-actions">
+              <select className="set-select" value={f.accountId} aria-label={t('계정')} onChange={e => void run({ kind: 'folders', folders: data.folders.map((x, j) => (j === i ? { ...x, accountId: e.target.value } : x)) })}>
+                {all.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+              <Button size="md" variant="ghost" onClick={() => void run({ kind: 'folders', folders: data.folders.filter((_, j) => j !== i) })}>{t('빼기')}</Button>
+            </span>
+          </div>
+        ))}
+        <div className="set-row">
+          <span className="set-text"><b>{t('폴더 추가')}</b><small>{t('고른 폴더에서 연 세션은 정한 계정으로 열려요')}</small></span>
+          <Button size="md" onClick={() => void (async () => {
+            const dir = await pickFolder?.()
+            if (dir) void run({ kind: 'folders', folders: [...data.folders.filter(f => f.path !== dir), { path: dir, accountId: data.extra[0].id }] })
+          })()}>{t('폴더 추가')}</Button>
+        </div>
+      </>}
       {data.canAdd && (adding ? (
         <form className="set-row" onSubmit={e => { e.preventDefault(); if (name.trim()) void run({ kind: 'add', label: name.trim() }).then(r => { if (r.ok) { setAdding(false); setName('') } }) }}>
           <span className="set-text"><b>{t('계정 추가')}</b><small>{t('이름을 정하면 로그인 창이 열려요')}</small></span>

@@ -225,7 +225,7 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             {CHAT_VIEW && <ChatHelp open={help} onToggle={() => setHelp(h => !h)} />}
           </>}
 
-          {section === 'accounts' && <AccountsSection data={accounts} act={accountAct} />}
+          {section === 'accounts' && <AccountsSection data={accounts} act={accountAct} pickFolder={async () => (await bridge?.terminals.pickFolder()) ?? null} />}
 
           {section === 'tools' && <ToolsSection s={s} set={part => set('session', part)} />}
 
