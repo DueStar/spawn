@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 const require = createRequire(import.meta.url)
 const { transcriptAllowed, findTranscript } = require('../electron/chatLens.cjs')
 const fs = require('fs')
-const CONV = '11111111-2222-4333-8444-555555555555'
+const CONV = '00000000-0000-4000-8000-000000000042'
 
 let root: string, main: string, acct: string, other: string
 beforeEach(() => {
