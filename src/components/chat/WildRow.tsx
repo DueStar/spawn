@@ -4,9 +4,12 @@
  * species) or 놓쳤다. A shiny one says 색이 다른; a rare-or-above one names its tier in the tier's colour. A screen
  * reader hears it as one sentence (role="note"); the drawn line is hidden from it.
  *
- * A meeting that knows which Pokémon of yours met it can be opened as a battle scene under the line (src/chat/battle.ts,
- * battleText.ts: the moves each learned by level, the games' type effects, the ball; your Pokémon never faints): open for a
- * meeting seen live, folded behind "전투 보기" for older ones.
+ * A meeting that knows which Pokémon of yours met it can be opened as a battle log under the line (src/chat/battle.ts,
+ * battleText.ts: the moves each learned by level, the games' type effects, the ball; your Pokémon never faints), in the
+ * 기록 tab's row look: whose row (a side mark and its icon), what it did, how the other took it, the wild one's HP. It
+ * plays row by row, the result told last (that is the fun): open and playing for a meeting seen live, whose summary
+ * keeps its result back ("…") until the log has told it; folded behind "전투 보기" for older ones, playing when opened.
+ * With reduced motion every row is there at once.
  *
  * It comes only from the game's own events (src/chat/wild.ts) and draws nothing in 업무 모드 (ChatView gives it no
  * entries there either). Its one entry animation (chat-game.css) plays once, for a meeting that happened while the
@@ -16,46 +19,13 @@
 import React, { useEffect, useState } from 'react'
 import { josa, nameOf, t, useLang } from '../../i18n'
 import { Button } from '@spawn-ui/react'
-import { battleBeats, battleSeed, type BattleData } from '../../chat/battle'
+import type { BattleData } from '../../chat/battle'
+import { PlayingLog } from './BattleLog'
 import { battleDataNow, loadBattleData } from '../../chat/battleData'
-import { sceneLines } from '../../chat/battleText'
 import { iconUrl, pokemonById } from '../../theme'
 import { TIER_LABEL, ballName, ballUrl } from '../../pokedexStore'
 import type { WildEntry } from '../../chat/wild'
 import { useChatContext } from './context'
-
-/** The battle scene's lines under a meeting (the data is loaded the first time one is open) */
-const BattleScene: React.FC<{ entry: WildEntry; data: BattleData }> = ({ entry, data }) => {
-  const lang = useLang()
-  const idx = lang === 'ko' ? 0 : lang === 'ja' ? 2 : 1
-  const wildName = nameOf(pokemonById(entry.dex)) || `No.${entry.dex}`
-  const mineName = nameOf(pokemonById(entry.partner!)) || `No.${entry.partner}`
-  const species = (dex: number) => ({ types: pokemonById(dex)?.types ?? [], speed: data.speed[String(dex)] ?? 50 })
-  const beats = battleBeats({
-    wild: { dex: entry.dex, level: entry.level ?? 10 },
-    mine: { dex: entry.partner!, level: entry.partnerLevel ?? entry.level ?? 5 },
-    result: entry.kind,
-    seed: battleSeed(entry.at, entry.dex),
-  }, data, species)
-  const lines = sceneLines(beats, {
-    t,
-    wildName, mineName,
-    ballName: ballName(entry.ball ?? 'poke-ball'),
-    ballEul: josa(ballName(entry.ball ?? 'poke-ball'), '을를'),
-    iga: josa(wildName, '이가'), eul: josa(wildName, '을를'),
-    moveName: id => data.moves[String(id)]?.n[idx] ?? String(id),
-  })
-  return (
-    <div className="chat-battle">
-      {lines.map(l => (
-        <p key={l.key} className="chat-battle-line">
-          <span>{l.text}</span>
-          {l.hp !== undefined && <span className="chat-battle-hp" aria-hidden="true"><i style={{ width: `${Math.round(l.hp * 1000) / 10}%` }} /></span>}
-        </p>
-      ))}
-    </div>
-  )
-}
 
 export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey, entry }) => {
   const { workMode, wildNew, wildPlayed } = useChatContext()
@@ -66,11 +36,14 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
   // (an older meeting says who met it but not its level: the wild one's stands in, it is a story)
   const hasScene = entry.partner != null
   const [open, setOpen] = useState(appear)
+  // a log playing keeps the summary's result back until it has told it (a meeting seen live)
+  const [told, setTold] = useState(!appear || !hasScene)
+  const [playKey, setPlayKey] = useState(0)
   const [data, setData] = useState<BattleData | null>(battleDataNow)
   useEffect(() => {
     if (!hasScene || !open || data) return
     let alive = true
-    loadBattleData().then(d => { if (alive) setData(d) }).catch(() => {})
+    loadBattleData().then(d => { if (alive) setData(d) }).catch(() => { if (alive) setTold(true) })
     return () => { alive = false }
   }, [hasScene, open, data])
   if (workMode) return null
@@ -81,8 +54,8 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
   const [before, after = ''] = t('야생의 {name}{iga} 나타났다', { iga }).split('{name}')
   const shiny = entry.shiny ? t('색이 다른') : null
   const tier = entry.tier && entry.tier !== 'common' ? TIER_LABEL[entry.tier] : null
-  const result = entry.kind === 'catch' ? `${t('잡았다')}${entry.level !== null ? ` · Lv.${entry.level}` : ''}` : t('놓쳤다')
-  const fresh = entry.kind === 'catch' && entry.newSpecies ? t('새로 등록') : null
+  const result = !told ? '…' : entry.kind === 'catch' ? `${t('잡았다')}${entry.level !== null ? ` · Lv.${entry.level}` : ''}` : t('놓쳤다')
+  const fresh = told && entry.kind === 'catch' && entry.newSpecies ? t('새로 등록') : null
   const sentence = [appeared, shiny, tier, result, fresh].filter(Boolean).join(', ')
 
   return (
@@ -96,13 +69,13 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
         {tier && <span className={`chat-wild-tier tier-${entry.tier}`}><i className="tdot" aria-hidden="true" />{tier}</span>}
         <span className="chat-wild-arrow">→</span>
         <span className="chat-wild-got">
-          {entry.kind === 'catch' && <img className="chat-wild-ball" src={ballUrl(entry.ball)} alt="" draggable={false} />}
+          {told && entry.kind === 'catch' && <img className="chat-wild-ball" src={ballUrl(entry.ball)} alt="" draggable={false} />}
           {result}
         </span>
         {fresh && <span className="chat-wild-tag">{fresh}</span>}
-        {hasScene && <Button variant="link" className="chat-link-btn chat-wild-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('접기') : t('전투 보기')}</Button>}
+        {hasScene && <Button variant="link" className="chat-link-btn chat-wild-more" aria-expanded={open} onClick={() => { if (!open) setPlayKey(k => k + 1); setOpen(!open) }}>{open ? t('접기') : t('전투 보기')}</Button>}
       </span>
-      {hasScene && open && data && <BattleScene entry={entry} data={data} />}
+      {hasScene && open && data && <PlayingLog key={playKey} entry={entry} data={data} play onDone={() => setTold(true)} />}
     </div>
   )
 }

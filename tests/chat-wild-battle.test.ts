@@ -46,14 +46,23 @@ describe('WildRow with a scene', async () => {
   const html = (e: WildEntry, over: Record<string, unknown> = {}) =>
     renderToStaticMarkup(React.createElement(ChatContext.Provider, { value: { ...base, ...over } }, React.createElement(WildRow, { rowKey: `wild:${e.key}`, entry: e })))
 
-  it('seen live: the scene is open under the summary — the wild one appears, yours is sent out, moves, the ball, the end', () => {
+  it('seen live: the log is open and starts with its first row; the summary keeps the result back until the end', () => {
     const h = html(entry(), { wildNew: () => true })
     expect(h).toContain('chat-battle')
     expect(h).toContain('야생의 별가사리가 나타났다!')
+    expect(h).not.toContain('가랏! 이상해씨!')
+    expect(h).not.toContain('잡았다 · Lv.12')
+    expect(h).toMatch(/aria-expanded="true"/)
+  })
+  it('the whole log (as a reduced-motion page draws it): sent out, moves with how they were taken, the ball, the end', async () => {
+    const { BattleLog } = await import('../src/components/chat/BattleLog')
+    const h = renderToStaticMarkup(React.createElement(BattleLog, { entry: entry(), data, shown: Infinity }))
     expect(h).toContain('가랏! 이상해씨!')
     expect(h).toMatch(/이상해씨의 [^<]+!/)
+    expect(h).toMatch(/별가사리에게 \d+% 피해/)
     expect(h).toContain('신난다! 별가사리를 붙잡았다!')
-    expect(h).toMatch(/aria-expanded="true"/)
+    expect((h.match(/chat-battle-row side-mine/g) ?? []).length).toBeGreaterThan(1)
+    expect((h.match(/chat-battle-row side-wild/g) ?? []).length).toBeGreaterThan(1)
   })
   it('older: folded, with the button that opens it; the summary line is unchanged', () => {
     const h = html(entry())
@@ -70,8 +79,9 @@ describe('WildRow with a scene', async () => {
     expect(h).not.toContain('chat-wild-more')
     expect(h).not.toContain('chat-battle')
   })
-  it('got away: the scene ends with it breaking free or running (never a catch)', () => {
-    const h = html(entry({ kind: 'flee', ball: null }), { wildNew: () => true })
+  it('got away: the scene ends with it breaking free or running (never a catch)', async () => {
+    const { BattleLog } = await import('../src/components/chat/BattleLog')
+    const h = renderToStaticMarkup(React.createElement(BattleLog, { entry: entry({ kind: 'flee', ball: null }), data, shown: Infinity }))
     expect(h).not.toContain('붙잡았다')
     expect(h).toMatch(/나와버렸다|도망쳤다/)
   })
@@ -83,9 +93,11 @@ describe('WildRow with a scene', async () => {
   it('nothing in 업무 모드', () => {
     expect(html(entry(), { workMode: true, wildNew: () => true })).toBe('')
   })
-  it('the wild one\'s HP is a thin bar on your moves\' lines, hidden from a screen reader', () => {
-    const h = html(entry(), { wildNew: () => true })
+  it('the wild one\'s HP is a thin bar on the move rows, hidden from a screen reader; none of yours', async () => {
+    const { BattleLog } = await import('../src/components/chat/BattleLog')
+    const h = renderToStaticMarkup(React.createElement(BattleLog, { entry: entry(), data, shown: Infinity }))
     expect(h).toMatch(/<span class="chat-battle-hp" aria-hidden="true"><i style="width:\d+(\.\d+)?%"><\/i><\/span>/)
+    expect(h).not.toContain('이상해씨 HP')
   })
 })
 
@@ -96,11 +108,12 @@ describe('sources', () => {
     expect(src).toMatch(/import\('\.\.\/\.\.\/server\/battle-data\.json'\)/)
     expect(src).not.toMatch(/^import .*battle-data\.json/m)
   })
-  it('calm: the scene has no animation and no transition; the fold is a Button link', () => {
+  it('calm: a row only fades in (chat-battle-in), stopped under reduced motion; the fold is a Button link', () => {
     const css = read('src', 'styles', 'chat-game.css').replace(/\/\*[\s\S]*?\*\//g, '')
     const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(m => /\.chat-battle/.test(m[1]))
     expect(rules.length).toBeGreaterThan(2)
-    for (const m of rules) expect(m[2], m[1].trim()).not.toMatch(/animation|transition/)
+    for (const m of rules) if (/animation/.test(m[2])) expect(m[2]).toMatch(/animation: (chat-battle-in|none)/)
+    expect(css).toMatch(/prefers-reduced-motion[\s\S]*\.chat-battle-row[^{]*\{ animation: none/)
     expect(read('src', 'components', 'chat', 'WildRow.tsx')).toMatch(/<Button variant="link" className="chat-link-btn chat-wild-more"/)
   })
 })

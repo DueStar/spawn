@@ -33,9 +33,10 @@ describe('the usage card with several accounts', async () => {
     expect(h.indexOf('회사')).toBeLessThan(h.indexOf('개인'))
     expect(h).toContain('↻')
   })
-  it('the name is a vertical badge beside the two rows, one per account', () => {
-    expect((h.match(/class="w-acct-badge"/g) ?? []).length).toBe(2)
-    expect(h).not.toContain('w-acct-name')
+  it('a hairline group per account; its name is there (shown on hover only), no badge column', () => {
+    expect((h.match(/class="w-acct"/g) ?? []).length).toBe(2)
+    expect((h.match(/class="w-acct-name"/g) ?? []).length).toBe(2)
+    expect(h).not.toContain('w-acct-badge')
   })
   it('no switching on the card', () => {
     expect(h).not.toContain('이 세션을 여기서 이어서')

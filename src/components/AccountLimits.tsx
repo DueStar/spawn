@@ -1,7 +1,7 @@
 /**
  * The usage rows. `Limit` is the one row the card has always had (label, bar, percent, reset). With several accounts
- * (Widget.tsx) the card is the same rows for each account in turn, 5 hours then weekly, the account's name a quiet
- * vertical badge beside its two rows so the card is no taller than its rows. An account whose sessions have not run
+ * (Widget.tsx) the card is the same rows for each account in turn, 5 hours then weekly, a hairline between accounts;
+ * the account's name shows only on hover, on that line, so it takes no room. An account whose sessions have not run
  * since its limits were last heard shows those (the time in a tooltip); one never heard says so. Switching a session's
  * account is not here: it is the icon beside the selected session's close button (AccountSwitch.tsx).
  */
@@ -27,21 +27,20 @@ export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersSt
   const all = [{ id: 'main', label: info.main.label || t('기본 계정') }, ...info.extra.map(a => ({ id: a.id, label: a.label || t('이름 없는 계정') }))]
   return (
     <section className="w-card w-limits w-limits-accts">
-      {all.map((a, i) => {
+      {all.map(a => {
         const lim = limitsFor(meters, a.id)
         const five = limitNow(lim?.fiveHour, lim?.fiveHourResetsAt, now)
         const week = limitNow(lim?.sevenDay, lim?.sevenDayResetsAt, now)
         const fiveReset = five === 0 ? undefined : lim?.fiveHourResetsAt
         const weekReset = week === 0 ? undefined : lim?.sevenDayResetsAt
-        const heard = lim?.at ? t('마지막으로 본 때 {time}', { time: formatClockTime(Math.floor(lim.at / 1000)) }) : t('아직 사용량이 없어요')
-        // each account takes two grid rows: its badge spans both, its 5-hour and weekly rows fill them
-        const row = i * 2 + 1
+        const heard = `${a.label} · ${lim?.at ? t('마지막으로 본 때 {time}', { time: formatClockTime(Math.floor(lim.at / 1000)) }) : t('아직 사용량이 없어요')}`
         return (
-          <React.Fragment key={a.id}>
-            <span className="w-acct-badge" style={{ gridRow: `${row} / span 2` }} title={`${a.label} · ${heard}`}>{a.label}</span>
-            <Limit label={t('5시간')} value={lim ? five : null} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} style={{ gridRow: row }} />
-            <Limit label={t('주간')} value={lim ? week : null} reset={weekReset ? formatResetDay(weekReset) : null} resetAt={weekReset} style={{ gridRow: row + 1 }} />
-          </React.Fragment>
+          <div className="w-acct" key={a.id} title={heard}>
+            {/* the account's name: shown only while the pointer is over its rows, on the line above them (no room taken) */}
+            <span className="w-acct-name">{a.label}</span>
+            <Limit label={t('5시간')} value={lim ? five : null} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
+            <Limit label={t('주간')} value={lim ? week : null} reset={weekReset ? formatResetDay(weekReset) : null} resetAt={weekReset} />
+          </div>
         )
       })}
     </section>

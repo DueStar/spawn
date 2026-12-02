@@ -256,7 +256,7 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // release 1.4.0 (cff52ac) had exactly these six; the chat view adds chat-game.css's one
     // (the working Pokémon's hop and halo, in chat-game.css too)
     // (the sub-agents at work — a chip comes in and goes, the panel slides in — in chat-game.css too)
-    expect(frames).toEqual(['chat-game.css: chat-ag-in', 'chat-game.css: chat-chip-in', 'chat-game.css: chat-chip-out', 'chat-game.css: chat-halo', 'chat-game.css: chat-hop', 'chat-game.css: chat-wild-in', 'pokedex.css: wMonHop', 'toast.css: toastIn', 'toast.css: toastOut', 'widget.css: wLimitPulse', 'widget.css: wLimitShimmer', 'widget.css: wNoteIn'])
+    expect(frames).toEqual(['chat-game.css: chat-ag-in', 'chat-game.css: chat-battle-in', 'chat-game.css: chat-chip-in', 'chat-game.css: chat-chip-out', 'chat-game.css: chat-halo', 'chat-game.css: chat-hop', 'chat-game.css: chat-wild-in', 'pokedex.css: wMonHop', 'toast.css: toastIn', 'toast.css: toastOut', 'widget.css: wLimitPulse', 'widget.css: wLimitShimmer', 'widget.css: wNoteIn'])
     // no rule of the chat view moves outside chat-game.css
     for (const f of SHEETS.filter(x => x !== 'chat-game.css')) {
       for (const r of rulesIn(sheet(f))) {
