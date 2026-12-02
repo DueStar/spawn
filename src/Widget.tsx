@@ -508,7 +508,8 @@ const Widget: React.FC = () => {
         sprite: sessionSprite(sessionId),
         project: terminal?.project ?? session?.project ?? meter?.project ?? '',
         branch: branches[session?.cwd ?? terminal?.cwd ?? ''] ?? null,
-        shell: terminal?.tool === 'shell',
+        // (a login tab of 설정 › 계정 is drawn as a shell tab: never a session, no Pokémon)
+        shell: terminal?.tool === 'shell' || terminal?.tool === 'login',
       }
     }).filter(r => r.mood !== 'ended' || r.terminal)
     // two open sessions of one name: the list, the tabs and the pane heads say "Spawn", "Spawn (2)"

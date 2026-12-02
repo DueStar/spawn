@@ -454,13 +454,15 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     // the account it runs under (electron/accounts.cjs): chosen > a reopened one's last > the folder's rule > the default;
     // an extra one's config dir is made, linked and brought up to date before Claude Code reads it. Main: as before.
     let account = 'main'
-    // the login tab: only the account it logs in (a known one), nothing remembered for it
-    if (adapter.id === 'login' && accounts && accounts.known().includes(chosenAccount) && chosenAccount !== 'main') {
+    // the login tab: only an extra account it logs in, its folder ready — never the main login (refused, not fallen back
+    // to: `claude auth login` without CLAUDE_CONFIG_DIR would overwrite the user's own login)
+    if (adapter.id === 'login') {
+      if (!accounts || chosenAccount === 'main' || !accounts.known().includes(chosenAccount)) throw new Error('login: not an extra account')
       account = chosenAccount
-      try { A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs }) } catch { account = 'main' }
+      A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs })
     }
     if (adapter.id === 'claude' && accounts) {
-      account = A.resolveAccount({ chosen: chosenAccount ?? (reopened ? accounts.accountOf(reopened) : undefined), cwd: dir, folders: accounts.folders(), defaultId: accounts.defaultId(), known: accounts.known() })
+      account = A.resolveAccount({ chosen: chosenAccount ?? (reopened ? recordedAccount(reopened) : undefined), cwd: dir, folders: accounts.folders(), defaultId: accounts.defaultId(), known: accounts.known() })
       if (account !== 'main') {
         try {
           A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs })
@@ -531,8 +533,11 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       t.markExited()
       rememberSoon()
       send('terminals:list', list())
-      // Claude killed with its terminal never runs SessionEnd: say it ourselves
-      if (onExit) { try { onExit(t.sessionId, exitCode) } catch {} }
+      // Claude killed with its terminal never runs SessionEnd: say it ourselves — not for a session being moved to
+      // another account (switchAccount: it goes on under the same id), nor for a login tab (never a session)
+      if (onExit && !t.switching && adapter.id !== 'login') { try { onExit(t.sessionId, exitCode) } catch {} }
+      // a login done: its tab goes
+      if (adapter.id === 'login' && exitCode === 0) { const done = setTimeout(() => { if (terms.get(t.id) === t) close(t.id) }, 0); done.unref?.() }
       // /exit (works as closing the session from the left panel): Claude Code ended
       // cleanly and said goodbye as /exit does, so the tab goes as the panel's × makes it go. A crash, a kill or Windows
       // ending the process at shutdown says no goodbye: that tab stays (and is reopened at the next start)
@@ -743,7 +748,16 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
    * the same tab id reopens under the account (the conversation is in the shared `projects`, so it resumes). The page
    * says what it costs first and refuses while the session works (Widget.tsx).
    */
-  async function switchAccount(id, account, { waitMs = 5000 } = {}) {
+  /** The account a session was last opened under: its own record, else the tab's whose linked conversation it is (after /clear) */
+  function recordedAccount(sid) {
+    if (!accounts) return undefined
+    const own = accounts.recorded(sid)
+    if (own) return own
+    for (const tab of accounts.sessionIds()) if (UUID.test(tab) && linkedConversation(userDataDir, tab) === sid) return accounts.recorded(tab)
+    return undefined
+  }
+
+  async function switchAccount(id, account, { waitMs = 5000, killWaitMs = 3000 } = {}) {
     const t = terms.get(id)
     if (!t) return { ok: false, reason: 'gone' }
     if (t.adapter.id !== 'claude') return { ok: false, reason: 'not-claude' }
@@ -751,8 +765,15 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     if ((t.account ?? 'main') === account) return { ok: true }
     const { cwd, sessionId } = t
     accounts.setAccountOf(sessionId, account)
+    t.switching = true
+    let ended = false
+    t.exited.then(() => { ended = true })
+    const until = (ms) => Promise.race([t.exited, new Promise((resolve) => { const h = setTimeout(resolve, ms); h.unref?.() })])
     close(id)
-    await Promise.race([t.exited, new Promise((resolve) => setTimeout(resolve, waitMs).unref?.())])
+    await until(waitMs)
+    // still running: its whole tree once more, then never a second process on the same conversation
+    if (!ended) { try { killTree(t.pty.pid) } catch {} await until(killWaitMs) }
+    if (!ended) return { ok: false, reason: 'busy' }
     closed.delete(sessionId)
     try { create({ cwd, resume: sessionId, account }) } catch { return { ok: false, reason: 'io' } }
     return { ok: true }

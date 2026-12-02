@@ -34,7 +34,14 @@ function setup() {
   mkdirSync(join(root, 'home', '.claude', 'projects'), { recursive: true })
   const accounts = A.createAccountStore({ userDataDir: root, fs })
   const spawned: { args: string[]; env: Record<string, string> }[] = []
-  const pty = { spawn(_f: string, args: string[], o: { env: Record<string, string> }) { spawned.push({ args, env: o.env }); return { pid: spawned.length, onData() {}, onExit() {}, kill() {}, write() {}, resize() {} } } }
+  // (kill ends the process, as a real one does: a switch waits for that before it resumes the conversation)
+  const pty = {
+    spawn(_f: string, args: string[], o: { env: Record<string, string> }) {
+      spawned.push({ args, env: o.env })
+      let exit: (e: { exitCode: number }) => void = () => {}
+      return { pid: spawned.length, onData() {}, onExit(cb: (e: { exitCode: number }) => void) { exit = cb }, kill() { exit({ exitCode: 1 }) }, write() {}, resize() {} }
+    },
+  }
   const terms = createTerminalManager({
     repoRoot: REPO, userDataDir: root, defaultCwd: root, send: () => {}, pty, killTree: () => {}, exitGraceMs: 1,
     accounts, mainDirs: { dir: join(root, 'home', '.claude'), json: join(root, 'home', '.claude.json') },

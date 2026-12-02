@@ -20,7 +20,7 @@ const IDENTITY = new Set(['oauthAccount', 'userID', 'machineID', 'metricsStatusC
 
 /** A key of .claude.json that belongs to the account logged in (who it is, its caches): never copied across accounts */
 function IDENTITY_KEY(key) {
-  return IDENTITY.has(key) || /cache/i.test(key)
+  return IDENTITY.has(key) || /cache|apikey|subscription|machineid|firsttoken|remotecontrol|oauth|userid|passes|overage|grove/i.test(key) || /Org([A-Z]|$)|^org[A-Z]/.test(key)
 }
 
 function accountDir(userDataDir, id) {
@@ -191,9 +191,14 @@ function createAccountStore({ userDataDir, fs, now = () => Date.now(), randomId 
       if (changed) saveSessions()
     },
     accountOf: (sessionId) => { const a = sessions[sessionId]; return known().includes(a) ? a : 'main' },
+    /** the account recorded for a session, or undefined (none, or one since removed): the caller decides by the rules */
+    recorded: (sessionId) => { const a = sessions[sessionId]; return known().includes(a) ? a : undefined },
+    sessionIds: () => Object.keys(sessions),
     setAccountOf(sessionId, id) {
       if (typeof sessionId !== 'string' || !sessionId) return
-      if (id === 'main') { if (sessionId in sessions) { delete sessions[sessionId]; saveSessions() } return }
+      // main is kept as a record only while there are extra accounts (a choice of main over a folder rule); with none,
+      // nothing is written (a user with one account gets no file)
+      if (id === 'main' && !data.extra.length) { if (sessionId in sessions) { delete sessions[sessionId]; saveSessions() } return }
       if (sessions[sessionId] === id) return
       sessions[sessionId] = id
       saveSessions()
