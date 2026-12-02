@@ -108,6 +108,8 @@ export interface ServerEvent {
   statuses?: SessionStatus[]
   /** session_status: the last usage limits any session reported (server/status.js) */
   rateLimits?: SavedLimits
+  /** session_status: each account's last limits ('main' and extra account ids) */
+  rateLimitsByAccount?: Record<string, SavedLimits>
   /** session_status: Codex CLI's usage limits, kept apart from Claude's (electron/codexWatch.cjs) */
   codexLimits?: CodexLimits
   totals?: MeterTotals

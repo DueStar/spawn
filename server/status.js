@@ -45,6 +45,11 @@ export function validateStatus(body) {
   return null
 }
 
+/** An account id as the status line sends it (electron/accounts.cjs): 'main' or an extra account's; anything else is main */
+function accountIdOf(raw) {
+  return typeof raw === 'string' && /^[a-z0-9]{1,40}$/i.test(raw) ? raw : 'main'
+}
+
 function sanitiseRateLimits(raw) {
   if (!raw || typeof raw !== 'object') return undefined
   const out = {}
@@ -87,13 +92,20 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
   const statuses = new Map()
   /** The last usage limits any session reported, with `at` (when) */
   let limits
+  /** each account's last limits ('main' and extra account ids), `at` each; `limits` is the main one's (older pages read it) */
+  const byAccount = {}
   /** The last Codex usage limits a Codex session reported, with `at` */
   let codexLimits
   if (limitsFile) {
     try {
       const saved = JSON.parse(readFileSync(limitsFile, 'utf8'))
-      const clean = sanitiseRateLimits(saved)
-      if (clean) limits = { ...clean, at: clampNumber(saved.at) ?? 0 }
+      // (before accounts the file was one account's limits: the main one's)
+      const all = saved && typeof saved.byAccount === 'object' && saved.byAccount ? saved.byAccount : { main: saved }
+      for (const [id, raw] of Object.entries(all)) {
+        const clean = sanitiseRateLimits(raw)
+        if (clean && accountIdOf(id) === id) byAccount[id] = { ...clean, at: clampNumber(raw.at) ?? 0 }
+      }
+      limits = byAccount.main
     } catch { /* none yet */ }
   }
 
@@ -121,6 +133,7 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
         output: clampNumber(ctx.output) ?? 0,
       },
       rateLimits: sanitiseRateLimits(body.rateLimits),
+      accountId: accountIdOf(body.accountId),
       codexLimits: sanitiseCodexLimits(body.codexLimits),
       firstSeenAt: prev?.firstSeenAt ?? t,
       updatedAt: t,
@@ -128,11 +141,13 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
     statuses.set(id, rec)
     let limitsChanged = false
     if (rec.rateLimits) {
-      limitsChanged = JSON.stringify(rec.rateLimits) !== JSON.stringify(limits && { ...limits, at: undefined })
-      limits = { ...rec.rateLimits, at: t }
+      const had = byAccount[rec.accountId]
+      limitsChanged = JSON.stringify(rec.rateLimits) !== JSON.stringify(had && { ...had, at: undefined })
+      byAccount[rec.accountId] = { ...rec.rateLimits, at: t }
+      limits = byAccount.main
       // Written only on a change: the status line runs on every state change of every session
       if (limitsChanged && limitsFile) {
-        try { writeFileSync(limitsFile, JSON.stringify(limits)) } catch (e) { console.warn(`[status] could not save the usage limits: ${e.message}`) }
+        try { writeFileSync(limitsFile, JSON.stringify({ byAccount })) } catch (e) { console.warn(`[status] could not save the usage limits: ${e.message}`) }
       }
     }
     if (rec.codexLimits) {
@@ -147,7 +162,7 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
       (rec.rateLimits?.fiveHour !== undefined ? ` · 5h ${rec.rateLimits.fiveHour}%` : '') +
       (rec.rateLimits?.sevenDay !== undefined ? ` · 7d ${rec.rateLimits.sevenDay}%` : ''),
     )
-    return { type: 'session_status', sessionId: id, session: { ...rec }, rateLimits: limits, ...(codexLimits ? { codexLimits } : {}), timestamp: t }
+    return { type: 'session_status', sessionId: id, session: { ...rec }, rateLimits: limits, rateLimitsByAccount: copyByAccount(), ...(codexLimits ? { codexLimits } : {}), timestamp: t }
   }
 
   /** Drop sessions quiet for staleMs; returns the removal events to broadcast. */
@@ -162,11 +177,17 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
     return events
   }
 
+  function copyByAccount() {
+    const out = {}
+    for (const [id, l] of Object.entries(byAccount)) out[id] = { ...l }
+    return out
+  }
+
   function summary() {
     const list = Array.from(statuses.values())
       .map(rec => ({ ...rec }))
       .sort((a, b) => b.updatedAt - a.updatedAt)
-    return { sessions: list, ...(limits ? { rateLimits: { ...limits } } : {}), ...(codexLimits ? { codexLimits: { ...codexLimits } } : {}) }
+    return { sessions: list, ...(limits ? { rateLimits: { ...limits } } : {}), rateLimitsByAccount: copyByAccount(), ...(codexLimits ? { codexLimits: { ...codexLimits } } : {}) }
   }
 
   return {

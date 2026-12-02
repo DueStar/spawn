@@ -61,6 +61,9 @@ function buildStatus(d, env = process.env) {
     if (resets !== null) limits[`${dst}ResetsAt`] = resets
   }
   if (Object.keys(limits).length) event.rateLimits = limits
+  // the Claude account its session runs under (spawn sets SPAWN_ACCOUNT_ID on an extra account's session): the limits are that account's
+  const acct = String(env.SPAWN_ACCOUNT_ID || '')
+  event.accountId = /^[a-z0-9]{1,40}$/i.test(acct) ? acct : 'main'
   // The effort level (low … max), only for a model that has one
   const effort = text(obj(d.effort).level, 20)
   if (effort) event.effort = effort

@@ -41,6 +41,8 @@ export interface SessionStatus {
   effort?: string
   context: ContextStatus
   rateLimits?: RateLimitStatus
+  /** The Claude account the session runs under: 'main' or an extra account's id (electron/accounts.cjs) */
+  accountId?: string
   updatedAt?: number
 }
 
@@ -59,6 +61,8 @@ export interface MetersState {
   /** Most recently updated first */
   sessions: SessionStatus[]
   limits?: SavedLimits
+  /** Each account's last limits ('main' and the extra accounts' ids); `limits` is the main one's */
+  limitsByAccount?: Record<string, SavedLimits>
   codexLimits?: CodexLimits
 }
 
@@ -123,7 +127,7 @@ export function reduceMeters(prev: MetersState, event: ServerEvent): MetersState
   // Snapshot form: the server's whole store replaces ours (a reconnect
   // after a server restart must not keep rows the server forgot)
   if (event.statuses) {
-    return { sessions: event.statuses.filter(s => s?.sessionId).slice().sort(byRecency), limits: event.rateLimits, codexLimits: event.codexLimits }
+    return { sessions: event.statuses.filter(s => s?.sessionId).slice().sort(byRecency), limits: event.rateLimits, limitsByAccount: event.rateLimitsByAccount, codexLimits: event.codexLimits }
   }
   if (!event.sessionId) return prev
   if (event.removed) {
@@ -135,9 +139,10 @@ export function reduceMeters(prev: MetersState, event: ServerEvent): MetersState
   // Only its time moved: the same state, so nothing re-renders
   const limits = event.rateLimits ?? prev.limits
   const codexLimits = event.codexLimits ?? prev.codexLimits
+  const limitsByAccount = event.rateLimitsByAccount ?? prev.limitsByAccount
   const old = prev.sessions.find(s => s.sessionId === event.sessionId)
-  if (old && sameExceptTime(old, next) && sameExceptTime(prev.limits, limits) && sameExceptTime(prev.codexLimits, codexLimits)) return prev
-  return { sessions: [...prev.sessions.filter(s => s.sessionId !== event.sessionId), next].sort(byRecency), limits, codexLimits }
+  if (old && sameExceptTime(old, next) && sameExceptTime(prev.limits, limits) && sameExceptTime(prev.codexLimits, codexLimits) && sameExceptTime(prev.limitsByAccount, limitsByAccount)) return prev
+  return { sessions: [...prev.sessions.filter(s => s.sessionId !== event.sessionId), next].sort(byRecency), limits, limitsByAccount, codexLimits }
 }
 
 // ---------------------------------------------------------------------------
