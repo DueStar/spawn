@@ -230,6 +230,9 @@ async function probeServer() {
  * Poll /health until the server responds OK or we exhaust retries.
  * Returns a Promise<boolean> — true if ready, false if timed out.
  */
+/** How many /health polls the first start waits (300 ms apart, each up to 1 s): about a minute */
+const SERVER_READY_TRIES = 200
+
 function waitForServer(retries = 30, intervalMs = 300) {
   return new Promise((resolve) => {
     let attempts = 0
@@ -555,8 +558,10 @@ async function startApp() {
     let starts = 0
     const ready = await startWithRetries({
       start: () => { startServer(); if (starts++ === 0) startupMark('server-spawned'); else console.log(`[main] the server exited (port ${SERVER_PORT} still in use?) — starting it again, try ${starts}`); return server.get() },
-      // ready, or not as soon as that server has exited (no 9 s wait on a server that lost the port)
-      ready: (child) => Promise.race([waitForServer(), waitForExit(child, 60_000).then(() => false)]),
+      // ready, or not as soon as that server has exited (no wait on a server that lost the port). A server still
+      // running is waited for up to a minute: the first start after an install took 17 s (the new files read for the
+      // first time, 2026-12-02 07:15:13.9 → 07:15:30.8) and the old 9 s gave up on it, a "port" error, the app closed
+      ready: (child) => Promise.race([waitForServer(SERVER_READY_TRIES), waitForExit(child, 60_000).then(() => false)]),
       tries: 6,
       pause: 2000,
     })

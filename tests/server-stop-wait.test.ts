@@ -74,3 +74,12 @@ describe('startWithRetries (the new run, when the old server is still letting go
     expect(starts).toBe(3)
   })
 })
+
+describe('the first start waits for a slow server (2026-12-02: 17 s after an install, the old 9 s quit with a port error)', () => {
+  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'electron', 'main.cjs'), 'utf8')
+  it('a server still running is polled for about a minute; one that exited stops the wait at once', () => {
+    const tries = Number(/const SERVER_READY_TRIES = (\d+)/.exec(main)?.[1])
+    expect(tries * 300).toBeGreaterThanOrEqual(55_000)
+    expect(main).toMatch(/Promise\.race\(\[waitForServer\(SERVER_READY_TRIES\), waitForExit\(child, 60_000\)/)
+  })
+})

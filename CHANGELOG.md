@@ -2,6 +2,13 @@
 
 ## spawn
 
+### 1.11.0
+- 회사·개인처럼 Claude 계정을 여러 개 함께 쓸 수 있어요. 설정 › 계정에서 계정을 추가하고 로그인하면, 계정마다 로그인과 사용량은 따로이고 대화 기록·플러그인·설정은 함께 써요. 맥에서는 아직 계정을 추가할 수 없어요.
+- 사용량 카드에 계정마다 5시간·주간 사용량이 차례로 보여요. 계정 이름은 옆에 작게 붙어요.
+- 세션 이름 옆과 왼쪽 목록에 어느 계정으로 열린 세션인지 보여요. 선택한 세션의 계정 이름을 누르면 다른 계정으로 이어서 열 수 있어요(대화를 처음부터 다시 읽는 토큰 양을 먼저 알려 줘요).
+- 설정 › 계정에서 새 세션의 기본 계정과 폴더별 계정을 정할 수 있어요. 정한 폴더와 그 아래에서 연 세션은 그 계정으로 열려요.
+- 설치 직후 처음 켤 때 서버가 늦게 뜨면 "포트" 오류를 띄우고 꺼지던 문제를 고쳤어요. 이제 1분까지 기다려요.
+
 ### 1.10.23
 - 야생 포켓몬을 만나면 채팅에서 전투 장면을 볼 수 있어요. 세션의 내 포켓몬과 야생 포켓몬이 본가 게임처럼 레벨업으로 배운 기술을 주고받고("효과는 굉장했다!"), 마지막에 몬스터볼을 던져요. 잡을지 놓칠지는 예전과 같은 확률로 정해지고, 내 포켓몬이 쓰러지는 일은 없어요. 방금 만난 장면은 펼쳐져 있고, 지난 장면은 "전투 보기"로 열어요.
 - 입력창에 PDF를 포함한 모든 파일을 끌어다 놓거나 붙일 수 있어요. 파일은 복사하지 않고 경로만 보내요(이미지는 지금처럼 미리보기).
@@ -595,6 +602,13 @@
 
 ## spawn (English)
 
+### 1.11.0
+- Use several Claude accounts side by side, such as work and personal. Add one in Settings › Accounts and sign in: each account has its own sign-in and usage, while conversations, plugins and settings are shared. Accounts can’t be added on a Mac yet.
+- The usage card shows each account’s 5-hour and weekly usage in turn, with the account’s name beside it.
+- Each session shows which account it runs under, beside its name and in the list on the left. Click the selected session’s account to continue it under another one (it tells you first how many tokens re-reading the conversation takes).
+- In Settings › Accounts, choose the default account for new sessions and an account per folder. Sessions opened in that folder or below use it.
+- Fixed the app closing with a “port” error when its server was slow on the first start after an install. It now waits up to a minute.
+
 ### 1.10.23
 - Meeting a wild Pokémon now plays out as a battle scene in the chat. The session's Pokémon and the wild one trade the moves they learn by level, as in the games ("It's super effective!"), then a ball is thrown. Whether it is caught is decided with the same odds as before, and your Pokémon never faints. A meeting you just saw is open; older ones open with "Show the battle".
 - You can drop or paste any file into the composer, PDFs included. The file is not copied; only its path is sent (images still show a preview).
@@ -1047,6 +1061,13 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.11.0
+- 仕事用・個人用など、複数の Claude アカウントを一緒に使えます。設定 › アカウントで追加してログインすると、ログインと使用量はアカウントごと、会話の記録・プラグイン・設定は共通です。Mac ではまだアカウントを追加できません。
+- 使用量カードに、アカウントごとの 5 時間・週間の使用量が順に表示されます。アカウント名は横に小さく付きます。
+- セッション名の横と左のリストに、どのアカウントで開いたセッションかが表示されます。選択中のセッションのアカウント名を押すと、別のアカウントで続けて開けます(会話を最初から読み直すトークン量を先に知らせます)。
+- 設定 › アカウントで、新しいセッションの既定のアカウントとフォルダごとのアカウントを決められます。そのフォルダとその下で開いたセッションはそのアカウントで開きます。
+- インストール直後の初回起動でサーバーの起動が遅いと「ポート」エラーで終了していた問題を直しました。今は 1 分まで待ちます。
 
 ### 1.10.23
 - 野生のポケモンに出会うと、チャットでバトルの場面が見られます。セッションのポケモンと野生のポケモンが、ゲームのようにレベルで覚えた技を出し合い(「効果は ばつぐんだ!」)、最後にモンスターボールを投げます。捕まえられるかどうかは今までと同じ確率で決まり、こちらのポケモンが倒れることはありません。出会ったばかりの場面は開いた状態で、以前のものは「バトルを見る」で開けます。
