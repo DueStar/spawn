@@ -1336,6 +1336,21 @@ const Widget: React.FC = () => {
   /** A plain shell tab (PowerShell): no Pokémon goes with it; at most MAX_SHELLS */
   const MAX_SHELLS = 3 // (past Chromium's ~16 WebGL contexts a terminal falls back to the DOM renderer: TerminalPanel's onContextLoss)
   /** A new shell; true when one opened (at the limit or on an error it leaves a note and says false) */
+  // 설정 › 계정: an account added (or 다시 로그인) opens its login tab here, in the terminal view (src/accounts.ts)
+  useEffect(() => {
+    const onLogin = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      if (!bridge || typeof id !== 'string') return
+      void bridge.terminals.create({ tool: 'login', account: id }).then(r => {
+        if ('error' in r) { setNote(t('세션을 열 수 없어요: {error}', { error: r.error })); return }
+        setTarget(r.sessionId)
+        setView('terminal')
+        setExpanded(true)
+      })
+    }
+    window.addEventListener('spawn:account-login', onLogin)
+    return () => window.removeEventListener('spawn:account-login', onLogin)
+  }, [])
   const openShell = async (): Promise<boolean> => {
     if (!bridge) return false
     if (terminals.filter(tm => tm.tool === 'shell' && tm.status === 'running').length >= MAX_SHELLS) {

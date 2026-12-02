@@ -129,6 +129,12 @@ contextBridge.exposeInMainWorld('spawn', {
     profile: () => ipcRenderer.invoke('board:profile'),
     setProfile: (p) => ipcRenderer.invoke('board:set-profile', p),
   },
+  // 설정 › 계정 (electron/accounts.cjs): the Claude accounts; never an email or a token
+  accounts: {
+    list: () => ipcRenderer.invoke('accounts:list'),
+    act: (a) => ipcRenderer.invoke('accounts:act', a),
+    onChange: (fn) => { const h = () => fn(); ipcRenderer.on('accounts:changed', h); return () => ipcRenderer.removeListener('accounts:changed', h) },
+  },
   data: {
     exportBackup: () => ipcRenderer.invoke('data:export'),
     openFolder: () => ipcRenderer.invoke('data:open-folder'),

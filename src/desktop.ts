@@ -171,6 +171,12 @@ interface spawnBridge {
     profile(): Promise<{ ok: boolean; reason?: string; profile?: BoardProfile | null }>
     setProfile(p: { nickname: string; isPublic: boolean; partner: number | null }): Promise<{ ok: boolean; reason?: string }>
   }
+  /** 설정 › 계정: the Claude accounts (src/accounts.ts) */
+  accounts?: {
+    list(): Promise<import('./accounts').AccountsInfo>
+    act(a: import('./accounts').AccountAction): Promise<{ ok: boolean; reason?: string; id?: string }>
+    onChange(fn: () => void): () => void
+  }
   data: {
     exportBackup(): Promise<{ ok: boolean; path?: string; reason?: string }>
     openFolder(): Promise<boolean>

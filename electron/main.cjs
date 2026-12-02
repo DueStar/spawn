@@ -1218,6 +1218,61 @@ function registerTerminalIpc() {
   chatHost?.registerIpc(ipcMain, guard)
   ipcMain.handle('settings:get', guard(() => appSettings()))
   ipcMain.handle('settings:set', guard((patch) => (patch && typeof patch === 'object' ? changeSettings(patch) : appSettings())))
+  // 설정 › 계정 (electron/accounts.cjs). The list says only whether each extra account is logged in; an account is
+  // added by naming it, then the page opens its login tab (`claude auth login` under its config dir, tool 'login')
+  const accountsApi = require('./accounts.cjs')
+  const runQuiet = (file, args, { env, timeout }) => new Promise((resolve) => {
+    let out = ''
+    let done = false
+    const finish = (code) => { if (!done) { done = true; resolve({ code, stdout: out }) } }
+    try {
+      const p = spawn(file, args, { env, windowsHide: true, shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file) })
+      p.stdout?.on('data', (d) => { if (out.length < 20_000) out += d })
+      p.on('error', () => finish(-1))
+      p.on('close', (code) => finish(code ?? -1))
+      setTimeout(() => { try { p.kill() } catch {} finish(-1) }, timeout).unref?.()
+    } catch { finish(-1) }
+  })
+  const accountsChanged = () => sendToWindows('accounts:changed')
+  const accountsList = async () => {
+    const l = accountStore.list()
+    const extra = await Promise.all(l.extra.map(async (a) => ({ id: a.id, label: a.label, ...(await accountsApi.authStatus({ id: a.id, userDataDir: app.getPath('userData'), run: runQuiet, command: claudeCommand() })) })))
+    return { main: l.main, extra, defaultId: accountStore.defaultId(), folders: accountStore.folders(), declinedFolders: accountStore.declinedFolders(), canAdd: process.platform !== 'darwin' }
+  }
+  ipcMain.handle('accounts:list', guard(() => accountsList()))
+  ipcMain.handle('accounts:act', guard(async (a) => {
+    if (!a || typeof a !== 'object') return { ok: false, reason: 'bad' }
+    const id = typeof a.id === 'string' ? a.id : ''
+    const known = accountStore.known()
+    let r = { ok: true }
+    if (a.kind === 'add') {
+      if (process.platform === 'darwin') return { ok: false, reason: 'platform' }
+      const label = typeof a.label === 'string' ? a.label.trim().slice(0, 40) : ''
+      if (!label) return { ok: false, reason: 'bad' }
+      // (the page opens the login tab: src/accounts.ts, Widget's spawn:account-login)
+      r = { ok: true, id: accountStore.add(label).id }
+    } else if (a.kind === 'login') {
+      r = known.includes(id) && id !== 'main' ? { ok: true, id } : { ok: false, reason: 'unknown' }
+    } else if (a.kind === 'logout') {
+      if (!known.includes(id) || id === 'main') return { ok: false, reason: 'unknown' }
+      const out = await runQuiet(claudeCommand(), ['auth', 'logout'], { env: { ...process.env, ...accountsApi.accountEnv(id, app.getPath('userData')) }, timeout: 10_000 })
+      r = out.code === 0 ? { ok: true } : { ok: false, reason: 'io' }
+    } else if (a.kind === 'rename') {
+      if (!known.includes(id)) return { ok: false, reason: 'unknown' }
+      accountStore.rename(id, typeof a.label === 'string' ? a.label : '')
+    } else if (a.kind === 'remove') {
+      const openAccounts = (terminals?.list() ?? []).filter(t => t.status !== 'exited').map(t => t.account)
+      r = accountsApi.removeAccount({ id, accounts: accountStore, userDataDir: app.getPath('userData'), fs, openAccounts })
+    } else if (a.kind === 'default') {
+      accountStore.setDefaultId(id)
+    } else if (a.kind === 'folders') {
+      accountStore.setFolders(Array.isArray(a.folders) ? a.folders.slice(0, 200) : [])
+    } else if (a.kind === 'decline') {
+      accountStore.declineFolder(typeof a.path === 'string' ? a.path.slice(0, 1024) : '')
+    } else return { ok: false, reason: 'bad' }
+    accountsChanged()
+    return r
+  }))
   ipcMain.handle('data:export', guard(() => exportBackup()))
   ipcMain.handle('data:open-folder', guard(() => shell.openPath(runtimeDirFromEnv(process.env)).then(() => true).catch(() => false)))
   // Feedback (a pin on the screen if wanted): one row in our Supabase feedback table, which anyone

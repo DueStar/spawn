@@ -1,0 +1,126 @@
+/**
+ * Logging an account in, and 설정 › 계정. The login tab runs `claude auth login` under the account's config dir as a plain
+ * tab (no hooks, no Pokémon, never reopened); `authStatus` reads only `loggedIn`; removing an account that a session runs
+ * under is refused. The settings section is there, shows no email, says nothing of the game, and hides "계정 추가" on a Mac.
+ */
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import DICTS from '../src/locales'
+import { GAME_WORDS } from './helpers'
+
+vi.mock('../src/i18n', async (orig) => ({
+  ...(await orig<typeof import('../src/i18n')>()),
+  t: (k: string, v?: Record<string, unknown>) => k.replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? String(v[n]) : m)),
+}))
+
+const require = createRequire(import.meta.url)
+const A = require('../electron/accounts.cjs')
+const { createTerminalManager } = require('../electron/terminals.cjs')
+const { adapterFor } = require('../electron/adapters.cjs')
+const fs = require('fs')
+const REPO = join(__dirname, '..')
+const ROOT = REPO
+
+let root: string
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'spawn-acui-')) })
+afterEach(() => {
+  try { for (const a of fs.readdirSync(join(root, 'accounts'))) A.removeAccountDir({ dir: join(root, 'accounts', a), userDataDir: root, fs }) } catch {}
+  rmSync(root, { recursive: true, force: true })
+})
+
+describe('the login tab', () => {
+  it('the login adapter runs claude auth login, reports nothing, never resumes', () => {
+    const a = adapterFor('login')
+    expect(a.id).toBe('login')
+    expect(a.events).toBe('none')
+    expect(a.canResume).toBe(false)
+    expect(a.launch({}).args).toEqual(['auth', 'login'])
+  })
+  it('under the account\'s config dir, with no session env; not written for a reopen; nothing emitted (Review Focus 5)', () => {
+    mkdirSync(join(root, 'home', '.claude'), { recursive: true })
+    const accounts = A.createAccountStore({ userDataDir: root, fs })
+    const { id } = accounts.add('개인')
+    const spawned: { args: string[]; env: Record<string, string> }[] = []
+    const emitted: unknown[] = []
+    const pty = { spawn(_f: string, args: string[], o: { env: Record<string, string> }) { spawned.push({ args, env: o.env }); return { pid: 1, onData() {}, onExit() {}, kill() {}, write() {}, resize() {} } } }
+    const terms = createTerminalManager({
+      repoRoot: REPO, userDataDir: root, defaultCwd: root, send: () => {}, pty, killTree: () => {}, exitGraceMs: 1, emit: (e: unknown) => emitted.push(e),
+      accounts, mainDirs: { dir: join(root, 'home', '.claude'), json: join(root, 'home', '.claude.json') },
+    })
+    const t = terms.create({ cwd: root, tool: 'login', account: id })
+    expect(spawned[0].args).toEqual(['auth', 'login'])
+    expect(spawned[0].env.CLAUDE_CONFIG_DIR).toBe(join(root, 'accounts', id))
+    expect(spawned[0].env).not.toHaveProperty('SPAWN_SESSION_ID')
+    expect(terms.list().find((x: { id: string }) => x.id === t.id).tool).toBe('login')
+    terms.create({ cwd: root })
+    terms.rememberOpen?.()
+    const open = JSON.parse(readFileSync(join(root, 'open-sessions.json'), 'utf8'))
+    expect(open.some((s: { sessionId: string }) => s.sessionId === t.id)).toBe(false)
+    expect(emitted).toEqual([])
+    expect(accounts.accountOf(t.id)).toBe('main')
+  })
+})
+
+describe('authStatus: only loggedIn', () => {
+  it('reads loggedIn from claude auth status --json; anything else of it is dropped; a failure is null', async () => {
+    const run = vi.fn(async () => ({ code: 0, stdout: JSON.stringify({ loggedIn: true, authMethod: 'claudeai', email: 'me@home.test', orgName: 'x' }) }))
+    expect(await A.authStatus({ id: 'a1b2c3d4', userDataDir: root, run })).toEqual({ loggedIn: true })
+    const [, args, opts] = run.mock.calls[0] as unknown as [string, string[], { env: Record<string, string> }]
+    expect(args).toEqual(['auth', 'status', '--json'])
+    expect(opts.env.CLAUDE_CONFIG_DIR).toBe(join(root, 'accounts', 'a1b2c3d4'))
+    expect(await A.authStatus({ id: 'a1b2c3d4', userDataDir: root, run: async () => ({ code: 1, stdout: '' }) })).toEqual({ loggedIn: null })
+    expect(await A.authStatus({ id: 'a1b2c3d4', userDataDir: root, run: async () => { throw new Error('x') } })).toEqual({ loggedIn: null })
+  })
+})
+
+describe('removing an account a session runs under', () => {
+  it('is refused while one of its sessions is open', () => {
+    const accounts = A.createAccountStore({ userDataDir: root, fs })
+    const { id } = accounts.add('개인')
+    expect(A.removeAccount({ id, accounts, userDataDir: root, fs, openAccounts: [id] })).toEqual({ ok: false, reason: 'in-use' })
+    expect(accounts.list().extra).toHaveLength(1)
+    expect(A.removeAccount({ id, accounts, userDataDir: root, fs, openAccounts: [] })).toEqual({ ok: true })
+    expect(accounts.list().extra).toHaveLength(0)
+    expect(A.removeAccount({ id: 'main', accounts, userDataDir: root, fs, openAccounts: [] })).toEqual({ ok: false, reason: 'main' })
+  })
+})
+
+describe('설정 › 계정', async () => {
+  const { AccountsSection } = await import('../src/components/AccountsSection')
+  const data = (canAdd: boolean) => ({
+    main: { label: '회사' }, extra: [{ id: 'a1b2c3d4', label: '개인', loggedIn: true }, { id: 'b1b2c3d4', label: '테스트', loggedIn: false }],
+    defaultId: 'main', folders: [], canAdd,
+  })
+  const html = (canAdd = true) => renderToStaticMarkup(React.createElement(AccountsSection, { data: data(canAdd), act: async () => ({ ok: true }) }))
+  it('lists the main account and the extra ones with their login state; no email anywhere', () => {
+    const h = html()
+    expect(h).toContain('회사')
+    expect(h).toContain('개인')
+    expect(h).toContain('로그인됨')
+    expect(h).toContain('로그인 필요')
+    expect(h).not.toContain('@')
+  })
+  it('"계정 추가" only where accounts can be added (not on a Mac)', () => {
+    expect(html(true)).toContain('계정 추가')
+    expect(html(false)).not.toContain('계정 추가')
+  })
+  it('the section is in the settings list', () => {
+    const src = readFileSync(join(ROOT, 'src', 'components', 'SettingsView.tsx'), 'utf8')
+    expect(src).toMatch(/\['accounts', '계정'\]/)
+  })
+  it('every string in en and ja, none of the game\'s words', () => {
+    const src = readFileSync(join(ROOT, 'src', 'components', 'AccountsSection.tsx'), 'utf8')
+    const keys = [...new Set([...src.matchAll(/\bt\(\s*'([^']*[가-힣][^']*)'/g)].map(m => m[1]))]
+    expect(keys.length).toBeGreaterThan(8)
+    for (const k of [...keys, '계정']) {
+      expect(DICTS.en[k] ?? null, `en: ${k}`).not.toBeNull()
+      expect(DICTS.ja[k] ?? null, `ja: ${k}`).not.toBeNull()
+      expect(GAME_WORDS.test(k), k).toBe(false)
+    }
+  })
+})

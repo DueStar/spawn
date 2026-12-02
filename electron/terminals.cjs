@@ -405,7 +405,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
   function rememberOpen() {
     if (exitTimer) { clearTimeout(exitTimer); exitTimer = null }
     if (frozen) return
-    const open = [...terms.values()].filter(t => t.status !== 'exited').map(t => ({ sessionId: t.sessionId, cwd: t.cwd, tool: t.adapter.id })).concat(held)
+    const open = [...terms.values()].filter(t => t.status !== 'exited' && t.adapter.id !== 'login').map(t => ({ sessionId: t.sessionId, cwd: t.cwd, tool: t.adapter.id })).concat(held)
     try { fs.writeFileSync(openFile, JSON.stringify(open)) } catch {}
   }
 
@@ -454,6 +454,11 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     // the account it runs under (electron/accounts.cjs): chosen > a reopened one's last > the folder's rule > the default;
     // an extra one's config dir is made, linked and brought up to date before Claude Code reads it. Main: as before.
     let account = 'main'
+    // the login tab: only the account it logs in (a known one), nothing remembered for it
+    if (adapter.id === 'login' && accounts && accounts.known().includes(chosenAccount) && chosenAccount !== 'main') {
+      account = chosenAccount
+      try { A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs }) } catch { account = 'main' }
+    }
     if (adapter.id === 'claude' && accounts) {
       account = A.resolveAccount({ chosen: chosenAccount ?? (reopened ? accounts.accountOf(reopened) : undefined), cwd: dir, folders: accounts.folders(), defaultId: accounts.defaultId(), known: accounts.known() })
       if (account !== 'main') {
@@ -473,7 +478,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       cwd: dir,
       // Claude Code's hooks report under the terminal's id, whatever conversation runs in it
       // CLAUDEX_SESSION_ID too: the name until 1.3.35, which users' own hooks may test (README)
-      env: adapter.id === 'claude' ? { ...cleanEnv(process.env), SPAWN_SESSION_ID: sessionId, CLAUDEX_SESSION_ID: sessionId, SPAWN_LINK_FILE: linkFile(userDataDir, sessionId), ...A.accountEnv(account, userDataDir) } : cleanEnv(process.env),
+      env: adapter.id === 'claude' ? { ...cleanEnv(process.env), SPAWN_SESSION_ID: sessionId, CLAUDEX_SESSION_ID: sessionId, SPAWN_LINK_FILE: linkFile(userDataDir, sessionId), ...A.accountEnv(account, userDataDir) } : adapter.id === 'login' ? { ...cleanEnv(process.env), ...A.accountEnv(account, userDataDir) } : cleanEnv(process.env),
       useConpty: true,
     })
     // Output reaches the window in batches (pending, sent every OUTPUT_BATCH_MS) and is kept

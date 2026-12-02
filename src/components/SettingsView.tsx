@@ -17,8 +17,10 @@ import { termFontLabel } from '../termFont'
 import { setTextStep, textStepLabel, TEXT_STEPS, useTextStep, type TextStep } from '../textSize'
 import { CHAT_VIEW, settingsSections } from '../features'
 import { workModeKeyLabel } from '../workMode'
+import { AccountsSection } from './AccountsSection'
+import { accountAct, useAccounts } from '../accounts'
 
-export type Section = 'notify' | 'privacy' | 'session' | 'tools' | 'app' | 'data'
+export type Section = 'notify' | 'privacy' | 'session' | 'accounts' | 'tools' | 'app' | 'data'
 
 /** Claude Code's own mode names (code.claude.com/docs/en/permission-modes), one line on what each does; shown through t() */
 const PERMISSION_HINT: Record<AppSettings['session']['permissionMode'], string> = {
@@ -31,7 +33,7 @@ const PERMISSION_HINT: Record<AppSettings['session']['permissionMode'], string> 
 /** 설정 › 앱 › 스크롤 기록: the lines a terminal keeps (electron/settings.cjs checks the same list) */
 const SCROLLBACKS: AppSettings['terminal']['scrollback'][] = [1000, 5000, 10000]
 // The names go through t() when shown, so a language change re-renders them
-const SECTIONS: [Section, string][] = [['notify', '알림'], ['privacy', '개인정보'], ['session', '세션'], ['tools', 'AI 도구'], ['app', '앱'], ['data', '데이터']]
+const SECTIONS: [Section, string][] = [['notify', '알림'], ['privacy', '개인정보'], ['session', '세션'], ['accounts', '계정'], ['tools', 'AI 도구'], ['app', '앱'], ['data', '데이터']]
 
 /**
  * The tools spawn supports by name: one click fills the form (the trainer
@@ -147,6 +149,8 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
   const cloud = useCloud()
   const textStep = useTextStep()
   const [section, setSection] = useState<Section>(at?.section ?? 'notify')
+  // 설정 › 계정 (src/accounts.ts): read when the view opens, again after a change
+  const { accounts } = useAccounts()
   const [help, setHelp] = useState(at?.help === true)
   const [note, setNote] = useState<string | null>(null)
   const set = <G extends keyof AppSettings>(group: G, part: Partial<AppSettings[G]>) => { changeSettings({ [group]: part } as SettingsPatch) }
@@ -220,6 +224,8 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             {CHAT_VIEW && <Toggle label={t('링크 미리보기 (채팅)')} hint={t('채팅에 나온 링크의 제목과 그림을 가져와 보여 줘요. 가져올 때 링크 주소 전체가 그 사이트로 가서, 누군가 그 링크를 열었다는 것도 알려져요. 물음표나 긴 값이 붙은 주소, 내 PC나 사내망 주소는 가져오지 않아요')} on={s.session.linkPreviews} disabled={!s.session.chatView} onChange={v => set('session', { linkPreviews: v })} />}
             {CHAT_VIEW && <ChatHelp open={help} onToggle={() => setHelp(h => !h)} />}
           </>}
+
+          {section === 'accounts' && <AccountsSection data={accounts} act={accountAct} />}
 
           {section === 'tools' && <ToolsSection s={s} set={part => set('session', part)} />}
 

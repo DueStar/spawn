@@ -207,8 +207,37 @@ function createAccountStore({ userDataDir, fs, now = () => Date.now(), randomId 
   }
 }
 
+// ---------------------------------------------------------------- login state and removal
+
+/**
+ * Whether an extra account is logged in: `claude auth status --json` under its config dir. Only `loggedIn` is kept
+ * (the output also names the email and the org: never stored, shown or logged). null when it could not be told.
+ * `run(file, args, { env, timeout })` → { code, stdout }.
+ */
+async function authStatus({ id, userDataDir, run, command = 'claude', env = process.env }) {
+  try {
+    const r = await run(command, ['auth', 'status', '--json'], { env: { ...env, ...accountEnv(id, userDataDir) }, timeout: 5000 })
+    if (!r || r.code !== 0) return { loggedIn: null }
+    const parsed = JSON.parse(String(r.stdout ?? ''))
+    return { loggedIn: typeof parsed?.loggedIn === 'boolean' ? parsed.loggedIn : null }
+  } catch {
+    return { loggedIn: null }
+  }
+}
+
+/** An extra account gone: refused for main or while one of its sessions is open; its folder unlinked, then deleted */
+function removeAccount({ id, accounts, userDataDir, fs, openAccounts = [], platform = process.platform }) {
+  if (id === 'main') return { ok: false, reason: 'main' }
+  if (!accounts.known().includes(id)) return { ok: false, reason: 'unknown' }
+  if (openAccounts.includes(id)) return { ok: false, reason: 'in-use' }
+  const r = removeAccountDir({ dir: accountDir(userDataDir, id), userDataDir, fs, platform })
+  if (!r.ok) return r
+  accounts.remove(id)
+  return { ok: true }
+}
+
 module.exports = {
   SHARED_DIRS, COPIED_FILES, IDENTITY_KEY, accountDir, mainClaudeDir, mainClaudeJson,
   mergeClaudeJson, syncAccountDir, ensureAccountDir, removeAccountDir,
-  resolveAccount, accountEnv, createAccountStore,
+  resolveAccount, accountEnv, createAccountStore, authStatus, removeAccount,
 }
