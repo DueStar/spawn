@@ -77,34 +77,12 @@ describe('switchAccount', () => {
 })
 
 describe('what it costs, and when it is suggested', async () => {
-  const { reloadCost, switchSuggestion } = await import('../src/accounts')
+  const { reloadCost } = await import('../src/accounts')
   it('reloadCost: the context the new account reads again, in thousands; unknown is null', () => {
     expect(reloadCost({ input: 123_456 })).toBe(123_000)
     expect(reloadCost({ input: 0, used: 20, size: 200_000 })).toBe(40_000)
     expect(reloadCost({ input: 0, used: null, size: 200_000 })).toBeNull()
     expect(reloadCost(undefined)).toBeNull()
   })
-  it('switchSuggestion: the session\'s account at 95% or more of its 5 hours and another under 80: that one', () => {
-    const lim = { main: { fiveHour: 96 }, a1b2c3d4: { fiveHour: 50 }, b1b2c3d4: { fiveHour: 85 } }
-    expect(switchSuggestion(lim as any, 'main', ['main', 'a1b2c3d4', 'b1b2c3d4'])).toBe('a1b2c3d4')
-    expect(switchSuggestion({ ...lim, main: { fiveHour: 94.9 } } as any, 'main', ['main', 'a1b2c3d4'])).toBeNull()
-    expect(switchSuggestion({ main: { fiveHour: 99 }, a1b2c3d4: { fiveHour: 80 } } as any, 'main', ['main', 'a1b2c3d4'])).toBeNull()
-    expect(switchSuggestion(lim as any, 'a1b2c3d4', ['main', 'a1b2c3d4'])).toBeNull()
-  })
 })
 
-describe('the usage card offers it', async () => {
-  const { AccountLimits } = await import('../src/components/AccountLimits')
-  const info = { main: { label: '회사' }, extra: [{ id: 'a1b2c3d4', label: '개인', loggedIn: true }], defaultId: 'main', folders: [], canAdd: true }
-  const meters = { limitsByAccount: { main: { fiveHour: 97, at: 1 }, a1b2c3d4: { fiveHour: 20, at: 1 } } }
-  it('with a Claude session shown: the other account has "이 세션을 여기서 이어서"; the suggested one says why', () => {
-    const h = renderToStaticMarkup(React.createElement(AccountLimits, { info, meters: meters as any, now: 2, shownAccount: 'main', onSwitch: () => {} }))
-    expect((h.match(/chat-link-btn w-acct-switch/g) ?? []).length).toBe(1)
-    expect(h).toContain('이 세션을 여기서 이어서')
-    expect(h).toContain('여유가 있어요')
-  })
-  it('no session shown (or no handler): no switch', () => {
-    const h = renderToStaticMarkup(React.createElement(AccountLimits, { info, meters: meters as any, now: 2 }))
-    expect(h).not.toContain('w-acct-switch')
-  })
-})

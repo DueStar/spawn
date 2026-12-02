@@ -108,7 +108,9 @@ export const SessionHeader: React.FC<{
   paneClose?: boolean
   /** What the rename box starts with: the session's own name (parts.name may carry a " (2)" telling twins apart) */
   renameValue?: string | null
-}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue }) => {
+  /** with several accounts: the account the session runs under, beside its name (AccountSwitch.tsx) */
+  account?: React.ReactNode
+}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account }) => {
   const head = (
     <>
     {pictureOf(parts.picture, sprite)}
@@ -129,6 +131,7 @@ export const SessionHeader: React.FC<{
     ) : (
       <span className="w-sess-head-name" title={t('더블클릭해서 세션 이름 바꾸기')} onDoubleClick={onRenameStart}>{parts.name ?? t('새 세션')}</span>
     )}
+    {account}
     {parts.branch && <span className="w-row-branch w-sess-head-branch" title={t('git 브랜치')}>{parts.branch}</span>}
     </>
   )

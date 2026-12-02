@@ -555,6 +555,10 @@
 .set-times input { font: inherit; font-size: var(--t-ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 4px 6px; color-scheme: dark; }
 .set-times input:focus { outline: none; border-color: var(--ink-3); }
 .set-note { margin: 12px 0 0; font-size: var(--t-ui); color: var(--ink-2); overflow-wrap: anywhere; }
+.set-input, .set-select { font: inherit; font-size: var(--t-ui); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 4px 8px; min-width: 0; }
+.set-input:focus-visible, .set-select:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.set-text > .set-input { max-width: 200px; }
+.set-ask { font-size: var(--t-meta); color: var(--ink-2); white-space: nowrap; }
 .set-row .dex-seg { flex: none; }
 /* The narrow widget: the categories become a row of tabs above the items */
 @media (max-width: 560px) {
@@ -714,3 +718,25 @@
 .w-split-tools .w-lens { margin-right: 0; }
 .w-pane-more { flex: none; align-self: center; margin: 0 6px; min-width: 26px; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-meta); cursor: pointer; -webkit-app-region: no-drag; }
 .w-pane-more:hover { background: var(--hover); color: var(--ink); }
+
+/* The account chip beside a session's name (src/components/AccountSwitch.tsx): quiet text, no fill; on the selected
+   session a button with a small switch mark, its menu the 보기 정도 menu's (w-dens-menu), the ask inside it */
+.w-acsw-chip { flex: none; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; font-size: var(--t-micro); line-height: 1.4; color: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-s); }
+.w-acsw { z-index: 41; }
+.w-acsw-btn { display: inline-flex; align-items: center; gap: 4px; max-width: 120px; font: inherit; font-size: var(--t-micro); background: none; cursor: pointer; -webkit-app-region: no-drag; }
+.w-acsw-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.w-acsw-btn > svg { flex: none; }
+.w-acsw-btn:hover:not(:disabled), .w-acsw-btn.open { color: var(--ink); background: var(--hover); }
+.w-acsw-btn:disabled { cursor: default; opacity: 0.6; }
+.w-acsw-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.w-acsw-menu { left: 0; right: auto; width: 220px; }
+.w-acsw-menu .w-dens-item:disabled { cursor: default; }
+.w-acsw-ask { padding: 6px 8px 4px; }
+.w-acsw-ask p { margin: 0 0 8px; font-size: var(--t-ui); line-height: 1.45; color: var(--ink-2); }
+.w-acsw-acts { display: flex; justify-content: flex-end; gap: 6px; }
+.w-acsw-acts button { font: inherit; font-size: var(--t-meta); padding: 4px 10px; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink-2); cursor: pointer; }
+.w-acsw-acts .w-acsw-go { color: var(--ink); background: var(--sel-bg); border-color: transparent; }
+.w-acsw-acts button:hover { color: var(--ink); background: var(--hover); }
+
+/* the pane of a session switching account waits, saying so (Widget.tsx switchAccountOf) */
+.w-switching { position: absolute; top: 0; bottom: 0; z-index: 45; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--t-ui); color: var(--ink-2); background: color-mix(in srgb, var(--bg, #000) 72%, transparent); }

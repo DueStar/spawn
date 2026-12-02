@@ -127,7 +127,6 @@ describe('설정 › 계정', async () => {
 
 describe('the usage per account on screen', async () => {
   const { limitsFor } = await import('../src/accounts')
-  const { AccountLimits } = await import('../src/components/AccountLimits')
   const meters = { sessions: [], limits: { fiveHour: 40, sevenDay: 10, at: 1 }, limitsByAccount: { main: { fiveHour: 40, sevenDay: 10, at: 1 }, a1b2c3d4: { fiveHour: 90, sevenDay: 60, at: 2 } } }
   it('limitsFor: an account\'s own; main falls back to the old single one; an unknown account has none', () => {
     expect(limitsFor(meters as any, 'a1b2c3d4')?.fiveHour).toBe(90)
@@ -135,16 +134,6 @@ describe('the usage per account on screen', async () => {
     expect(limitsFor(meters as any, undefined)?.fiveHour).toBe(40)
     expect(limitsFor({ sessions: [], limits: { fiveHour: 7, at: 1 } } as any, 'main')?.fiveHour).toBe(7)
     expect(limitsFor(meters as any, 'zzzzzzzz')).toBeUndefined()
-  })
-  it('one group per account, each named, with its 5h and weekly; an account never seen says so', () => {
-    const info = { main: { label: '회사' }, extra: [{ id: 'a1b2c3d4', label: '개인', loggedIn: true }, { id: 'b1b2c3d4', label: '새', loggedIn: false }], defaultId: 'main', folders: [], canAdd: true }
-    const h = renderToStaticMarkup(React.createElement(AccountLimits, { info, meters: meters as any, now: 3 }))
-    expect((h.match(/class="w-acct"/g) ?? []).length).toBe(3)
-    expect(h).toContain('회사')
-    expect(h).toContain('개인')
-    expect(h).toContain('90')
-    expect(h).toContain('아직 사용량이 없어요')
-    expect(h).not.toContain('@')
   })
 })
 
@@ -156,14 +145,10 @@ describe('the widget', () => {
   it('the composer\'s usage is the shown session\'s account\'s', () => {
     expect(w).toMatch(/limitsFor\(meters, shown\?\.terminal\?\.account\)/)
   })
-  it('a new session goes out under the account picked in the launcher (only when there are several)', () => {
-    expect(w).toMatch(/launchAccount && !where\.resume \? \{ account: launchAccount \}/)
-    expect(w).toMatch(/multiAccounts && <select className="w-launch-acct"/)
-  })
 })
 
 describe("a folder's account (2단계)", async () => {
-  const { ruleFor, folderOffer } = await import('../src/accounts')
+  const { ruleFor } = await import('../src/accounts')
   const BS = String.fromCharCode(92)
   const ME = ['C:', 'me'].join(BS)
   const PROJ = ['D:', 'proj'].join(BS)
@@ -174,24 +159,11 @@ describe("a folder's account (2단계)", async () => {
     expect(ruleFor(f, ['C:', 'work', 'x'].join(BS))).toBe('main')
     expect(ruleFor(f, ['C:', 'workshop'].join(BS))).toBeNull()
   })
-  it('folderOffer: picked an account the folder does not already go to: offer it once; not for a declined folder, nor with nothing picked', () => {
-    expect(folderOffer(info(), PROJ, 'a1b2c3d4')).toEqual({ path: PROJ, accountId: 'a1b2c3d4' })
-    expect(folderOffer(info(), [ME, 'x'].join(BS), 'a1b2c3d4')).toBeNull()
-    expect(folderOffer(info(), PROJ, undefined)).toBeNull()
-    expect(folderOffer(info(), undefined, 'a1b2c3d4')).toBeNull()
-    expect(folderOffer(info({ declinedFolders: ['d:/proj'] }), PROJ, 'a1b2c3d4')).toBeNull()
-    expect(folderOffer(info(), PROJ, 'main')).toBeNull()
-  })
   it('설정 › 계정 lists the folder rules and can add one', async () => {
     const { AccountsSection } = await import('../src/components/AccountsSection')
     const h = renderToStaticMarkup(React.createElement(AccountsSection, { data: info(), act: async () => ({ ok: true }) }))
     expect(h).toContain('폴더별 계정')
     expect(h).toContain(ME)
     expect(h).toContain('폴더 추가')
-  })
-  it('the launcher offers "always this account" for a folder picked with an account', () => {
-    const w = readFileSync(join(ROOT, 'src', 'Widget.tsx'), 'utf8')
-    expect(w).toMatch(/folderOffer\(accountInfo, /)
-    expect(w).toMatch(/kind: 'decline'/)
   })
 })
