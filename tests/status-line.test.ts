@@ -66,6 +66,8 @@ const STATUS_JSON = {
 /** What the script is expected to POST for STATUS_JSON */
 const EXPECTED_EVENT = {
   type: 'session_status',
+  // (the account its session runs under: main outside an extra account's session, electron/accounts.cjs)
+  accountId: 'main',
   sessionId: '8cf68f64-5433-40f7-a130-557fc7f67e42',
   project: 'Claude-Office',
   model: 'Haiku 5.5',
@@ -217,7 +219,7 @@ describe('status-line.cjs: statusLine', () => {
     const [req] = await posted()
     expect(req.body).toEqual({
       type: 'session_status', sessionId: 'sess-early', project: 'my-project', model: 'Opus', modelId: 'claude-opus-5-5',
-      context: { used: null, size: 200000, input: 0, output: 0 },
+      context: { used: null, size: 200000, input: 0, output: 0 }, accountId: 'main',
     })
     expect(req.body).not.toHaveProperty('rateLimits')
   })

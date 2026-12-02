@@ -168,6 +168,7 @@ let toastWin = null  // catch notifications (?toast)
 let toastReady = false
 let toastPending = []
 let qaWin = null     // the design QA page (?qa)
+let accountStore = null
 let terminals = null
 let chatHost = null // the chat view's host (electron/chatHost.cjs): only while features.json chatView is on
 let pageUrl = null // the page URL the windows load (with the token fragment)
@@ -1165,6 +1166,8 @@ function registerTerminalIpc() {
     },
   }
   // The chat view (features.json chatView on): its host, told every terminal list; enabled by 설정 below
+  // the Claude accounts (electron/accounts.cjs): extra ones run with their own config dir; the main one as before
+  accountStore = require('./accounts.cjs').createAccountStore({ userDataDir: app.getPath('userData'), fs })
   if (CHAT_VIEW) chatHost = require('./chatHost.cjs').createChatHost({
     terminals: {
       list: () => terminals?.list() ?? [], refreshSettings: () => terminals?.refreshSettings(), armedCount: () => terminals?.armedCount() ?? 0,
@@ -1180,6 +1183,8 @@ function registerTerminalIpc() {
     cacheFile: path.join(app.getPath('userData'), 'chat-version.json'),
     log: (level, msg) => (level === 'error' ? console.error : console.log)(`[chat] ${msg}`),
     sweep: true,
+    // the extra accounts' config dirs: their sessions' transcripts are read through them (electron/accounts.cjs)
+    accountDirs: () => (accountStore ? accountStore.list().extra.map(a => require('./accounts.cjs').accountDir(app.getPath('userData'), a.id)) : []),
     // a turn stopped with Esc: Claude Code fires no hook for it, so the game's server is told (the Pokémon rests)
     onInterrupted: (sessionId) => { void serverPost('/event', { type: 'session_interrupted', sessionId }) },
     // the composer's pasted images: this app instance's own folder under the OS temp folder
@@ -1200,6 +1205,7 @@ function registerTerminalIpc() {
     // 설정 › 세션 › AI 도구: the other tools, whose sessions report through their terminal's output
     tools: () => appSettings().session.tools,
     emit: (event) => { void serverPost('/event', event) },
+    accounts: accountStore,
     // A Codex tab's context and usage limits (from its session log), as a status line would
     postStatus: (body) => { void serverPost('/status', body) },
     // the game's hooks: http hooks Claude Code POSTs to the server itself (its port, and a key made from its
@@ -1214,6 +1220,61 @@ function registerTerminalIpc() {
   chatHost?.registerIpc(ipcMain, guard)
   ipcMain.handle('settings:get', guard(() => appSettings()))
   ipcMain.handle('settings:set', guard((patch) => (patch && typeof patch === 'object' ? changeSettings(patch) : appSettings())))
+  // 설정 › 계정 (electron/accounts.cjs). The list says only whether each extra account is logged in; an account is
+  // added by naming it, then the page opens its login tab (`claude auth login` under its config dir, tool 'login')
+  const accountsApi = require('./accounts.cjs')
+  const runQuiet = (file, args, { env, timeout }) => new Promise((resolve) => {
+    let out = ''
+    let done = false
+    const finish = (code) => { if (!done) { done = true; resolve({ code, stdout: out }) } }
+    try {
+      const p = spawn(file, args, { env, windowsHide: true, shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file) })
+      p.stdout?.on('data', (d) => { if (out.length < 20_000) out += d })
+      p.on('error', () => finish(-1))
+      p.on('close', (code) => finish(code ?? -1))
+      setTimeout(() => { try { p.kill() } catch {} finish(-1) }, timeout).unref?.()
+    } catch { finish(-1) }
+  })
+  const accountsChanged = () => { chatHost?.setRoots(); sendToWindows('accounts:changed') }
+  const accountsList = async () => {
+    const l = accountStore.list()
+    const extra = await Promise.all(l.extra.map(async (a) => ({ id: a.id, label: a.label, ...(await accountsApi.authStatus({ id: a.id, userDataDir: app.getPath('userData'), run: runQuiet, command: claudeCommand() })) })))
+    return { main: l.main, extra, defaultId: accountStore.defaultId(), folders: accountStore.folders(), declinedFolders: accountStore.declinedFolders(), canAdd: process.platform !== 'darwin' }
+  }
+  ipcMain.handle('accounts:list', guard(() => accountsList()))
+  ipcMain.handle('accounts:act', guard(async (a) => {
+    if (!a || typeof a !== 'object') return { ok: false, reason: 'bad' }
+    const id = typeof a.id === 'string' ? a.id : ''
+    const known = accountStore.known()
+    let r = { ok: true }
+    if (a.kind === 'add') {
+      if (process.platform === 'darwin') return { ok: false, reason: 'platform' }
+      const label = typeof a.label === 'string' ? a.label.trim().slice(0, 40) : ''
+      if (!label) return { ok: false, reason: 'bad' }
+      // (the page opens the login tab: src/accounts.ts, Widget's spawn:account-login)
+      r = { ok: true, id: accountStore.add(label).id }
+    } else if (a.kind === 'login') {
+      r = known.includes(id) && id !== 'main' ? { ok: true, id } : { ok: false, reason: 'unknown' }
+    } else if (a.kind === 'logout') {
+      if (!known.includes(id) || id === 'main') return { ok: false, reason: 'unknown' }
+      const out = await runQuiet(claudeCommand(), ['auth', 'logout'], { env: { ...process.env, ...accountsApi.accountEnv(id, app.getPath('userData')) }, timeout: 10_000 })
+      r = out.code === 0 ? { ok: true } : { ok: false, reason: 'io' }
+    } else if (a.kind === 'rename') {
+      if (!known.includes(id)) return { ok: false, reason: 'unknown' }
+      accountStore.rename(id, typeof a.label === 'string' ? a.label : '')
+    } else if (a.kind === 'remove') {
+      const openAccounts = (terminals?.list() ?? []).filter(t => t.status !== 'exited').map(t => t.account)
+      r = accountsApi.removeAccount({ id, accounts: accountStore, userDataDir: app.getPath('userData'), fs, openAccounts })
+    } else if (a.kind === 'default') {
+      accountStore.setDefaultId(id)
+    } else if (a.kind === 'folders') {
+      accountStore.setFolders(Array.isArray(a.folders) ? a.folders.slice(0, 200) : [])
+    } else if (a.kind === 'decline') {
+      accountStore.declineFolder(typeof a.path === 'string' ? a.path.slice(0, 1024) : '')
+    } else return { ok: false, reason: 'bad' }
+    accountsChanged()
+    return r
+  }))
   ipcMain.handle('data:export', guard(() => exportBackup()))
   ipcMain.handle('data:open-folder', guard(() => shell.openPath(runtimeDirFromEnv(process.env)).then(() => true).catch(() => false)))
   // Feedback (a pin on the screen if wanted): one row in our Supabase feedback table, which anyone
@@ -1232,7 +1293,7 @@ function registerTerminalIpc() {
   ipcMain.handle('terminals:restorable', guard(() => { const open = terminals.takeRestorable(); return appSettings().session.restoreOnStart ? open : [] }))
   const createTerminal = (opts) => {
     try {
-      return terminals.create({ cwd: typeof opts?.cwd === 'string' ? opts.cwd : undefined, resume: typeof opts?.resume === 'string' ? opts.resume : undefined, sessionId: typeof opts?.sessionId === 'string' ? opts.sessionId : undefined, tool: typeof opts?.tool === 'string' ? opts.tool : undefined })
+      return terminals.create({ cwd: typeof opts?.cwd === 'string' ? opts.cwd : undefined, resume: typeof opts?.resume === 'string' ? opts.resume : undefined, sessionId: typeof opts?.sessionId === 'string' ? opts.sessionId : undefined, tool: typeof opts?.tool === 'string' ? opts.tool : undefined , account: typeof opts?.account === 'string' && /^(main|[a-z0-9]{8})$/.test(opts.account) ? opts.account : undefined })
     } catch (err) {
       console.error('[main] Could not start a terminal:', err.message)
       return { error: err.message }
@@ -1245,6 +1306,8 @@ function registerTerminalIpc() {
     if (chatHost?.state().on) return Promise.race([chatHost.ready(), new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => createTerminal(opts))
     return createTerminal(opts)
   }))
+  // 3단계: a Claude session continued under another account (the page asked first; electron/terminals.cjs switchAccount)
+  ipcMain.handle('terminals:switch-account', guard(({ id, account } = {}) => terminals.switchAccount(String(id ?? ''), String(account ?? ''))))
   ipcMain.handle('terminals:pick-folder', guard(async () => {
     const parent = widgetWin && !widgetWin.isDestroyed() ? widgetWin : undefined
     const title = appSettings().app.workMode ? t('세션 폴더 선택') : t('포켓몬이 일할 폴더 선택') // 업무 모드: no Pokémon words

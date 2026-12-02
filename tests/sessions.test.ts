@@ -352,7 +352,7 @@ describe('WebSocket snapshot', () => {
     expect(snapshot.sessions).toEqual([
       expect.objectContaining({ id: ALPHA.sessionId, project: 'alpha', state: 'active', main: expect.objectContaining({ state: 'working', lastPrompt: 'secret plan' }) }),
     ])
-    expect(snapshot.statuses).toEqual({ sessions: [] })
+    expect(snapshot.statuses).toEqual({ sessions: [], rateLimitsByAccount: {} })
   })
 })
 

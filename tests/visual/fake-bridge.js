@@ -208,6 +208,7 @@
     },
     terminals: {
       list: () => Promise.resolve(terminals.map(t => Object.assign({}, t))),
+      switchAccount: (id, account) => { record('switchAccount', [id, account]); return Promise.resolve({ ok: true }) },
       create: (opts) => {
         record('create', [opts])
         // (a shell tab comes back as a fresh shell in its folder: the held one of that folder not back yet)
@@ -263,6 +264,12 @@
       get: () => ok({ rows: (shot.board || []).map(r => Object.assign({}, r)) }),
       profile: () => ok({ profile: null }),
       setProfile: () => Promise.resolve({ ok: false, reason: 'harness' }),
+    },
+    // 설정 › 계정: shot.accounts (none: the one main account, as before); act is recorded, nothing changes
+    accounts: {
+      list: () => Promise.resolve(shot.accounts || { main: { label: '' }, extra: [], defaultId: 'main', folders: [], canAdd: true }),
+      act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
+      onChange: () => () => {},
     },
     data: {
       exportBackup: () => Promise.resolve({ ok: false, reason: 'harness' }),

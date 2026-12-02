@@ -18,6 +18,7 @@
  */
 
 const path = require('path')
+const A = require('./accounts.cjs')
 const fs = require('fs')
 const os = require('os')
 const crypto = require('crypto')
@@ -281,7 +282,7 @@ function linkedConversation(userDataDir, sessionId) {
  * http hooks (gameHookEntries), or null while the token is not known: then a new session
  * gets release 1.4.0's command hooks.
  */
-function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd, extraArgs = () => [], titles = { get: () => null, set: () => {} }, tools = () => [], emit = () => {}, postStatus = () => {}, pty: ptyModule = null, killTree = killTreeNow, codexWatch = createCodexWatch, exitGraceMs = 5000, otherTools = OTHER_TOOLS, chat = { state: () => ({ on: false }) }, gameHooks = () => null }) {
+function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd, extraArgs = () => [], titles = { get: () => null, set: () => {} }, tools = () => [], emit = () => {}, postStatus = () => {}, pty: ptyModule = null, killTree = killTreeNow, codexWatch = createCodexWatch, exitGraceMs = 5000, otherTools = OTHER_TOOLS, chat = { state: () => ({ on: false }) }, gameHooks = () => null, accounts = null, mainDirs = null }) {
   const terms = new Map() // id -> { id, sessionId, cwd, pty, buffer, status, createdAt, exitCode }
   const closed = new Map() // conversation id -> when its tab was closed while it ran (recentlyClosed)
   let settingsFile = null
@@ -363,7 +364,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       id: t.id, sessionId: t.sessionId, cwd: t.cwd, project: path.basename(t.cwd),
       status: t.status, createdAt: t.createdAt, exitCode: t.exitCode ?? null,
       asking: !!t.asking,
-      tool: t.adapter.id, toolName: t.adapter.name, canResume: t.adapter.canResume,
+      tool: t.adapter.id, toolName: t.adapter.name, canResume: t.adapter.canResume, account: t.account ?? 'main',
       title: titles.get(t.sessionId) ?? null,
     }
     // The chat view (on only): whether this Claude Code session was launched with the chat hooks
@@ -404,7 +405,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
   function rememberOpen() {
     if (exitTimer) { clearTimeout(exitTimer); exitTimer = null }
     if (frozen) return
-    const open = [...terms.values()].filter(t => t.status !== 'exited').map(t => ({ sessionId: t.sessionId, cwd: t.cwd, tool: t.adapter.id })).concat(held)
+    const open = [...terms.values()].filter(t => t.status !== 'exited' && t.adapter.id !== 'login').map(t => ({ sessionId: t.sessionId, cwd: t.cwd, tool: t.adapter.id })).concat(held)
     try { fs.writeFileSync(openFile, JSON.stringify(open)) } catch {}
   }
 
@@ -424,7 +425,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
 
   function list() { return [...terms.values()].map(info) }
 
-  function create({ cwd, resume, sessionId: wanted, tool } = {}) {
+  function create({ cwd, resume, sessionId: wanted, tool, account: chosenAccount } = {}) {
     const adapter = adapterFor(tool, toolList())
     // A tab reopened keeps its id (and so its Pokémon) even when its tool cannot resume
     // (only a real session id: it names files under session-links)
@@ -450,6 +451,28 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     let { file: command, args } = adapter.launch({ sessionId, resume: conversation, settingsFile: launchSettings ? launchSettings.file : null, extraArgs: adapter.id === 'claude' ? extraArgs() : [] })
     // Debug only: SPAWN_CLAUDE runs another program in place of claude (tests the terminal plumbing for free)
     if (process.env.SPAWN_CLAUDE && adapter.id === 'claude') { command = process.env.SPAWN_CLAUDE; args = [] }
+    // the account it runs under (electron/accounts.cjs): chosen > a reopened one's last > the folder's rule > the default;
+    // an extra one's config dir is made, linked and brought up to date before Claude Code reads it. Main: as before.
+    let account = 'main'
+    // the login tab: only an extra account it logs in, its folder ready — never the main login (refused, not fallen back
+    // to: `claude auth login` without CLAUDE_CONFIG_DIR would overwrite the user's own login)
+    if (adapter.id === 'login') {
+      if (!accounts || chosenAccount === 'main' || !accounts.known().includes(chosenAccount)) throw new Error('login: not an extra account')
+      account = chosenAccount
+      A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs })
+    }
+    if (adapter.id === 'claude' && accounts) {
+      account = A.resolveAccount({ chosen: chosenAccount ?? (reopened ? recordedAccount(reopened) : undefined), cwd: dir, folders: accounts.folders(), defaultId: accounts.defaultId(), known: accounts.known() })
+      if (account !== 'main') {
+        try {
+          A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs })
+        } catch (err) {
+          console.warn(`[terminals] the account's folder could not be made ready (${err && err.code ? err.code : 'error'}); the main account is used`)
+          account = 'main'
+        }
+      }
+      accounts.setAccountOf(sessionId, account)
+    }
     const pty = (ptyModule ?? loadPty()).spawn(command, args, {
       name: 'xterm-256color',
       cols: 100,
@@ -457,13 +480,13 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       cwd: dir,
       // Claude Code's hooks report under the terminal's id, whatever conversation runs in it
       // CLAUDEX_SESSION_ID too: the name until 1.3.35, which users' own hooks may test (README)
-      env: adapter.id === 'claude' ? { ...cleanEnv(process.env), SPAWN_SESSION_ID: sessionId, CLAUDEX_SESSION_ID: sessionId, SPAWN_LINK_FILE: linkFile(userDataDir, sessionId) } : cleanEnv(process.env),
+      env: adapter.id === 'claude' ? { ...cleanEnv(process.env), SPAWN_SESSION_ID: sessionId, CLAUDEX_SESSION_ID: sessionId, SPAWN_LINK_FILE: linkFile(userDataDir, sessionId), ...A.accountEnv(account, userDataDir) } : adapter.id === 'login' ? { ...cleanEnv(process.env), ...A.accountEnv(account, userDataDir) } : cleanEnv(process.env),
       useConpty: true,
     })
     // Output reaches the window in batches (pending, sent every OUTPUT_BATCH_MS) and is kept
     // for a tab opened later as the chunks sent (chunks/size): appending to one 200 KB string
     // copied all of it on every chunk. What a tab replays was sent already, so nothing doubles.
-    const t = { id: sessionId, sessionId, cwd: dir, pty, chunks: [], size: 0, pending: '', flushTimer: null, seq: 0, status: 'running', createdAt: Date.now(), adapter }
+    const t = { id: sessionId, sessionId, cwd: dir, pty, chunks: [], size: 0, pending: '', flushTimer: null, seq: 0, status: 'running', createdAt: Date.now(), adapter, account }
     closed.delete(sessionId) // (open again: not closing any more)
     if (conversation) closed.delete(conversation)
     if (launchSettings?.armed) t.chatArmed = true
@@ -510,8 +533,11 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       t.markExited()
       rememberSoon()
       send('terminals:list', list())
-      // Claude killed with its terminal never runs SessionEnd: say it ourselves
-      if (onExit) { try { onExit(t.sessionId, exitCode) } catch {} }
+      // Claude killed with its terminal never runs SessionEnd: say it ourselves — not for a session being moved to
+      // another account (switchAccount: it goes on under the same id), nor for a login tab (never a session)
+      if (onExit && !t.switching && adapter.id !== 'login') { try { onExit(t.sessionId, exitCode) } catch {} }
+      // a login done: its tab goes
+      if (adapter.id === 'login' && exitCode === 0) { const done = setTimeout(() => { if (terms.get(t.id) === t) close(t.id) }, 0); done.unref?.() }
       // /exit (works as closing the session from the left panel): Claude Code ended
       // cleanly and said goodbye as /exit does, so the tab goes as the panel's × makes it go. A crash, a kill or Windows
       // ending the process at shutdown says no goodbye: that tab stays (and is reopened at the next start)
@@ -717,6 +743,42 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { data: all.length > MAX_BUFFER ? all.slice(-MAX_BUFFER) : all, seq: t.seq }
   }
 
+  /**
+   * 3단계: a Claude session continued under another account. The tab closes, its process is given `waitMs` to end, and
+   * the same tab id reopens under the account (the conversation is in the shared `projects`, so it resumes). The page
+   * says what it costs first and refuses while the session works (Widget.tsx).
+   */
+  /** The account a session was last opened under: its own record, else the tab's whose linked conversation it is (after /clear) */
+  function recordedAccount(sid) {
+    if (!accounts) return undefined
+    const own = accounts.recorded(sid)
+    if (own) return own
+    for (const tab of accounts.sessionIds()) if (UUID.test(tab) && linkedConversation(userDataDir, tab) === sid) return accounts.recorded(tab)
+    return undefined
+  }
+
+  async function switchAccount(id, account, { waitMs = 5000, killWaitMs = 3000 } = {}) {
+    const t = terms.get(id)
+    if (!t) return { ok: false, reason: 'gone' }
+    if (t.adapter.id !== 'claude') return { ok: false, reason: 'not-claude' }
+    if (!accounts || !accounts.known().includes(account)) return { ok: false, reason: 'unknown-account' }
+    if ((t.account ?? 'main') === account) return { ok: true }
+    const { cwd, sessionId } = t
+    accounts.setAccountOf(sessionId, account)
+    t.switching = true
+    let ended = false
+    t.exited.then(() => { ended = true })
+    const until = (ms) => Promise.race([t.exited, new Promise((resolve) => { const h = setTimeout(resolve, ms); h.unref?.() })])
+    close(id)
+    await until(waitMs)
+    // still running: its whole tree once more, then never a second process on the same conversation
+    if (!ended) { try { killTree(t.pty.pid) } catch {} await until(killWaitMs) }
+    if (!ended) return { ok: false, reason: 'busy' }
+    closed.delete(sessionId)
+    try { create({ cwd, resume: sessionId, account }) } catch { return { ok: false, reason: 'io' } }
+    return { ok: true }
+  }
+
   function close(id) {
     const t = terms.get(id)
     if (!t) return
@@ -810,7 +872,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { exited: running.length - stuck, stuck }
   }
 
-  return { create, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, recentlyClosed, openConversations }
+  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, recentlyClosed, openConversations }
 }
 
 module.exports = { GOODBYE, createTerminalManager, killTreeNow, writeSessionSettings, sessionSettingsJson, gameHookEntries, cleanEnv, readOpenSessions, hasTranscript, linkedConversation, gitBranch, HOOK_EVENTS }

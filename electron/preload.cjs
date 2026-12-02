@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('spawn', {
   terminals: {
     list: () => ipcRenderer.invoke('terminals:list'),
     create: (opts) => ipcRenderer.invoke('terminals:create', opts ?? {}),
+    switchAccount: (id, account) => ipcRenderer.invoke('terminals:switch-account', { id, account }),
     pickFolder: () => ipcRenderer.invoke('terminals:pick-folder'),
     restorable: () => ipcRenderer.invoke('terminals:restorable'),
     branches: (dirs) => ipcRenderer.invoke('terminals:branches', dirs),
@@ -128,6 +129,12 @@ contextBridge.exposeInMainWorld('spawn', {
     get: (board) => ipcRenderer.invoke('board:get', String(board)),
     profile: () => ipcRenderer.invoke('board:profile'),
     setProfile: (p) => ipcRenderer.invoke('board:set-profile', p),
+  },
+  // 설정 › 계정 (electron/accounts.cjs): the Claude accounts; never an email or a token
+  accounts: {
+    list: () => ipcRenderer.invoke('accounts:list'),
+    act: (a) => ipcRenderer.invoke('accounts:act', a),
+    onChange: (fn) => { const h = () => fn(); ipcRenderer.on('accounts:changed', h); return () => ipcRenderer.removeListener('accounts:changed', h) },
   },
   data: {
     exportBackup: () => ipcRenderer.invoke('data:export'),

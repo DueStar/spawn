@@ -77,10 +77,12 @@ describe('POST /status', () => {
         modelId: 'claude-haiku-5-5',
         context: { used: 4.4, size: 1000000, input: 44051, output: 358 },
         rateLimits: { fiveHour: 23.5, fiveHourResetsAt: 1738425600, sevenDay: 41.2, sevenDayResetsAt: 1738857600 },
+        accountId: 'main',
         firstSeenAt: expect.any(Number),
         updatedAt: expect.any(Number),
       }],
       rateLimits: { fiveHour: 23.5, fiveHourResetsAt: 1738425600, sevenDay: 41.2, sevenDayResetsAt: 1738857600, at: expect.any(Number) },
+      rateLimitsByAccount: { main: expect.objectContaining({ fiveHour: 23.5 }) },
     })
 
     // A later status replaces, never duplicates; a report without a model keeps the one known
@@ -229,7 +231,7 @@ describe('expiry', () => {
     s.ingest(status({ sessionId: 'quiet', rateLimits: undefined }))
     expect(s.limits).toMatchObject({ fiveHour: 23.5 })
     const restarted = createStatusStore({ limitsFile: file })
-    expect(restarted.summary()).toEqual({ sessions: [], rateLimits: expect.objectContaining({ fiveHour: 23.5, sevenDayResetsAt: 1738857600, at: 1_000 }) })
+    expect(restarted.summary()).toEqual({ sessions: [], rateLimits: expect.objectContaining({ fiveHour: 23.5, sevenDayResetsAt: 1738857600, at: 1_000 }), rateLimitsByAccount: { main: expect.objectContaining({ fiveHour: 23.5 }) } })
   })
 
   it('the mounted store uses SPAWN_STALE_MINUTES', async () => {
@@ -294,6 +296,7 @@ describe('WebSocket', () => {
     expect(snapshot.statuses).toEqual({
       sessions: [expect.objectContaining({ sessionId: SID, project: 'spawn', rateLimits: expect.objectContaining({ fiveHour: 23.5 }) })],
       rateLimits: expect.objectContaining({ fiveHour: 23.5 }),
+      rateLimitsByAccount: { main: expect.objectContaining({ fiveHour: 23.5 }) },
     })
   })
 

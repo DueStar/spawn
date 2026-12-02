@@ -159,9 +159,25 @@ function terminalAdapter(tool, { platform = process.platform, env = process.env 
  * The adapter for a tool id: Claude Code, or one from the list (unknown ids fall back to
  * Claude Code). `opts` ({ platform, env }) is how a listed tool is started; tests set it.
  */
+/**
+ * 설정 › 계정's login: `claude auth login` in a tab of its own, under the account's config dir (electron/accounts.cjs).
+ * Nothing reported (no Pokémon, no session), never reopened, no session id or hooks given to it.
+ */
+const LOGIN = Object.freeze({
+  id: 'login',
+  name: 'Claude login',
+  events: 'none',
+  canResume: false,
+  asking: /(?!)/,
+  launch() {
+    return { file: claudeCommand(), args: ['auth', 'login'] }
+  },
+})
+
 function adapterFor(id, tools = [], opts = {}) {
   if (!id || id === 'claude') return CLAUDE
   if (id === 'shell') return SHELL
+  if (id === 'login') return LOGIN
   const tool = (Array.isArray(tools) ? tools : []).find(t => validTool(t) && t.id === id)
   return tool ? terminalAdapter(tool, opts) : CLAUDE
 }
@@ -217,4 +233,4 @@ function createActivity({ sessionId, tool, cwd, emit, now = () => Date.now(), se
   return { output, input, stop, mute }
 }
 
-module.exports = { claudeCommand, shellLaunch, shellName, CLAUDE, adapterFor, validTool, terminalAdapter, splitCommand, spawnable, createActivity, STEP_MS, QUIET_MS, CLAUDE_ASKING, GENERIC_ASKING }
+module.exports = { claudeCommand, shellLaunch, shellName, CLAUDE, LOGIN, adapterFor, validTool, terminalAdapter, splitCommand, spawnable, createActivity, STEP_MS, QUIET_MS, CLAUDE_ASKING, GENERIC_ASKING }
