@@ -18,6 +18,7 @@
  */
 
 const path = require('path')
+const A = require('./accounts.cjs')
 const fs = require('fs')
 const os = require('os')
 const crypto = require('crypto')
@@ -281,7 +282,7 @@ function linkedConversation(userDataDir, sessionId) {
  * http hooks (gameHookEntries), or null while the token is not known: then a new session
  * gets release 1.4.0's command hooks.
  */
-function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd, extraArgs = () => [], titles = { get: () => null, set: () => {} }, tools = () => [], emit = () => {}, postStatus = () => {}, pty: ptyModule = null, killTree = killTreeNow, codexWatch = createCodexWatch, exitGraceMs = 5000, otherTools = OTHER_TOOLS, chat = { state: () => ({ on: false }) }, gameHooks = () => null }) {
+function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd, extraArgs = () => [], titles = { get: () => null, set: () => {} }, tools = () => [], emit = () => {}, postStatus = () => {}, pty: ptyModule = null, killTree = killTreeNow, codexWatch = createCodexWatch, exitGraceMs = 5000, otherTools = OTHER_TOOLS, chat = { state: () => ({ on: false }) }, gameHooks = () => null, accounts = null, mainDirs = null }) {
   const terms = new Map() // id -> { id, sessionId, cwd, pty, buffer, status, createdAt, exitCode }
   const closed = new Map() // conversation id -> when its tab was closed while it ran (recentlyClosed)
   let settingsFile = null
@@ -363,7 +364,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       id: t.id, sessionId: t.sessionId, cwd: t.cwd, project: path.basename(t.cwd),
       status: t.status, createdAt: t.createdAt, exitCode: t.exitCode ?? null,
       asking: !!t.asking,
-      tool: t.adapter.id, toolName: t.adapter.name, canResume: t.adapter.canResume,
+      tool: t.adapter.id, toolName: t.adapter.name, canResume: t.adapter.canResume, account: t.account ?? 'main',
       title: titles.get(t.sessionId) ?? null,
     }
     // The chat view (on only): whether this Claude Code session was launched with the chat hooks
@@ -424,7 +425,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
 
   function list() { return [...terms.values()].map(info) }
 
-  function create({ cwd, resume, sessionId: wanted, tool } = {}) {
+  function create({ cwd, resume, sessionId: wanted, tool, account: chosenAccount } = {}) {
     const adapter = adapterFor(tool, toolList())
     // A tab reopened keeps its id (and so its Pokémon) even when its tool cannot resume
     // (only a real session id: it names files under session-links)
@@ -450,6 +451,21 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     let { file: command, args } = adapter.launch({ sessionId, resume: conversation, settingsFile: launchSettings ? launchSettings.file : null, extraArgs: adapter.id === 'claude' ? extraArgs() : [] })
     // Debug only: SPAWN_CLAUDE runs another program in place of claude (tests the terminal plumbing for free)
     if (process.env.SPAWN_CLAUDE && adapter.id === 'claude') { command = process.env.SPAWN_CLAUDE; args = [] }
+    // the account it runs under (electron/accounts.cjs): chosen > a reopened one's last > the folder's rule > the default;
+    // an extra one's config dir is made, linked and brought up to date before Claude Code reads it. Main: as before.
+    let account = 'main'
+    if (adapter.id === 'claude' && accounts) {
+      account = A.resolveAccount({ chosen: chosenAccount ?? (reopened ? accounts.accountOf(reopened) : undefined), cwd: dir, folders: accounts.folders(), defaultId: accounts.defaultId(), known: accounts.known() })
+      if (account !== 'main') {
+        try {
+          A.ensureAccountDir({ dir: A.accountDir(userDataDir, account), mainDir: mainDirs?.dir ?? A.mainClaudeDir(), mainJson: mainDirs?.json ?? A.mainClaudeJson(), fs })
+        } catch (err) {
+          console.warn(`[terminals] the account's folder could not be made ready (${err && err.code ? err.code : 'error'}); the main account is used`)
+          account = 'main'
+        }
+      }
+      accounts.setAccountOf(sessionId, account)
+    }
     const pty = (ptyModule ?? loadPty()).spawn(command, args, {
       name: 'xterm-256color',
       cols: 100,
@@ -457,13 +473,13 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
       cwd: dir,
       // Claude Code's hooks report under the terminal's id, whatever conversation runs in it
       // CLAUDEX_SESSION_ID too: the name until 1.3.35, which users' own hooks may test (README)
-      env: adapter.id === 'claude' ? { ...cleanEnv(process.env), SPAWN_SESSION_ID: sessionId, CLAUDEX_SESSION_ID: sessionId, SPAWN_LINK_FILE: linkFile(userDataDir, sessionId) } : cleanEnv(process.env),
+      env: adapter.id === 'claude' ? { ...cleanEnv(process.env), SPAWN_SESSION_ID: sessionId, CLAUDEX_SESSION_ID: sessionId, SPAWN_LINK_FILE: linkFile(userDataDir, sessionId), ...A.accountEnv(account, userDataDir) } : cleanEnv(process.env),
       useConpty: true,
     })
     // Output reaches the window in batches (pending, sent every OUTPUT_BATCH_MS) and is kept
     // for a tab opened later as the chunks sent (chunks/size): appending to one 200 KB string
     // copied all of it on every chunk. What a tab replays was sent already, so nothing doubles.
-    const t = { id: sessionId, sessionId, cwd: dir, pty, chunks: [], size: 0, pending: '', flushTimer: null, seq: 0, status: 'running', createdAt: Date.now(), adapter }
+    const t = { id: sessionId, sessionId, cwd: dir, pty, chunks: [], size: 0, pending: '', flushTimer: null, seq: 0, status: 'running', createdAt: Date.now(), adapter, account }
     closed.delete(sessionId) // (open again: not closing any more)
     if (conversation) closed.delete(conversation)
     if (launchSettings?.armed) t.chatArmed = true

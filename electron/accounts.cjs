@@ -110,7 +110,105 @@ function removeAccountDir({ dir, userDataDir, fs, platform = process.platform })
   }
 }
 
+// ---------------------------------------------------------------- which account a session runs under
+
+/** A folder as compared: lower case, one kind of slash, no trailing one */
+const norm = (p) => String(p ?? '').replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase()
+
+/** chosen (when known) > the longest folder rule holding the folder (when its account is known) > the default (when known) > main */
+function resolveAccount({ chosen, cwd, folders = [], defaultId = 'main', known = ['main'] }) {
+  const ok = (id) => typeof id === 'string' && known.includes(id)
+  if (ok(chosen)) return chosen
+  const dir = norm(cwd)
+  let best = null
+  for (const f of folders) {
+    const p = norm(f?.path)
+    if (!p || !ok(f.accountId)) continue
+    if (dir !== p && !dir.startsWith(`${p}/`)) continue
+    if (!best || p.length > best.p.length) best = { p, id: f.accountId }
+  }
+  if (best) return best.id
+  return ok(defaultId) ? defaultId : 'main'
+}
+
+/** The env an account's session gets on top of the usual one: none for main (its launch stays as it was) */
+function accountEnv(id, userDataDir) {
+  if (!id || id === 'main') return {}
+  return { CLAUDE_CONFIG_DIR: accountDir(userDataDir, id), SPAWN_ACCOUNT_ID: id }
+}
+
+/**
+ * The accounts (accounts.json: the main one's label, the extra ones, the default, the folder rules, the folders whose
+ * "always this account?" was declined) and each session's account (session-accounts.json). Never an email or a token.
+ */
+function createAccountStore({ userDataDir, fs, now = () => Date.now(), randomId = () => require('crypto').randomUUID().replace(/-/g, '').slice(0, 8) }) {
+  const file = path.join(userDataDir, 'accounts.json')
+  const sessFile = path.join(userDataDir, 'session-accounts.json')
+  const empty = () => ({ main: { label: '' }, extra: [], defaultId: 'main', folders: [], declinedFolders: [] })
+  const load = () => {
+    const raw = readJson(fs, file)
+    const d = empty()
+    if (!raw || typeof raw !== 'object') return d
+    if (raw.main && typeof raw.main.label === 'string') d.main.label = raw.main.label.slice(0, 40)
+    if (Array.isArray(raw.extra)) d.extra = raw.extra.filter(a => a && /^[a-z0-9]{8}$/.test(a.id) && typeof a.label === 'string').map(a => ({ id: a.id, label: a.label.slice(0, 40), createdAt: Number(a.createdAt) || 0 }))
+    if (typeof raw.defaultId === 'string') d.defaultId = raw.defaultId
+    if (Array.isArray(raw.folders)) d.folders = raw.folders.filter(f => f && typeof f.path === 'string' && typeof f.accountId === 'string').map(f => ({ path: f.path, accountId: f.accountId }))
+    if (Array.isArray(raw.declinedFolders)) d.declinedFolders = raw.declinedFolders.filter(p => typeof p === 'string')
+    return d
+  }
+  let data = load()
+  let sessions = (() => { const s = readJson(fs, sessFile); return s && typeof s === 'object' && !Array.isArray(s) ? s : {} })()
+  const known = () => ['main', ...data.extra.map(a => a.id)]
+  const save = () => {
+    try { fs.mkdirSync(userDataDir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2)) } catch { /* kept in memory */ }
+  }
+  const saveSessions = () => {
+    try { fs.mkdirSync(userDataDir, { recursive: true }); fs.writeFileSync(sessFile, JSON.stringify(sessions)) } catch { /* kept in memory */ }
+  }
+  return {
+    list: () => ({ main: { ...data.main }, extra: data.extra.map(a => ({ ...a })) }),
+    known,
+    add(label) {
+      const id = randomId()
+      data.extra.push({ id, label: String(label ?? '').slice(0, 40), createdAt: now() })
+      save()
+      return { id }
+    },
+    rename(id, label) {
+      const l = String(label ?? '').slice(0, 40)
+      if (id === 'main') data.main.label = l
+      else { const a = data.extra.find(x => x.id === id); if (a) a.label = l }
+      save()
+    },
+    remove(id) {
+      if (id === 'main') return
+      data.extra = data.extra.filter(a => a.id !== id)
+      data.folders = data.folders.filter(f => f.accountId !== id)
+      if (data.defaultId === id) data.defaultId = 'main'
+      save()
+      let changed = false
+      for (const [sid, a] of Object.entries(sessions)) if (a === id) { delete sessions[sid]; changed = true }
+      if (changed) saveSessions()
+    },
+    accountOf: (sessionId) => { const a = sessions[sessionId]; return known().includes(a) ? a : 'main' },
+    setAccountOf(sessionId, id) {
+      if (typeof sessionId !== 'string' || !sessionId) return
+      if (id === 'main') { if (sessionId in sessions) { delete sessions[sessionId]; saveSessions() } return }
+      if (sessions[sessionId] === id) return
+      sessions[sessionId] = id
+      saveSessions()
+    },
+    folders: () => data.folders.filter(f => known().includes(f.accountId)).map(f => ({ ...f })),
+    setFolders(list) { data.folders = (Array.isArray(list) ? list : []).filter(f => f && typeof f.path === 'string' && f.path && typeof f.accountId === 'string').map(f => ({ path: f.path, accountId: f.accountId })); save() },
+    declinedFolders: () => [...data.declinedFolders],
+    declineFolder(p) { if (typeof p === 'string' && p && !data.declinedFolders.includes(p)) { data.declinedFolders.push(p); save() } },
+    defaultId: () => (known().includes(data.defaultId) ? data.defaultId : 'main'),
+    setDefaultId(id) { data.defaultId = known().includes(id) ? id : 'main'; save() },
+  }
+}
+
 module.exports = {
   SHARED_DIRS, COPIED_FILES, IDENTITY_KEY, accountDir, mainClaudeDir, mainClaudeJson,
   mergeClaudeJson, syncAccountDir, ensureAccountDir, removeAccountDir,
+  resolveAccount, accountEnv, createAccountStore,
 }

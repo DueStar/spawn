@@ -24,6 +24,8 @@ export interface TerminalInfo {
   toolName?: string
   /** Only Claude Code sessions resume by id */
   canResume?: boolean
+  /** The Claude account it runs under: 'main' (the user's own login) or an extra account's id (electron/accounts.cjs) */
+  account?: string
   /**
    * The chat view (present only while it is on, and only on a Claude Code session): 'armed' when
    * the session was launched with its hooks; otherwise why not ('unarmed': opened before it was
@@ -61,7 +63,7 @@ interface spawnBridge {
   isDesktop: true
   terminals: {
     list(): Promise<TerminalInfo[]>
-    create(opts?: { cwd?: string; resume?: string; sessionId?: string; tool?: string }): Promise<TerminalInfo | { error: string }>
+    create(opts?: { cwd?: string; resume?: string; sessionId?: string; tool?: string; account?: string }): Promise<TerminalInfo | { error: string }>
     pickFolder(): Promise<string | null>
     /** The sessions open when the app last closed, once per run; none when 설정 › 세션 says not to */
     restorable(): Promise<{ sessionId: string; cwd: string; tool: string }[]>

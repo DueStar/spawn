@@ -168,6 +168,7 @@ let toastWin = null  // catch notifications (?toast)
 let toastReady = false
 let toastPending = []
 let qaWin = null     // the design QA page (?qa)
+let accountStore = null
 let terminals = null
 let chatHost = null // the chat view's host (electron/chatHost.cjs): only while features.json chatView is on
 let pageUrl = null // the page URL the windows load (with the token fragment)
@@ -1192,6 +1193,8 @@ function registerTerminalIpc() {
     preview: { allowLoopback: !app.isPackaged && process.env.SPAWN_PREVIEW_LOOPBACK === '1' },
   })
   const sendTerminals = CHAT_VIEW ? (channel, payload) => { sendToWindows(channel, payload); if (channel === 'terminals:list') chatHost?.onTerminals(payload) } : sendToWindows
+  // the Claude accounts (electron/accounts.cjs): extra ones run with their own config dir; the main one as before
+  accountStore = require('./accounts.cjs').createAccountStore({ userDataDir: app.getPath('userData'), fs })
   terminals = createTerminalManager({
     repoRoot: REPO_ROOT, userDataDir: app.getPath('userData'), send: sendTerminals, onExit: postSessionEnded, titles,
     // 설정 › 세션: the folder a session opens in when none is picked, and claude's model / permission mode
@@ -1200,6 +1203,7 @@ function registerTerminalIpc() {
     // 설정 › 세션 › AI 도구: the other tools, whose sessions report through their terminal's output
     tools: () => appSettings().session.tools,
     emit: (event) => { void serverPost('/event', event) },
+    accounts: accountStore,
     // A Codex tab's context and usage limits (from its session log), as a status line would
     postStatus: (body) => { void serverPost('/status', body) },
     // the game's hooks: http hooks Claude Code POSTs to the server itself (its port, and a key made from its
@@ -1232,7 +1236,7 @@ function registerTerminalIpc() {
   ipcMain.handle('terminals:restorable', guard(() => { const open = terminals.takeRestorable(); return appSettings().session.restoreOnStart ? open : [] }))
   const createTerminal = (opts) => {
     try {
-      return terminals.create({ cwd: typeof opts?.cwd === 'string' ? opts.cwd : undefined, resume: typeof opts?.resume === 'string' ? opts.resume : undefined, sessionId: typeof opts?.sessionId === 'string' ? opts.sessionId : undefined, tool: typeof opts?.tool === 'string' ? opts.tool : undefined })
+      return terminals.create({ cwd: typeof opts?.cwd === 'string' ? opts.cwd : undefined, resume: typeof opts?.resume === 'string' ? opts.resume : undefined, sessionId: typeof opts?.sessionId === 'string' ? opts.sessionId : undefined, tool: typeof opts?.tool === 'string' ? opts.tool : undefined , account: typeof opts?.account === 'string' && /^(main|[a-z0-9]{8})$/.test(opts.account) ? opts.account : undefined })
     } catch (err) {
       console.error('[main] Could not start a terminal:', err.message)
       return { error: err.message }
