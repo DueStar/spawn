@@ -6,7 +6,8 @@
 import React from 'react'
 import { t } from '../i18n'
 import { formatClockTime, limitNow, usageTone, type MetersState } from '../meters'
-import { limitsFor, type AccountsInfo } from '../accounts'
+import { Button } from '@spawn-ui/react'
+import { limitsFor, switchSuggestion, type AccountsInfo } from '../accounts'
 
 const pct = (v: number) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10)
 
@@ -19,8 +20,13 @@ const Bar: React.FC<{ label: string; value: number | undefined }> = ({ label, va
   </div>
 )
 
-export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersState, 'limits' | 'limitsByAccount'>; now?: number }> = ({ info, meters, now = Date.now() }) => {
+/**
+ * With a Claude session shown (`shownAccount`, `onSwitch`): each other account offers to continue that session under it
+ * (3단계), and the one with room is pointed out when the session's own account is nearly out (switchSuggestion).
+ */
+export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersState, 'limits' | 'limitsByAccount'>; now?: number; shownAccount?: string; onSwitch?: (account: string) => void }> = ({ info, meters, now = Date.now(), shownAccount, onSwitch }) => {
   const all = [{ id: 'main', label: info.main.label || t('기본 계정') }, ...info.extra.map(a => ({ id: a.id, label: a.label || t('이름 없는 계정') }))]
+  const suggested = shownAccount ? switchSuggestion(meters.limitsByAccount, shownAccount, all.map(a => a.id)) : null
   return (
     <section className="w-card w-limits w-limits-accts">
       {all.map(a => {
@@ -34,6 +40,12 @@ export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersSt
             {lim
               ? <><Bar label={t('5시간')} value={five} /><Bar label={t('주간')} value={week} /></>
               : <span className="w-acct-none">{t('아직 사용량이 없어요')}</span>}
+            {onSwitch && shownAccount && a.id !== (shownAccount || 'main') && (
+              <span className="w-acct-move">
+                {a.id === suggested && <span className="w-acct-hint">{t('여유가 있어요')}</span>}
+                <Button variant="link" className="chat-link-btn w-acct-switch" onClick={() => onSwitch(a.id)}>{t('이 세션을 여기서 이어서')}</Button>
+              </span>
+            )}
           </div>
         )
       })}

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('spawn', {
   terminals: {
     list: () => ipcRenderer.invoke('terminals:list'),
     create: (opts) => ipcRenderer.invoke('terminals:create', opts ?? {}),
+    switchAccount: (id, account) => ipcRenderer.invoke('terminals:switch-account', { id, account }),
     pickFolder: () => ipcRenderer.invoke('terminals:pick-folder'),
     restorable: () => ipcRenderer.invoke('terminals:restorable'),
     branches: (dirs) => ipcRenderer.invoke('terminals:branches', dirs),

@@ -738,6 +738,26 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { data: all.length > MAX_BUFFER ? all.slice(-MAX_BUFFER) : all, seq: t.seq }
   }
 
+  /**
+   * 3단계: a Claude session continued under another account. The tab closes, its process is given `waitMs` to end, and
+   * the same tab id reopens under the account (the conversation is in the shared `projects`, so it resumes). The page
+   * says what it costs first and refuses while the session works (Widget.tsx).
+   */
+  async function switchAccount(id, account, { waitMs = 5000 } = {}) {
+    const t = terms.get(id)
+    if (!t) return { ok: false, reason: 'gone' }
+    if (t.adapter.id !== 'claude') return { ok: false, reason: 'not-claude' }
+    if (!accounts || !accounts.known().includes(account)) return { ok: false, reason: 'unknown-account' }
+    if ((t.account ?? 'main') === account) return { ok: true }
+    const { cwd, sessionId } = t
+    accounts.setAccountOf(sessionId, account)
+    close(id)
+    await Promise.race([t.exited, new Promise((resolve) => setTimeout(resolve, waitMs).unref?.())])
+    closed.delete(sessionId)
+    try { create({ cwd, resume: sessionId, account }) } catch { return { ok: false, reason: 'io' } }
+    return { ok: true }
+  }
+
   function close(id) {
     const t = terms.get(id)
     if (!t) return
@@ -831,7 +851,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { exited: running.length - stuck, stuck }
   }
 
-  return { create, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, recentlyClosed, openConversations }
+  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, recentlyClosed, openConversations }
 }
 
 module.exports = { GOODBYE, createTerminalManager, killTreeNow, writeSessionSettings, sessionSettingsJson, gameHookEntries, cleanEnv, readOpenSessions, hasTranscript, linkedConversation, gitBranch, HOOK_EVENTS }

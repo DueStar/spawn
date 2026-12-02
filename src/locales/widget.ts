@@ -306,6 +306,12 @@ const en: Record<string, string> = {
   '이 폴더는 항상 {name} 계정으로 열까요?': 'Always open this folder with the {name} account?',
   '항상 이 계정으로': 'Always this account',
   '아니요': 'No',
+  '일하는 중에는 계정을 바꿀 수 없어요. 끝난 뒤에 다시 해 주세요': 'The account can’t change while it works. Try again when it’s done.',
+  '{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요 · 약 {n}토큰. 이어서 열까요?': 'Continuing with the {name} account reads the conversation again from the start · about {n} tokens. Continue?',
+  '{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요. 이어서 열까요?': 'Continuing with the {name} account reads the conversation again from the start. Continue?',
+  '계정을 바꾸지 못했어요 ({reason})': 'Couldn’t change the account ({reason})',
+  '여유가 있어요': 'Has room',
+  '이 세션을 여기서 이어서': 'Continue this session here',
 }
 
 const ja: Record<string, string> = {
@@ -614,6 +620,12 @@ const ja: Record<string, string> = {
   '이 폴더는 항상 {name} 계정으로 열까요?': 'このフォルダはいつも {name} アカウントで開きますか?',
   '항상 이 계정으로': 'いつもこのアカウントで',
   '아니요': 'いいえ',
+  '일하는 중에는 계정을 바꿀 수 없어요. 끝난 뒤에 다시 해 주세요': '作業中はアカウントを変えられません。終わってからもう一度お試しください',
+  '{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요 · 약 {n}토큰. 이어서 열까요?': '{name} アカウントで続けると会話を最初から読み直します · 約 {n} トークン。続けますか?',
+  '{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요. 이어서 열까요?': '{name} アカウントで続けると会話を最初から読み直します。続けますか?',
+  '계정을 바꾸지 못했어요 ({reason})': 'アカウントを変えられませんでした ({reason})',
+  '여유가 있어요': '余裕があります',
+  '이 세션을 여기서 이어서': 'このセッションをここで続ける',
 }
 
 export default { en, ja }

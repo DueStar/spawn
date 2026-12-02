@@ -25,7 +25,7 @@ import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setList
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
 import { AccountLimits } from './components/AccountLimits'
-import { accountAct, accountLabel, folderOffer, limitsFor, useAccounts } from './accounts'
+import { accountAct, accountLabel, folderOffer, limitsFor, reloadCost, useAccounts } from './accounts'
 import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
 import { isHardNeedsYou } from './mainState'
 import { cloudErrorText, dispatchCloud, useCloud } from './cloudStore'
@@ -1321,6 +1321,20 @@ const Widget: React.FC = () => {
    */
   const [launchAccount, setLaunchAccount] = useState<string | undefined>(undefined)
   const [accountOffer, setAccountOffer] = useState<{ path: string; accountId: string } | null>(null)
+  // 3단계: the shown session continued under another account — never while it works; what it costs said first
+  const switchShownAccount = async (account: string) => {
+    const term = shown?.terminal
+    if (!bridge || !term) return
+    if (shown?.mood === 'working') { setNote(t('일하는 중에는 계정을 바꿀 수 없어요. 끝난 뒤에 다시 해 주세요')); return }
+    const name = accountLabel(accountInfo, account, t('기본 계정'))
+    const cost = reloadCost(shown?.meter?.context)
+    const ask = cost !== null
+      ? t('{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요 · 약 {n}토큰. 이어서 열까요?', { name, n: cost.toLocaleString() })
+      : t('{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요. 이어서 열까요?', { name })
+    if (!window.confirm(ask)) return
+    const r = await bridge.terminals.switchAccount(term.id, account)
+    if (!r.ok) setNote(t('계정을 바꾸지 못했어요 ({reason})', { reason: r.reason }))
+  }
   const openSession = async (where: { cwd?: string; resume?: PastSession; tool?: string }, uid: string | null, quiet = false): Promise<void> => {
     setThrowing(null)
     if (!bridge) return
@@ -1614,7 +1628,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <span className="w-limits-hint">{t('세션을 열면 5시간·주간 사용량을 볼 수 있어요')}</span>
             </section>
           ) : (
-            multiAccounts ? <AccountLimits info={accountInfo!} meters={meters} /> : <section className="w-card w-limits">
+            multiAccounts ? <AccountLimits info={accountInfo!} meters={meters} shownAccount={shown?.terminal?.tool === 'claude' || (shown?.terminal && !shown.terminal.tool) ? (shown.terminal.account ?? 'main') : undefined} onSwitch={switchShownAccount} /> : <section className="w-card w-limits">
               {showClaudeLimits && <>
                 <Limit label={t('5시간')} value={fiveHour} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={sevenDay} reset={sevenReset ? resetText(sevenReset) : null} resetAt={sevenReset} />

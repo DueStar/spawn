@@ -1306,6 +1306,8 @@ function registerTerminalIpc() {
     if (chatHost?.state().on) return Promise.race([chatHost.ready(), new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => createTerminal(opts))
     return createTerminal(opts)
   }))
+  // 3단계: a Claude session continued under another account (the page asked first; electron/terminals.cjs switchAccount)
+  ipcMain.handle('terminals:switch-account', guard(({ id, account } = {}) => terminals.switchAccount(String(id ?? ''), String(account ?? ''))))
   ipcMain.handle('terminals:pick-folder', guard(async () => {
     const parent = widgetWin && !widgetWin.isDestroyed() ? widgetWin : undefined
     const title = appSettings().app.workMode ? t('세션 폴더 선택') : t('포켓몬이 일할 폴더 선택') // 업무 모드: no Pokémon words

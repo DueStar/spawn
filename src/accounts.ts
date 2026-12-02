@@ -92,3 +92,26 @@ export function folderOffer(info: AccountsInfo | null, cwd: string | undefined, 
   if (now === picked) return null
   return { path: cwd, accountId: picked }
 }
+
+/** What continuing a session under another account reads again (no cache there): its context, rounded to thousands; null when unknown */
+export function reloadCost(context: { input?: number; used?: number | null; size?: number | null } | undefined): number | null {
+  if (!context) return null
+  const tokens = context.input && context.input > 0 ? context.input
+    : typeof context.used === 'number' && context.size ? (context.used * context.size) / 100 : 0
+  return tokens > 0 ? Math.round(tokens / 1000) * 1000 : null
+}
+
+/** The account to suggest when the session's own is nearly out (5 hours at 95% or more) and another has room (under 80%) */
+export function switchSuggestion(limits: Record<string, { fiveHour?: number }> | undefined, current: string | undefined, known: string[]): string | null {
+  const cur = current || 'main'
+  const five = limits?.[cur]?.fiveHour
+  if (typeof five !== 'number' || five < 95) return null
+  let best: { id: string; v: number } | null = null
+  for (const id of known) {
+    if (id === cur) continue
+    const v = limits?.[id]?.fiveHour
+    if (typeof v !== 'number' || v >= 80) continue
+    if (!best || v < best.v) best = { id, v }
+  }
+  return best?.id ?? null
+}

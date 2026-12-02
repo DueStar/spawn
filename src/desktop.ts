@@ -65,6 +65,8 @@ interface spawnBridge {
     list(): Promise<TerminalInfo[]>
     create(opts?: { cwd?: string; resume?: string; sessionId?: string; tool?: string; account?: string }): Promise<TerminalInfo | { error: string }>
     pickFolder(): Promise<string | null>
+    /** 3단계: continue a Claude session under another account (src/accounts.ts) */
+    switchAccount(id: string, account: string): Promise<{ ok: true } | { ok: false; reason: string }>
     /** The sessions open when the app last closed, once per run; none when 설정 › 세션 says not to */
     restorable(): Promise<{ sessionId: string; cwd: string; tool: string }[]>
     /** The git branch of each folder (null: not in a repository) */

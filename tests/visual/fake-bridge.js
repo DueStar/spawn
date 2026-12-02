@@ -208,6 +208,7 @@
     },
     terminals: {
       list: () => Promise.resolve(terminals.map(t => Object.assign({}, t))),
+      switchAccount: (id, account) => { record('switchAccount', [id, account]); return Promise.resolve({ ok: true }) },
       create: (opts) => {
         record('create', [opts])
         // (a shell tab comes back as a fresh shell in its folder: the held one of that folder not back yet)
