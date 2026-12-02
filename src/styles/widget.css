@@ -356,22 +356,16 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
    of Pokédex, CI run 2, before the fonts shipped); Hangul and kana fall through glyph by glyph */
 .is-mac .widget { font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', -apple-system, system-ui, 'Apple SD Gothic Neo', 'Hiragino Sans', sans-serif; }
 
-/* the usage card with several accounts (src/components/AccountLimits.tsx): the same rows for each account in turn, its
-   name a quiet vertical badge spanning its two rows in a narrow first column (the card no taller than its rows) */
-.w-limits.w-limits-accts { grid-template-columns: 12px minmax(36px, max-content) minmax(0, 1fr) 30px 74px; }
-.w-limits-accts > .w-limit { grid-column: 2 / -1; }
-.w-acct-badge { grid-column: 1; align-self: stretch; writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; line-height: 12px; letter-spacing: 0.02em; color: var(--ink-3); border-left: 1px solid var(--line); }
+/* the usage card with several accounts (src/components/AccountLimits.tsx): the same rows for each account in turn, tighter
+   than the single card so the bars stay long, a hairline between accounts; the account's name only on hover, sitting
+   on the line above its rows like a legend (it takes no room) */
+.w-limits.w-limits-accts { grid-template-columns: minmax(30px, max-content) minmax(0, 1fr) max-content max-content; column-gap: 8px; row-gap: 0; }
+.w-acct { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; row-gap: 5px; }
+.w-acct + .w-acct { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
+.w-acct-name { position: absolute; top: 0; right: 0; transform: translateY(-50%); padding: 0 6px; font-size: var(--t-micro); line-height: 14px; color: var(--ink-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s ease-out; }
+.w-acct:first-child .w-acct-name { top: -9px; }
+.w-acct:hover .w-acct-name { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .w-acct-name { transition: none; } }
 .w-limit.none .w-limit-pct { color: var(--ink-3); }
-/* (the launcher wraps so the account picker takes a line of its own under the buttons) */
-.w-launch:has(> .w-launch-acct) { flex-wrap: wrap; }
-/* the launcher's one-time offer: this folder always goes to the picked account (2단계) */
-.w-launch-offer { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: var(--t-meta); color: var(--ink-2); }
-.w-launch-offer button { font: inherit; font-size: var(--t-meta); color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: var(--r-s); padding: 1px 8px; cursor: pointer; }
-.w-launch-offer button:hover { color: var(--ink); border-color: var(--line-hover); }
-.w-launch:has(> .w-launch-offer) { flex-wrap: wrap; }
-/* 3단계: continue the shown session under this account; the one with room pointed out */
-.w-acct-move { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-.w-acct-hint { font-size: var(--t-micro); color: var(--ink-3); }
-.w-acct-switch.chat-link-btn.sp-button--link { font-size: var(--t-micro); }
 /* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
 .w-row-acct { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-micro); color: var(--ink-3); padding: 0 5px; border-radius: var(--r-s); border: 1px solid var(--line); }
