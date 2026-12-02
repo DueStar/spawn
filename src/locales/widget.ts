@@ -297,6 +297,12 @@ const en: Record<string, string> = {
   '숨기기 ({tray}의 몬스터볼을 누르면 다시 열려요)': 'Hide (click the Poké Ball in the {tray} to bring it back)',
   '닫기 ({tray} 아이콘을 누르면 다시 열려요. 세션은 계속 돌아가요)': 'Close (click the {tray} icon to reopen; sessions keep running)',
   '선택 사항이에요': 'Optional',
+  '새 세션의 계정': 'Account for the new session',
+  '계정: 폴더에 맞게': 'Account: by folder',
+  '마지막으로 본 때 {time}': 'Last seen {time}',
+  '아직 사용량이 없어요': 'No usage yet',
+  '기본 계정': 'Main account',
+  '이름 없는 계정': 'Unnamed account',
 }
 
 const ja: Record<string, string> = {
@@ -596,6 +602,12 @@ const ja: Record<string, string> = {
   '숨기기 ({tray}의 몬스터볼을 누르면 다시 열려요)': '隠す（{tray}のモンスターボールで再表示）',
   '닫기 ({tray} 아이콘을 누르면 다시 열려요. 세션은 계속 돌아가요)': '閉じる（{tray}アイコンで再表示。セッションは動き続けます）',
   '선택 사항이에요': '任意です',
+  '새 세션의 계정': '新しいセッションのアカウント',
+  '계정: 폴더에 맞게': 'アカウント: フォルダに合わせる',
+  '마지막으로 본 때 {time}': '最後に見た時刻 {time}',
+  '아직 사용량이 없어요': 'まだ使用量がありません',
+  '기본 계정': 'メインアカウント',
+  '이름 없는 계정': '名前のないアカウント',
 }
 
 export default { en, ja }

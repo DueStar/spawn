@@ -264,6 +264,12 @@
       profile: () => ok({ profile: null }),
       setProfile: () => Promise.resolve({ ok: false, reason: 'harness' }),
     },
+    // 설정 › 계정: shot.accounts (none: the one main account, as before); act is recorded, nothing changes
+    accounts: {
+      list: () => Promise.resolve(shot.accounts || { main: { label: '' }, extra: [], defaultId: 'main', folders: [], canAdd: true }),
+      act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
+      onChange: () => () => {},
+    },
     data: {
       exportBackup: () => Promise.resolve({ ok: false, reason: 'harness' }),
       openFolder: () => Promise.resolve(false),

@@ -56,3 +56,9 @@ export function useAccounts(): { accounts: AccountsInfo | null; multi: boolean }
   }, [])
   return { accounts, multi: !!accounts && accounts.extra.length > 0 }
 }
+
+/** An account's last limits: its own (the server keeps them per account); main falls back to the single list older servers send */
+export function limitsFor(m: { limits?: import('./meters').SavedLimits; limitsByAccount?: Record<string, import('./meters').SavedLimits> }, accountId: string | undefined): import('./meters').SavedLimits | undefined {
+  const id = accountId || 'main'
+  return m.limitsByAccount?.[id] ?? (id === 'main' ? m.limits : undefined)
+}

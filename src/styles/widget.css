@@ -355,3 +355,13 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
    face (SF) before any CJK face, which would draw it otherwise (Apple SD Gothic Neo: the odd é
    of Pokédex, CI run 2, before the fonts shipped); Hangul and kana fall through glyph by glyph */
 .is-mac .widget { font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', -apple-system, system-ui, 'Apple SD Gothic Neo', 'Hiragino Sans', sans-serif; }
+
+/* the usage card with several accounts (src/components/AccountLimits.tsx): a group per account, its name over its bars */
+.w-limits-accts { row-gap: 2px; }
+.w-acct { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; row-gap: 2px; }
+.w-acct + .w-acct { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.w-acct-name { grid-column: 1 / -1; font-size: var(--t-micro); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-acct-none { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-3); }
+.w-launch-acct { flex: 1 0 100%; margin: 4px 0 0; width: 100%; font: inherit; font-size: var(--t-meta); color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 3px 6px; }
+/* (the launcher wraps so the account picker takes a line of its own under the buttons) */
+.w-launch:has(> .w-launch-acct) { flex-wrap: wrap; }

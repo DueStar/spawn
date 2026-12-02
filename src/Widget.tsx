@@ -24,6 +24,8 @@ import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatReset
 import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
+import { AccountLimits } from './components/AccountLimits'
+import { accountLabel, limitsFor, useAccounts } from './accounts'
 import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
 import { isHardNeedsYou } from './mainState'
 import { cloudErrorText, dispatchCloud, useCloud } from './cloudStore'
@@ -1215,6 +1217,8 @@ const Widget: React.FC = () => {
 
   // The last limits any session reported, kept by the server with no session open
   const lim = meters.limits
+  // 설정 › 계정: with more than one account the usage card is one group per account, and a new session can be sent out under one
+  const { accounts: accountInfo, multi: multiAccounts } = useAccounts()
   const fiveHour = limitNow(lim?.fiveHour, lim?.fiveHourResetsAt)
   const sevenDay = limitNow(lim?.sevenDay, lim?.sevenDayResetsAt)
   // A window that has reset starts again at the next use: no reset time to show yet
@@ -1225,6 +1229,18 @@ const Widget: React.FC = () => {
   const extraReset = extra === 0 ? undefined : lim?.spendLimitResetsAt
   const claudeOpen = rows.some(r => r.terminal?.status === 'running' && (r.terminal.tool ?? 'claude') === 'claude')
   // the composer's control row: the shown session's model and context as its row shows them, the usage as the panel's
+  // the composer's usage: the account the shown session runs under (with one account, the card's own numbers)
+  const usageOf = (l: typeof lim): ComposerControl['usage'] => {
+    const five = limitNow(l?.fiveHour, l?.fiveHourResetsAt)
+    const week = limitNow(l?.sevenDay, l?.sevenDayResetsAt)
+    const ex = limitNow(l?.spendLimit, l?.spendLimitResetsAt)
+    return {
+      ...(typeof five === 'number' ? { fiveHour: five } : {}), ...(typeof week === 'number' ? { weekly: week } : {}),
+      ...(typeof ex === 'number' ? { extra: ex } : {}),
+      ...(five !== 0 && l?.fiveHourResetsAt ? { fiveHourResetsAt: l.fiveHourResetsAt } : {}), ...(week !== 0 && l?.sevenDayResetsAt ? { weeklyResetsAt: l.sevenDayResetsAt } : {}),
+      ...(ex !== 0 && l?.spendLimitResetsAt ? { extraResetsAt: l.spendLimitResetsAt } : {}),
+    }
+  }
   const controlOf = (shown: Row | undefined): ComposerControl => {
     const used = shown?.meter?.context.used
     const size = shown?.meter?.context.size ?? null
@@ -1238,14 +1254,10 @@ const Widget: React.FC = () => {
       model: modelLabel(shown?.meter?.model, shown?.session?.model) || null,
       effort: shown?.meter?.effort ?? null,
       context: { left, tip, label: barLabel },
-      usage: {
-        ...(typeof fiveHour === 'number' ? { fiveHour } : {}), ...(typeof sevenDay === 'number' ? { weekly: sevenDay } : {}),
-        ...(typeof extra === 'number' ? { extra } : {}),
-        ...(fiveReset ? { fiveHourResetsAt: fiveReset } : {}), ...(sevenReset ? { weeklyResetsAt: sevenReset } : {}), ...(extraReset ? { extraResetsAt: extraReset } : {}),
-      },
+      usage: usageOf(multiAccounts ? limitsFor(meters, shown?.terminal?.account) : lim),
     }
   }
-  const chatControl = useMemo<ComposerControl>(() => controlOf(shown), [shown?.meter, shown?.session?.model, shown?.title, shown?.name, shown?.project, workMode, fiveHour, sevenDay, extra, fiveReset, sevenReset, extraReset, lang()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const chatControl = useMemo<ComposerControl>(() => controlOf(shown), [shown?.meter, shown?.session?.model, shown?.title, shown?.name, shown?.project, workMode, fiveHour, sevenDay, extra, fiveReset, sevenReset, extraReset, multiAccounts, meters.limitsByAccount, shown?.terminal?.account, lang()]) // eslint-disable-line react-hooks/exhaustive-deps
   const showClaudeLimits = typeof fiveHour === 'number' || typeof sevenDay === 'number' || claudeOpen
   // Codex CLI's windows, labelled by their length (5 hours, a week on today's plans)
   // (none while other AI tools are switched off, src/features.ts: Claude's rows only)
@@ -1305,6 +1317,7 @@ const Widget: React.FC = () => {
    * answered. With null only the terminal opens; the session waits for the next Pokémon to rest.
    * `quiet` (the restore at startup): no terminal view and no note about the throw
    */
+  const [launchAccount, setLaunchAccount] = useState<string | undefined>(undefined)
   const openSession = async (where: { cwd?: string; resume?: PastSession; tool?: string }, uid: string | null, quiet = false): Promise<void> => {
     setThrowing(null)
     if (!bridge) return
@@ -1314,7 +1327,7 @@ const Widget: React.FC = () => {
     if (uid !== null) pendingThrows.current.add(sessionId)
     let opened: string | null = null
     try {
-      const r = await bridge.terminals.create(where.resume ? { cwd: where.resume.cwd, resume: where.resume.id, ...(where.tool ? { tool: where.tool } : {}) } : { sessionId, ...(where.cwd ? { cwd: where.cwd } : {}), ...(where.tool ? { tool: where.tool } : {}) })
+      const r = await bridge.terminals.create(where.resume ? { cwd: where.resume.cwd, resume: where.resume.id, ...(where.tool ? { tool: where.tool } : {}) } : { sessionId, ...(where.cwd ? { cwd: where.cwd } : {}), ...(where.tool ? { tool: where.tool } : {}), ...(launchAccount && !where.resume ? { account: launchAccount } : {}) })
       if ('error' in r) { setNote(t('세션을 열 수 없어요: {error}', { error: r.error })); return }
       opened = r.sessionId
       if (uid !== null) {
@@ -1598,7 +1611,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <span className="w-limits-hint">{t('세션을 열면 5시간·주간 사용량을 볼 수 있어요')}</span>
             </section>
           ) : (
-            <section className="w-card w-limits">
+            multiAccounts ? <AccountLimits info={accountInfo!} meters={meters} /> : <section className="w-card w-limits">
               {showClaudeLimits && <>
                 <Limit label={t('5시간')} value={fiveHour} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={sevenDay} reset={sevenReset ? resetText(sevenReset) : null} resetAt={sevenReset} />
@@ -1613,6 +1626,10 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             </button>
             <button className="w-launch-alt" onClick={() => launch(true)} title={t('다른 폴더에서 새 세션')} aria-label={t('다른 폴더에서 새 세션')}><FolderIcon /></button>
             <button className="w-launch-alt" onClick={() => setPicking(true)} title={t('예전 세션 골라서 이어하기')} aria-label={t('예전 세션 이어하기')}><SessionsIcon /></button>
+            {multiAccounts && <select className="w-launch-acct" value={launchAccount ?? ''} aria-label={t('새 세션의 계정')} title={t('새 세션의 계정')} onChange={e => setLaunchAccount(e.target.value || undefined)}>
+              <option value="">{t('계정: 폴더에 맞게')}</option>
+              {[{ id: 'main', label: accountLabel(accountInfo, 'main', t('기본 계정')) }, ...(accountInfo?.extra ?? [])].map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </select>}
           </section>
 
           {/* 업무 모드: no Pokédex card (not drawn, so no pictures are fetched) */}
