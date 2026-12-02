@@ -16,14 +16,27 @@
    the box's own height before, half in and half out) */
 .chat-wild { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 12px 4px 6px; margin: 2px 0; font-size: var(--t-ui); color: var(--ink-3); min-width: 0; border: 1px solid var(--line); border-radius: var(--r-m); background: rgba(255, 255, 255, 0.015); opacity: 0.72; }
 .chat-wild-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
-/* the battle scene (a meeting that knows who met it): under the line, lines a step in, the wild one's HP a thin bar on
-   your moves' lines. No colour of its own, no motion */
+/* the battle log (a meeting that knows who met it): under the line, the 기록 tab's rows — a side mark (yours brighter,
+   the wild one's dimmer), the actor's icon, what it did and, quieter, how the other took it; the wild one's HP at the
+   right. Room between rows; a row fades in once as the log plays (nothing else moves) */
 .chat-wild { flex-wrap: wrap; }
 .chat-wild-more { font-size: var(--t-meta); color: var(--ink-3); margin-left: auto; }
-.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 2px; padding: 4px 0 4px 32px; min-width: 0; color: var(--ink-2); }
-.chat-battle-line { display: flex; align-items: center; gap: 10px; margin: 0; line-height: 1.5; min-width: 0; }
-.chat-battle-hp { flex: none; width: 44px; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.chat-battle-hp i { display: block; height: 100%; background: var(--ink-3); }
+.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 6px 4px; margin-top: 4px; min-width: 0; color: var(--ink-2); border-top: 1px solid var(--line); }
+.chat-battle-row { display: grid; grid-template-columns: 3px 24px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 28px; padding: 2px 0; }
+.chat-battle-side { align-self: stretch; border-radius: 2px; background: var(--ink-2); opacity: .7; }
+.chat-battle-row.side-wild .chat-battle-side { background: var(--ink-3); opacity: .5; }
+.chat-battle-row.kind-shake .chat-battle-side, .chat-battle-row.kind-end .chat-battle-side { opacity: .25; }
+.chat-battle-mon { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.chat-battle-ball { width: 16px; height: 16px; justify-self: center; image-rendering: auto; }
+.chat-battle-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.chat-battle-line { color: var(--ink-2); overflow-wrap: anywhere; }
+.chat-battle-row.kind-end .chat-battle-line { color: var(--ink); font-weight: var(--w-name); }
+.chat-battle-row.kind-shake .chat-battle-line { color: var(--ink-3); }
+.chat-battle-sub { font-size: var(--t-meta); color: var(--ink-3); overflow-wrap: anywhere; }
+.chat-battle-hp { width: 52px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.chat-battle-hp i { display: block; height: 100%; background: var(--green, #5fca8a); }
+.chat-battle-hp i.mid { background: var(--amber, #e8b04a); }
+.chat-battle-hp i.low { background: var(--red-text, #ef6b6b); }
 .chat-wild-mon { width: 24px; height: 24px; flex: none; object-fit: contain; image-rendering: pixelated; }
 .chat-wild b { color: var(--ink-2); font-weight: var(--w-name); }
 .chat-wild-arrow { color: var(--ink-3); }
@@ -36,8 +49,12 @@
 /* met while watching: the picture comes in once */
 .chat-wild.appear .chat-wild-mon { animation: chat-wild-in .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes chat-wild-in { from { transform: translateY(6px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+/* the battle log as it plays: each row fades in once as it comes */
+.chat-battle-row { animation: chat-battle-in .18s ease-out both; }
+@keyframes chat-battle-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .chat-wild.appear .chat-wild-mon { animation: none; }
+  .chat-battle-row { animation: none; }
 }
 
 /* the working Pokémon (the line under the conversation, its time ticking): a 2px hop; still for anyone who asks

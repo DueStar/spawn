@@ -1911,6 +1911,12 @@ const FLOWS = {
       if (await loaded()) bad('the battle data was fetched before any scene was opened')
       await page.locator('.chat-wild-more').first().click()
       await page.waitForSelector('.chat-battle', { timeout: 5_000 })
+      // it plays row by row: one row at first, more a second later, all by the end
+      const first = await page.locator('.chat-battle-row').count()
+      if (first !== 1) bad(`the log opened with ${first} rows, not one`)
+      if (opts?.out) { await sleep(2900); await page.locator('.chat-wild').first().screenshot({ path: join(opts.out, 'flow-wild-battle-playing.png') }) }
+      await page.waitForFunction(() => { const r = document.querySelectorAll('.chat-battle-row'); return r.length > 8 && /붙잡았다|나와버렸다|도망쳤다/.test(r[r.length - 1].textContent || '') }, null, { timeout: 20_000 })
+      if (opts?.out) await page.locator('.chat-wild').first().screenshot({ path: join(opts.out, 'flow-wild-battle-done.png') })
       const lines = await page.locator('.chat-battle .chat-battle-line').allInnerTexts()
       if (lines.length < 8) bad(`a scene of ${lines.length} lines`)
       if (!/나타났다/.test(lines[0] ?? '') || !/가랏! 모래두지/.test(lines[1] ?? '')) bad(`the scene does not begin with the appearance and the send-out: ${lines.slice(0, 2).join(' | ')}`)

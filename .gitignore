@@ -43,3 +43,5 @@ spike/
 
 # the regression set's runs (tests/visual/regress.mjs)
 tests/visual/.regress/
+
+.superpowers/
