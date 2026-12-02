@@ -360,7 +360,7 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
    name a quiet vertical badge spanning its two rows in a narrow first column (the card no taller than its rows) */
 .w-limits.w-limits-accts { grid-template-columns: 12px minmax(36px, max-content) minmax(0, 1fr) 30px 74px; }
 .w-limits-accts > .w-limit { grid-column: 2 / -1; }
-.w-acct-badge { grid-column: 1; align-self: stretch; writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; line-height: 12px; letter-spacing: 0.02em; color: var(--ink-3); border-right: 1px solid var(--line); }
+.w-acct-badge { grid-column: 1; align-self: stretch; writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; line-height: 12px; letter-spacing: 0.02em; color: var(--ink-3); border-left: 1px solid var(--line); }
 .w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* (the launcher wraps so the account picker takes a line of its own under the buttons) */
 .w-launch:has(> .w-launch-acct) { flex-wrap: wrap; }
@@ -373,3 +373,5 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-acct-move { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .w-acct-hint { font-size: var(--t-micro); color: var(--ink-3); }
 .w-acct-switch.chat-link-btn.sp-button--link { font-size: var(--t-micro); }
+/* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
+.w-row-acct { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-micro); color: var(--ink-3); padding: 0 5px; border-radius: var(--r-s); border: 1px solid var(--line); }
