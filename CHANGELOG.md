@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.11.1
+- 야생 전투가 기록 탭처럼 한 줄씩 쌓이는 로그로 바뀌었어요. 누가 무슨 기술을 썼는지, 상대가 얼마나 맞았는지(피해량·효과·급소)가 줄마다 나오고, 오른쪽에 야생 포켓몬의 HP 막대가 줄어들어요. 줄은 하나씩 차례로 나타나고, 방금 만난 전투는 마지막 줄이 나올 때까지 결과를 가려 둬요.
+- 계정이 여러 개일 때 사용량 카드가 더 촘촘해졌어요. 막대가 길어지고 계정 사이에 구분선이 생겼으며, 계정 이름은 마우스를 올렸을 때만 보여요.
+
 ### 1.11.0
 - 회사·개인처럼 Claude 계정을 여러 개 함께 쓸 수 있어요. 설정 › 계정에서 계정을 추가하고 로그인하면, 계정마다 로그인과 사용량은 따로이고 대화 기록·플러그인·설정은 함께 써요. 맥에서는 아직 계정을 추가할 수 없어요.
 - 사용량 카드에 계정마다 5시간·주간 사용량이 차례로 보여요. 계정 이름은 옆에 작게 붙어요.
@@ -602,6 +606,10 @@
 
 ## spawn (English)
 
+### 1.11.1
+- Wild battles now play as a log that builds row by row, like the Log tab. Each row says who used which move and how the other took it (damage, effectiveness, critical hits), with the wild Pokémon’s HP bar going down on the right. Rows come in one at a time, and a battle you just met keeps its result hidden until the last row.
+- With several accounts the usage card is tighter: longer bars, a line between accounts, and an account’s name only when you hover over it.
+
 ### 1.11.0
 - Use several Claude accounts side by side, such as work and personal. Add one in Settings › Accounts and sign in: each account has its own sign-in and usage, while conversations, plugins and settings are shared. Accounts can’t be added on a Mac yet.
 - The usage card shows each account’s 5-hour and weekly usage in turn, with the account’s name beside it.
@@ -1061,6 +1069,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.11.1
+- 野生のバトルが、記録タブのように一行ずつ積み重なるログになりました。誰がどの技を使い、相手がどれだけ受けたか(ダメージ・効果・急所)が行ごとに表示され、右側で野生のポケモンの HP バーが減っていきます。行は一つずつ現れ、今出会ったバトルは最後の行まで結果を伏せます。
+- アカウントが複数あるときの使用量カードを詰めました。バーが長くなり、アカウントの間に区切り線が入り、アカウント名はマウスを重ねたときだけ表示されます。
 
 ### 1.11.0
 - 仕事用・個人用など、複数の Claude アカウントを一緒に使えます。設定 › アカウントで追加してログインすると、ログインと使用量はアカウントごと、会話の記録・プラグイン・設定は共通です。Mac ではまだアカウントを追加できません。
