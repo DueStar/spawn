@@ -1932,39 +1932,45 @@ const FLOWS = {
   },
 
   /**
-   * Several accounts (설정 › 계정): the usage card is one group per account, each with its own bars; the launcher has an
-   * account picker, and a session sent out with one picked asks for that account.
+   * Several accounts (설정 › 계정): the usage card is the old rows for each account in turn, a vertical badge naming
+   * each; every Claude session names its account beside its name (header and list), the selected one's a button that
+   * asks in the app; the launcher has no account picker.
    */
   'accounts': async ({ browser, opts }) => {
     const problems = []
     const bad = m => problems.push(m)
     let app
     try {
-      const info = { main: { label: '회사' }, extra: [{ id: 'a1b2c3d4', label: '개인', loggedIn: true }], defaultId: 'main', folders: [], canAdd: true }
-      const limits = { main: { fiveHour: 40, sevenDay: 12, at: Date.now() }, a1b2c3d4: { fiveHour: 88, sevenDay: 30, at: Date.now() } }
+      const info = { main: { label: '' }, extra: [{ id: 'a1b2c3d4', label: 'Personal', loggedIn: true }], defaultId: 'main', folders: [], canAdd: true }
+      const now = Math.floor(Date.now() / 1000)
+      const limits = { main: { fiveHour: 40, fiveHourResetsAt: now + 7200, sevenDay: 12, sevenDayResetsAt: now + 86400 * 3, at: Date.now() }, a1b2c3d4: { fiveHour: 88, fiveHourResetsAt: now + 3600, sevenDay: 30, sevenDayResetsAt: now + 86400 * 5, at: Date.now() } }
       app = await openApp(browser, { accounts: { info, limits } })
       const { page } = app
-      await page.waitForSelector('.w-acct', { timeout: 15_000 })
-      const groups = await page.locator('.w-acct').allInnerTexts()
-      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-accounts.png'), animations: 'disabled', caret: 'hide' })
-      if (groups.length !== 2) bad(`${groups.length} usage groups for 2 accounts`)
-      if (!/회사/.test(groups[0] ?? '') || !/40/.test(groups[0] ?? '')) bad(`the main group: ${groups[0]}`)
-      if (!/개인/.test(groups[1] ?? '') || !/88/.test(groups[1] ?? '')) bad(`the extra group: ${groups[1]}`)
-      const picker = page.locator('select.w-launch-acct')
-      if (!(await picker.count())) bad('no account picker in the launcher')
+      await page.waitForSelector('.w-acct-badge', { timeout: 15_000 })
+      const shot = async (name, el) => { if (opts?.out) await (el ?? page).screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+      await shot('flow-accounts.png')
+      await shot('flow-accounts-card.png', page.locator('.w-limits-accts'))
+      const badges = await page.locator('.w-acct-badge').allInnerTexts()
+      if (badges.length !== 2) bad(`${badges.length} badges for 2 accounts`)
+      const rows = await page.locator('.w-limits-accts .w-limit').count()
+      if (rows !== 4) bad(`${rows} usage rows for 2 accounts (want 4)`)
+      // the badge's text is all visible (no clipping)
+      const clip = await page.evaluate(() => [...document.querySelectorAll('.w-acct-badge')].map(b => b.scrollHeight - b.clientHeight))
+      if (clip.some(c => c > 1)) bad(`a badge's name is clipped by ${JSON.stringify(clip)} px`)
+      if (await page.locator('select.w-launch-acct').count()) bad('the launcher still has an account picker')
+      const chip = page.locator('.w-sess-head .w-acsw-btn')
+      if (!(await chip.count())) bad("no account chip in the selected session's header")
       else {
-        await picker.selectOption('a1b2c3d4')
-        await page.locator('.w-launch-main').click()
-        await sleep(400)
-        // (the launcher asks who goes first: the first resting Pokémon)
-        const cell = page.locator('.resume-modal .w-swap-cell').first()
-        if (await cell.count()) await cell.click()
-        await sleep(400)
-        const creates = (await calls(page)).filter(c => c.fn === 'create' || c.fn === 'terminals.create')
-        const asked = creates.map(c => c.args?.[0]?.account)
-        if (!creates.length) bad('no session was sent out from the launcher')
-        else if (!asked.includes('a1b2c3d4')) bad(`a session sent out with 개인 picked asked for ${JSON.stringify(asked)}`)
+        await chip.first().click()
+        await sleep(200)
+        await shot('flow-accounts-menu.png')
+        await page.locator('.w-acsw-menu .w-dens-item:not(:disabled)').first().click()
+        await sleep(200)
+        await shot('flow-accounts-ask.png')
+        if (!(await page.locator('.w-acsw-ask').count())) bad('picking another account did not ask')
       }
+      const rowChips = await page.locator('.w-row-acct').count()
+      if (!rowChips) bad('no account on the list rows')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
     } finally {

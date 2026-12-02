@@ -13,16 +13,29 @@ export const AccountsSection: React.FC<{ data: AccountsInfo | null; act: (a: Acc
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [note, setNote] = useState<string | null>(null)
+  // renaming and removing ask in the row itself: window.prompt does nothing in Electron, and after window.confirm
+  // Electron leaves every input unfocusable until the window loses and regains focus
+  const [editing, setEditing] = useState<{ id: string; value: string } | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
   if (!data) return <div className="set-row"><span className="set-text"><small>{t('계정을 불러오는 중…')}</small></span></div>
   const run = async (a: AccountAction) => {
     const r = await act(a)
     setNote(r.ok ? null : r.reason === 'in-use' ? t('이 계정으로 열린 세션이 있어서 지울 수 없어요. 세션을 먼저 닫아 주세요') : t('하지 못했어요. 잠시 뒤 다시 해 주세요'))
     return r
   }
-  const rename = (id: string, label: string) => {
-    const next = window.prompt(t('계정 이름'), label)
-    if (next !== null && next.trim()) void run({ kind: 'rename', id, label: next.trim() })
+  const rename = (id: string, label: string) => { setRemoving(null); setEditing({ id, value: label }) }
+  const saveName = () => {
+    const e = editing
+    setEditing(null)
+    if (e && e.value.trim()) void run({ kind: 'rename', id: e.id, label: e.value.trim() })
   }
+  /** A row's name, or the box renaming it (Enter keeps, Esc leaves it) */
+  const nameOf = (id: string, label: string) => editing?.id === id
+    ? <input className="set-input" value={editing.value} autoFocus maxLength={40} aria-label={t('계정 이름')}
+        onChange={e => setEditing({ id, value: e.target.value })}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveName(); if (e.key === 'Escape') setEditing(null) }}
+        onBlur={saveName} />
+    : <b>{label}</b>
   const state = (loggedIn: boolean | null) => (loggedIn === true ? t('로그인됨') : loggedIn === false ? t('로그인 필요') : t('확인하지 못함'))
   const all = [{ id: 'main', label: data.main.label || t('기본 계정') }, ...data.extra]
   return (
@@ -30,17 +43,23 @@ export const AccountsSection: React.FC<{ data: AccountsInfo | null; act: (a: Acc
       <h3>{t('계정')}</h3>
       <p className="set-lead">{t('계정마다 로그인과 사용량이 따로예요. 대화 기록·플러그인·설정은 함께 써요')}</p>
       <div className="set-row">
-        <span className="set-text"><b>{data.main.label || t('기본 계정')}</b><small>{t('지금 Claude Code에 로그인된 계정이에요')}</small></span>
+        <span className="set-text">{nameOf('main', data.main.label || t('기본 계정'))}<small>{t('지금 Claude Code에 로그인된 계정이에요')}</small></span>
         <span className="set-actions"><Button size="md" variant="ghost" onClick={() => rename('main', data.main.label)}>{t('이름 바꾸기')}</Button></span>
       </div>
       {data.extra.map(a => (
         <div className="set-row" key={a.id}>
-          <span className="set-text"><b>{a.label || t('이름 없는 계정')}</b><small>{state(a.loggedIn)}</small></span>
+          <span className="set-text">{nameOf(a.id, a.label || t('이름 없는 계정'))}<small>{state(a.loggedIn)}</small></span>
           <span className="set-actions">
             <Button size="md" onClick={() => void run({ kind: 'login', id: a.id })}>{a.loggedIn ? t('다시 로그인') : t('로그인')}</Button>
             {a.loggedIn && <Button size="md" variant="ghost" onClick={() => void run({ kind: 'logout', id: a.id })}>{t('로그아웃')}</Button>}
             <Button size="md" variant="ghost" onClick={() => rename(a.id, a.label)}>{t('이름 바꾸기')}</Button>
-            <Button size="md" variant="ghost" onClick={() => { if (window.confirm(t('{name} 계정을 지울까요? 대화 기록은 남아요', { name: a.label }))) void run({ kind: 'remove', id: a.id }) }}>{t('지우기')}</Button>
+            {removing === a.id
+              ? <>
+                  <span className="set-ask">{t('지울까요? 대화 기록은 남아요')}</span>
+                  <Button size="md" variant="solid" onClick={() => { setRemoving(null); void run({ kind: 'remove', id: a.id }) }}>{t('지우기')}</Button>
+                  <Button size="md" variant="ghost" onClick={() => setRemoving(null)}>{t('취소')}</Button>
+                </>
+              : <Button size="md" variant="ghost" onClick={() => { setEditing(null); setRemoving(a.id) }}>{t('지우기')}</Button>}
           </span>
         </div>
       ))}

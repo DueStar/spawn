@@ -356,13 +356,12 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
    of Pokédex, CI run 2, before the fonts shipped); Hangul and kana fall through glyph by glyph */
 .is-mac .widget { font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', -apple-system, system-ui, 'Apple SD Gothic Neo', 'Hiragino Sans', sans-serif; }
 
-/* the usage card with several accounts (src/components/AccountLimits.tsx): a group per account, its name over its bars */
-.w-limits-accts { row-gap: 2px; }
-.w-acct { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; row-gap: 2px; }
-.w-acct + .w-acct { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
-.w-acct-name { grid-column: 1 / -1; font-size: var(--t-micro); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-acct-none { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-3); }
-.w-launch-acct { flex: 1 0 100%; margin: 4px 0 0; width: 100%; font: inherit; font-size: var(--t-meta); color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); padding: 3px 6px; }
+/* the usage card with several accounts (src/components/AccountLimits.tsx): the same rows for each account in turn, its
+   name a quiet vertical badge spanning its two rows in a narrow first column (the card no taller than its rows) */
+.w-limits.w-limits-accts { grid-template-columns: 12px minmax(36px, max-content) minmax(0, 1fr) 30px 74px; }
+.w-limits-accts > .w-limit { grid-column: 2 / -1; }
+.w-acct-badge { grid-column: 1; align-self: stretch; writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; line-height: 12px; letter-spacing: 0.02em; color: var(--ink-3); border-left: 1px solid var(--line); }
+.w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* (the launcher wraps so the account picker takes a line of its own under the buttons) */
 .w-launch:has(> .w-launch-acct) { flex-wrap: wrap; }
 /* the launcher's one-time offer: this folder always goes to the picked account (2단계) */
@@ -374,3 +373,5 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-acct-move { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .w-acct-hint { font-size: var(--t-micro); color: var(--ink-3); }
 .w-acct-switch.chat-link-btn.sp-button--link { font-size: var(--t-micro); }
+/* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
+.w-row-acct { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-micro); color: var(--ink-3); padding: 0 5px; border-radius: var(--r-s); border: 1px solid var(--line); }

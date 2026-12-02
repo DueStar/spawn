@@ -24,8 +24,9 @@ import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatReset
 import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
-import { AccountLimits } from './components/AccountLimits'
-import { accountAct, accountLabel, folderOffer, limitsFor, reloadCost, useAccounts } from './accounts'
+import { AccountLimits, Limit } from './components/AccountLimits'
+import { AccountSwitch } from './components/AccountSwitch'
+import { accountAct, accountLabel, limitsFor, reloadCost, useAccounts } from './accounts'
 import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
 import { isHardNeedsYou } from './mainState'
 import { cloudErrorText, dispatchCloud, useCloud } from './cloudStore'
@@ -180,16 +181,6 @@ function tokens(n: number): string {
 function pct(n: number | null | undefined): string {
   return typeof n === 'number' ? String(Math.round(n)) : '—'
 }
-
-/** One limit row: label, bar, percent, when it resets (the bar grey, amber from 80 %, red from 90 %) */
-const Limit: React.FC<{ label: string; value: number | null | undefined; reset: string | null; resetAt?: number | null }> = ({ label, value, reset, resetAt }) => (
-  <div className={`w-limit tone-${usageTone(value)}${typeof value === 'number' ? '' : ' loading'}`}>
-    <span className="w-label">{label}</span>
-    <div className="w-bar" aria-hidden="true"><span style={{ width: `${typeof value === 'number' ? Math.max(2, Math.min(100, value)) : 0}%` }} /></div>
-    <span className="w-limit-pct">{typeof value === 'number' ? <>{pct(value)}<small>%</small></> : <span className="w-limit-wait" />}</span>
-    <span className="w-limit-reset" title={resetAt ? `${t('리셋 시각')} ${formatResetFull(resetAt)}` : t('리셋 시각')}>{reset ? `↻ ${reset}` : ''}</span>
-  </div>
-)
 
 /** Bottom-right grip: a transparent window has no resizable frame on Windows */
 const ResizeGrip: React.FC = () => {
@@ -1287,8 +1278,6 @@ const Widget: React.FC = () => {
       if (!chosenDir) return
       cwd = chosenDir
     }
-    // a folder picked with an account picked: offer once that the folder always goes to that account (2단계)
-    setAccountOffer(multiAccounts ? folderOffer(accountInfo, cwd, launchAccount) : null)
     sendOut({ cwd })
   }
 
@@ -1320,22 +1309,30 @@ const Widget: React.FC = () => {
    * answered. With null only the terminal opens; the session waits for the next Pokémon to rest.
    * `quiet` (the restore at startup): no terminal view and no note about the throw
    */
-  const [launchAccount, setLaunchAccount] = useState<string | undefined>(undefined)
-  const [accountOffer, setAccountOffer] = useState<{ path: string; accountId: string } | null>(null)
-  // 3단계: the shown session continued under another account — never while it works; what it costs said first
-  const switchShownAccount = async (account: string) => {
-    const term = shown?.terminal
+  // 3단계: a session continued under another account, from the account chip in its header (AccountSwitch.tsx asked
+  // first, in the app); never while it works. `switching`: the pane says so until the session is back
+  const [switching, setSwitching] = useState<string | null>(null)
+  const switchAccountOf = async (row: { sessionId: string; mood?: string; terminal?: { id: string } }, account: string) => {
+    const term = row.terminal
     if (!bridge || !term) return
-    if (shown?.mood === 'working') { setNote(t('일하는 중에는 계정을 바꿀 수 없어요. 끝난 뒤에 다시 해 주세요')); return }
-    const name = accountLabel(accountInfo, account, t('기본 계정'))
-    const cost = reloadCost(shown?.meter?.context)
-    const ask = cost !== null
-      ? t('{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요 · 약 {n}토큰. 이어서 열까요?', { name, n: cost.toLocaleString() })
-      : t('{name} 계정으로 이어서 열면 대화를 처음부터 다시 읽어요. 이어서 열까요?', { name })
-    if (!window.confirm(ask)) return
-    const r = await bridge.terminals.switchAccount(term.id, account)
-    if (!r.ok) setNote(t('계정을 바꾸지 못했어요 ({reason})', { reason: r.reason }))
+    if (row.mood === 'working') { setNote(t('일하는 중에는 계정을 바꿀 수 없어요. 끝난 뒤에 다시 해 주세요')); return }
+    setSwitching(row.sessionId)
+    try {
+      const r = await bridge.terminals.switchAccount(term.id, account)
+      if (!r.ok) setNote(t('계정을 바꾸지 못했어요 ({reason})', { reason: r.reason ?? t('알 수 없는 이유') }))
+    } finally {
+      setSwitching(null)
+    }
   }
+  const accountList = multiAccounts ? [{ id: 'main', label: accountLabel(accountInfo, 'main', t('기본 계정')) }, ...(accountInfo?.extra ?? []).map(a => ({ id: a.id, label: a.label || t('이름 없는 계정') }))] : []
+  /** The account chip beside a session's name (several accounts, a Claude session); a button on the selected one */
+  const accountChip = (row: { sessionId: string; mood?: string; terminal?: { id: string; tool?: string; account?: string }; meter?: { context?: Parameters<typeof reloadCost>[0] } }, on: boolean) => {
+    const term = row.terminal
+    if (!multiAccounts || !term || (term.tool && term.tool !== 'claude')) return undefined
+    return <AccountSwitch accounts={accountList} current={term.account ?? 'main'} cost={reloadCost(row.meter?.context)} busy={row.mood === 'working' || switching === row.sessionId}
+      onSwitch={on ? (id: string) => { void switchAccountOf(row, id) } : undefined} />
+  }
+
   const openSession = async (where: { cwd?: string; resume?: PastSession; tool?: string }, uid: string | null, quiet = false): Promise<void> => {
     setThrowing(null)
     if (!bridge) return
@@ -1345,7 +1342,7 @@ const Widget: React.FC = () => {
     if (uid !== null) pendingThrows.current.add(sessionId)
     let opened: string | null = null
     try {
-      const r = await bridge.terminals.create(where.resume ? { cwd: where.resume.cwd, resume: where.resume.id, ...(where.tool ? { tool: where.tool } : {}) } : { sessionId, ...(where.cwd ? { cwd: where.cwd } : {}), ...(where.tool ? { tool: where.tool } : {}), ...(launchAccount && !where.resume ? { account: launchAccount } : {}) })
+      const r = await bridge.terminals.create(where.resume ? { cwd: where.resume.cwd, resume: where.resume.id, ...(where.tool ? { tool: where.tool } : {}) } : { sessionId, ...(where.cwd ? { cwd: where.cwd } : {}), ...(where.tool ? { tool: where.tool } : {}),  })
       if ('error' in r) { setNote(t('세션을 열 수 없어요: {error}', { error: r.error })); return }
       opened = r.sessionId
       if (uid !== null) {
@@ -1629,7 +1626,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <span className="w-limits-hint">{t('세션을 열면 5시간·주간 사용량을 볼 수 있어요')}</span>
             </section>
           ) : (
-            multiAccounts ? <AccountLimits info={accountInfo!} meters={meters} shownAccount={shown?.terminal?.tool === 'claude' || (shown?.terminal && !shown.terminal.tool) ? (shown.terminal.account ?? 'main') : undefined} onSwitch={switchShownAccount} /> : <section className="w-card w-limits">
+            multiAccounts ? <AccountLimits info={accountInfo!} meters={meters} /> : <section className="w-card w-limits">
               {showClaudeLimits && <>
                 <Limit label={t('5시간')} value={fiveHour} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={sevenDay} reset={sevenReset ? resetText(sevenReset) : null} resetAt={sevenReset} />
@@ -1644,17 +1641,6 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             </button>
             <button className="w-launch-alt" onClick={() => launch(true)} title={t('다른 폴더에서 새 세션')} aria-label={t('다른 폴더에서 새 세션')}><FolderIcon /></button>
             <button className="w-launch-alt" onClick={() => setPicking(true)} title={t('예전 세션 골라서 이어하기')} aria-label={t('예전 세션 이어하기')}><SessionsIcon /></button>
-            {multiAccounts && <select className="w-launch-acct" value={launchAccount ?? ''} aria-label={t('새 세션의 계정')} title={t('새 세션의 계정')} onChange={e => setLaunchAccount(e.target.value || undefined)}>
-              <option value="">{t('계정: 폴더에 맞게')}</option>
-              {[{ id: 'main', label: accountLabel(accountInfo, 'main', t('기본 계정')) }, ...(accountInfo?.extra ?? [])].map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-            </select>}
-            {accountOffer && (
-              <div className="w-launch-offer" role="status">
-                <span>{t('이 폴더는 항상 {name} 계정으로 열까요?', { name: accountLabel(accountInfo, accountOffer.accountId, t('기본 계정')) })}</span>
-                <button type="button" onClick={() => { void accountAct({ kind: 'folders', folders: [...(accountInfo?.folders ?? []).filter(f => f.path !== accountOffer.path), accountOffer] }); setAccountOffer(null) }}>{t('항상 이 계정으로')}</button>
-                <button type="button" onClick={() => { void accountAct({ kind: 'decline', path: accountOffer.path }); setAccountOffer(null) }}>{t('아니요')}</button>
-              </div>
-            )}
           </section>
 
           {/* 업무 모드: no Pokédex card (not drawn, so no pictures are fetched) */}
@@ -1826,6 +1812,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                     <span className="w-row-meta">
                       {parts.label && <span className="w-row-project">{parts.label}</span>}
                       {r.terminal?.tool && r.terminal.tool !== 'claude' && <span className="w-row-tool" title={t('이 세션에서 도는 AI 도구')}>{r.terminal.toolName}</span>}
+                      {/* several accounts: the account it runs under, quiet, as the header's chip */}
+                      {multiAccounts && r.terminal && (!r.terminal.tool || r.terminal.tool === 'claude') && <span className="w-row-acct" title={t('{name} 계정으로 열린 세션', { name: accountLabel(accountInfo, r.terminal.account ?? 'main', t('기본 계정')) })}>{accountLabel(accountInfo, r.terminal.account ?? 'main', t('기본 계정'))}</span>}
                       {r.branch && <span className="w-row-branch" title={t('git 브랜치')}>{r.branch}</span>}
                     </span>
                     {(r.terminal || monOf(r.sessionId)) && (
@@ -2005,6 +1993,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                       onClose={() => closeTabOf(sid)}
                       onCloseCancel={() => {}}
                       paneClose
+                      account={accountChip(r, on)}
                     />
                   </div>
                 )
@@ -2027,6 +2016,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                   closing={closing === shown.sessionId}
                   onClose={() => closeSession(shown)}
                   onCloseCancel={() => setClosing(null)}
+                  account={accountChip(shown, true)}
                   lens={lens.show ? { mode: lensMode, enabled: lens.enabled, reason: lens.reason, onMode: setLens } : undefined}
                   // the chat's own tools, only while the chat is shown: 보기 정도, then 변경 사항
                   tabs={tabs.length >= 2 ? tabs.map(sid => {
@@ -2067,6 +2057,14 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
 >
             {paneDrop && <div className={`w-pane-drop${paneDrop.full ? ' full' : ''}`} style={{ left: `${(paneDrop.left * 100).toFixed(3)}%`, width: `${(paneDrop.width * 100).toFixed(3)}%` }} aria-hidden="true"><span>{paneDrop.hint}</span></div>}
             {tabNote && <div className="w-tab-note" role="status">{tabNote}</div>}
+            {/* a session going on under another account: its pane waits, saying so, until the session is back (switchAccountOf) */}
+            {switching && (() => {
+              const i = split ? paneSids.indexOf(switching) : -1
+              if (split ? i < 0 : shown?.sessionId !== switching) return null
+              const left = split ? fracs.slice(0, i).reduce((a, b) => a + b, 0) : 0
+              const width = split ? fracs[i] : 1
+              return <div className="w-switching" role="status" style={{ left: `${(left * 100).toFixed(3)}%`, width: `${(width * 100).toFixed(3)}%` }}><span className="w-limit-wait" aria-hidden="true" />{t('계정을 바꾸는 중이에요…')}</div>
+            })()}
             {withTerminal.length === 0 && (
               <div className="w-term-empty">
                 <p>{t('아직 터미널이 없어요')}</p>
