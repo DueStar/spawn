@@ -91,6 +91,8 @@ function createChatHost({
   readCommands = (cwd) => listCommands(cwd, typeof claudeDir === 'string' && claudeDir ? { config: claudeDir } : {}),
   // a turn stopped with Esc (its session id): the game's server hears it, as no hook does
   onInterrupted = () => {},
+  // the extra accounts' config dirs (electron/accounts.cjs): the reader may read their transcripts too
+  accountDirs = () => [],
 }) {
   if (sweep) sweepChatFiles(userDataDir, fsx)
   const images = typeof imageRoot === 'string' && imageRoot ? makeImageStore({ root: imageRoot, log }) : null
@@ -191,7 +193,7 @@ function createChatHost({
       holds?.releaseAll('worker')
       if (code !== 0) crashed()
     })
-    post({ t: 'init', claudeDir, userDataDir, version, preview: { allowLoopback: previewOpts?.allowLoopback === true, on: previewsNow() } })
+    post({ t: 'init', claudeDir, claudeDirs: accountDirs(), userDataDir, version, preview: { allowLoopback: previewOpts?.allowLoopback === true, on: previewsNow() } })
     post({ t: 'terminals', list: lensList() })
     for (const id of openIds) post({ t: 'open', id })
   }
@@ -1169,7 +1171,10 @@ function createChatHost({
     if (e) await e.close().catch(() => {})
   }
 
-  return { state, enable, disable, ready, onTerminals, registerIpc, noteCreate, close: close_, onInput, onArrive, busy, stranded, send, submit, interrupt, cycleMode, dialogKey, inputState, image, dropImage, files, commands, visible, pageGone, setWindowVisible, answer, releaseHolds, redraw, preview, setPreviews }
+  /** The extra accounts changed (added, removed): the reader is told their config dirs now (a later init asks accountDirs again) */
+  function setRoots() { post({ t: 'roots', dirs: accountDirs() }) }
+
+  return { state, enable, disable, ready, onTerminals, setRoots, registerIpc, noteCreate, close: close_, onInput, onArrive, busy, stranded, send, submit, interrupt, cycleMode, dialogKey, inputState, image, dropImage, files, commands, visible, pageGone, setWindowVisible, answer, releaseHolds, redraw, preview, setPreviews }
 }
 
 /**

@@ -114,6 +114,7 @@ parentPort.on('message', async (m) => {
       if (lens) lens.dispose()
       lens = createLens({
         claudeDir: (typeof m.claudeDir === 'string' && m.claudeDir) || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
+        claudeDirs: Array.isArray(m.claudeDirs) ? m.claudeDirs.filter(d => typeof d === 'string') : null,
         userDataDir: m.userDataDir,
         version: typeof m.version === 'string' ? m.version : null,
         emit: (update) => post({ t: 'update', update }),
@@ -136,6 +137,8 @@ parentPort.on('message', async (m) => {
     case 'terminals': lens?.setTerminals(m.list); return
     // (Claude Code's binary changed while the worker runs: the open views' note follows; chatHost.cjs apply)
     case 'version': lens?.setVersion(typeof m.version === 'string' ? m.version : null); return
+    // the extra accounts' config dirs (electron/accounts.cjs): their transcripts may be read too
+    case 'roots': lens?.setRoots(Array.isArray(m.dirs) ? m.dirs.filter(d => typeof d === 'string') : []); return
     case 'hook': {
       // main sends the raw bytes (it never parses a body); a body that is not JSON is dropped
       let body = m.body

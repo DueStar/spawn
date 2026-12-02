@@ -76,31 +76,39 @@ function terminalFor(sessionId, terminals, current, readLink, onClash) {
  * A transcript the lens may read: a real .jsonl inside <claudeDir>/projects/ (symlinks resolved). `ext`: another
  * ending allowed instead (a sub-agent's .meta.json beside its transcript)
  */
-async function transcriptAllowed(p, claudeDir, fs, ext = '.jsonl') {
+async function transcriptAllowed(p, claudeDirs, fs, ext = '.jsonl') {
   if (typeof p !== 'string' || !p.endsWith(ext)) return false
   // a lexical check first, so a path from a hook body (a UNC share, another drive) is never even looked up
   if (/^(\\\\|\/\/)/.test(p)) return false
   const win = process.platform === 'win32'
-  const lexical = path.relative(path.resolve(claudeDir, 'projects'), path.resolve(p))
-  if (!lexical || lexical.startsWith('..') || path.isAbsolute(lexical) || (win && /^[a-z]:/i.test(lexical))) return false
-  try {
-    const real = await fs.promises.realpath(p)
-    const root = await fs.promises.realpath(path.join(claudeDir, 'projects'))
-    const rel = path.relative(root, real)
-    return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel) && real.endsWith(ext)
-  } catch {
-    return false
+  // (several config dirs: the main one and each extra account's, electron/accounts.cjs; their `projects` are the main one's)
+  for (const claudeDir of (Array.isArray(claudeDirs) ? claudeDirs : [claudeDirs])) {
+    if (typeof claudeDir !== 'string' || !claudeDir) continue
+    const lexical = path.relative(path.resolve(claudeDir, 'projects'), path.resolve(p))
+    if (!lexical || lexical.startsWith('..') || path.isAbsolute(lexical) || (win && /^[a-z]:/i.test(lexical))) continue
+    try {
+      const real = await fs.promises.realpath(p)
+      const root = await fs.promises.realpath(path.join(claudeDir, 'projects'))
+      const rel = path.relative(root, real)
+      return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel) && real.endsWith(ext)
+    } catch {
+      return false
+    }
   }
+  return false
 }
 
 /** projects/<any>/<conversation>.jsonl (as terminals.cjs hasTranscript looks), never built from the folder name */
-async function findTranscript(conversationId, claudeDir, fs) {
+async function findTranscript(conversationId, claudeDirs, fs) {
   if (typeof conversationId !== 'string' || !UUID.test(conversationId)) return null
-  let projects = []
-  try { projects = await fs.promises.readdir(path.join(claudeDir, 'projects')) } catch { return null }
-  for (const p of projects) {
-    const file = path.join(claudeDir, 'projects', p, `${conversationId}.jsonl`)
-    if (await transcriptAllowed(file, claudeDir, fs)) return file
+  const dirs = Array.isArray(claudeDirs) ? claudeDirs : [claudeDirs]
+  for (const claudeDir of dirs) {
+    let projects = []
+    try { projects = await fs.promises.readdir(path.join(claudeDir, 'projects')) } catch { continue }
+    for (const p of projects) {
+      const file = path.join(claudeDir, 'projects', p, `${conversationId}.jsonl`)
+      if (await transcriptAllowed(file, dirs, fs)) return file
+    }
   }
   return null
 }
@@ -317,7 +325,7 @@ const ASKING_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode'])
  * @param {string|null} [o.version]  the Claude Code version the host armed with
  */
 function createLens({
-  claudeDir, userDataDir, fs = require('fs'), now = () => Date.now(),
+  claudeDir, claudeDirs = null, userDataDir, fs = require('fs'), now = () => Date.now(),
   timers = { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t), setInterval: (f, ms) => setInterval(f, ms), clearInterval: (t) => clearInterval(t) },
   emit, callKey = require('../hooks/spawn-hook.cjs').callKey, log = () => {}, version = null,
   // UserPromptSubmit for a terminal: what was on its prompt row was taken (the composer's ledger, chatHost.cjs)
@@ -333,6 +341,8 @@ function createLens({
   },
 }) {
   /** terminal id → its state */
+  // the config dirs whose transcripts may be read (setRoots): the main one, then each extra account's
+  let roots = [claudeDir, ...(Array.isArray(claudeDirs) ? claudeDirs.filter(d => typeof d === 'string' && d && d !== claudeDir) : [])]
   const terms = new Map()
   // (the host's version: set again when Claude Code's binary changes while the lens runs — setVersion)
   let versionNote = versionVerdict(version) === 'new' ? 'new-version' : null
@@ -487,8 +497,8 @@ function createLens({
 
   async function resolveTranscript(t) {
     const conv = t.current
-    if (t.hookPath && path.basename(t.hookPath) === `${conv}.jsonl` && await transcriptAllowed(t.hookPath, claudeDir, fs)) return t.hookPath
-    return findTranscript(conv, claudeDir, fs)
+    if (t.hookPath && path.basename(t.hookPath) === `${conv}.jsonl` && await transcriptAllowed(t.hookPath, roots, fs)) return t.hookPath
+    return findTranscript(conv, roots, fs)
   }
 
   /** A tool row from the file over the one hooks made: the file's place; hook-known progress kept while the file says running */
@@ -1523,7 +1533,7 @@ function createLens({
     const read = (async () => {
       for (const base of bases) {
         const file = path.join(path.dirname(base), path.basename(base, '.jsonl'), 'subagents', `agent-${a.id}.meta.json`)
-        if (!await transcriptAllowed(file, claudeDir, fs, '.meta.json')) continue
+        if (!await transcriptAllowed(file, roots, fs, '.meta.json')) continue
         const st = await fs.promises.stat(file)
         if (st.size > AGENT_META_BYTES) return
         const m = JSON.parse(await fs.promises.readFile(file, 'utf8'))
@@ -1769,7 +1779,7 @@ function createLens({
     if (typeof agentId !== 'string' || !AGENT_ID.test(agentId)) { logOnce(t, `agent:${toolId}`, 'chat lens: a sub-agent row without its agent id'); return false }
     let file = null
     for (const candidate of [t.agentPaths.get(agentId), path.join(path.dirname(t.path), t.conv ?? '', 'subagents', `agent-${agentId}.jsonl`)]) {
-      if (candidate && await transcriptAllowed(candidate, claudeDir, fs)) { file = candidate; break }
+      if (candidate && await transcriptAllowed(candidate, roots, fs)) { file = candidate; break }
     }
     if (!file) { logOnce(t, `agent-file:${agentId}`, 'chat lens: no transcript for a sub-agent'); return false }
     const r = await createTail(file, { fs: fs.promises }).readTail({ want: AGENT_ITEMS * 2, keep })
@@ -1918,7 +1928,7 @@ function createLens({
         if (!a.file) {
           if (typeof agentId !== 'string' || !AGENT_ID.test(agentId)) { a.unread = true; return }
           for (const candidate of [t.agentPaths.get(agentId), path.join(path.dirname(c.path), c.conv ?? '', 'subagents', `agent-${agentId}.jsonl`)]) {
-            if (candidate && await transcriptAllowed(candidate, claudeDir, fs)) { a.file = candidate; break }
+            if (candidate && await transcriptAllowed(candidate, roots, fs)) { a.file = candidate; break }
           }
           if (!a.file) { a.unread = true; return }
         }
@@ -2086,6 +2096,12 @@ function createLens({
    * quiet note follows it — on for a version newer than the verified range, off when back in range unless a transcript
    * line itself is newer. Nothing else changes here (the host has already armed or released what the version allows).
    */
+  /** The config dirs whose transcripts may be read: the main one first, then each extra account's (electron/accounts.cjs) */
+  function setRoots(dirs) {
+    const list = (Array.isArray(dirs) ? dirs : []).filter(d => typeof d === 'string' && d)
+    roots = [claudeDir, ...list.filter(d => d !== claudeDir)]
+  }
+
   function setVersion(v) {
     version = typeof v === 'string' ? v.slice(0, 80) : null
     versionNote = versionVerdict(version) === 'new' ? 'new-version' : null
@@ -2112,7 +2128,7 @@ function createLens({
     return false
   }
 
-  return { setTerminals, hook, holdState, open, close, older, reload, resync, agent, changes, changeFile, full, picture, userImage, idle, dispose, sizes, setVersion, linkInView }
+  return { setTerminals, setRoots, hook, holdState, open, close, older, reload, resync, agent, changes, changeFile, full, picture, userImage, idle, dispose, sizes, setVersion, linkInView }
 }
 
 module.exports = { createLens, conversationOf, terminalFor, transcriptAllowed, findTranscript, liveMatches, LIVE_BASE, LIVE_ORDER }

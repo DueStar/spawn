@@ -1166,6 +1166,8 @@ function registerTerminalIpc() {
     },
   }
   // The chat view (features.json chatView on): its host, told every terminal list; enabled by 설정 below
+  // the Claude accounts (electron/accounts.cjs): extra ones run with their own config dir; the main one as before
+  accountStore = require('./accounts.cjs').createAccountStore({ userDataDir: app.getPath('userData'), fs })
   if (CHAT_VIEW) chatHost = require('./chatHost.cjs').createChatHost({
     terminals: {
       list: () => terminals?.list() ?? [], refreshSettings: () => terminals?.refreshSettings(), armedCount: () => terminals?.armedCount() ?? 0,
@@ -1181,6 +1183,8 @@ function registerTerminalIpc() {
     cacheFile: path.join(app.getPath('userData'), 'chat-version.json'),
     log: (level, msg) => (level === 'error' ? console.error : console.log)(`[chat] ${msg}`),
     sweep: true,
+    // the extra accounts' config dirs: their sessions' transcripts are read through them (electron/accounts.cjs)
+    accountDirs: () => (accountStore ? accountStore.list().extra.map(a => require('./accounts.cjs').accountDir(app.getPath('userData'), a.id)) : []),
     // a turn stopped with Esc: Claude Code fires no hook for it, so the game's server is told (the Pokémon rests)
     onInterrupted: (sessionId) => { void serverPost('/event', { type: 'session_interrupted', sessionId }) },
     // the composer's pasted images: this app instance's own folder under the OS temp folder
@@ -1193,8 +1197,6 @@ function registerTerminalIpc() {
     preview: { allowLoopback: !app.isPackaged && process.env.SPAWN_PREVIEW_LOOPBACK === '1' },
   })
   const sendTerminals = CHAT_VIEW ? (channel, payload) => { sendToWindows(channel, payload); if (channel === 'terminals:list') chatHost?.onTerminals(payload) } : sendToWindows
-  // the Claude accounts (electron/accounts.cjs): extra ones run with their own config dir; the main one as before
-  accountStore = require('./accounts.cjs').createAccountStore({ userDataDir: app.getPath('userData'), fs })
   terminals = createTerminalManager({
     repoRoot: REPO_ROOT, userDataDir: app.getPath('userData'), send: sendTerminals, onExit: postSessionEnded, titles,
     // 설정 › 세션: the folder a session opens in when none is picked, and claude's model / permission mode
@@ -1233,7 +1235,7 @@ function registerTerminalIpc() {
       setTimeout(() => { try { p.kill() } catch {} finish(-1) }, timeout).unref?.()
     } catch { finish(-1) }
   })
-  const accountsChanged = () => sendToWindows('accounts:changed')
+  const accountsChanged = () => { chatHost?.setRoots(); sendToWindows('accounts:changed') }
   const accountsList = async () => {
     const l = accountStore.list()
     const extra = await Promise.all(l.extra.map(async (a) => ({ id: a.id, label: a.label, ...(await accountsApi.authStatus({ id: a.id, userDataDir: app.getPath('userData'), run: runQuiet, command: claudeCommand() })) })))
