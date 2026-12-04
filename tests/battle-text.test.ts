@@ -23,10 +23,8 @@ const move = (by: 'mine' | 'wild', id: number, over: Partial<Extract<Beat, { t: 
 
 describe('sceneLines: log rows', () => {
   const text = (l: ReturnType<typeof sceneLines>) => l.map(x => x.sub ? `${x.text} | ${x.sub}` : x.text)
-  it('appear and send out, nobody\'s side', () => {
-    const l = sceneLines([{ t: 'appear' }, { t: 'send' }], words)
-    expect(text(l)).toEqual(['야생의 별가사리가 나타났다!', '가랏! 이상해씨!'])
-    expect(l.map(x => x.side)).toEqual(['wild', 'mine'])
+  it("no opening rows: the meeting's line already says who appeared", () => {
+    expect(sceneLines([{ t: 'appear' }, { t: 'send' }], words)).toEqual([])
   })
   it('your move: who used what, then how the wild one took it (the HP it lost, the effect)', () => {
     const l = sceneLines([move('mine', 33, { eff: 'super', hp: 0.62 })], words)
@@ -65,7 +63,7 @@ describe('sceneLines: log rows', () => {
     expect(new Set(l.map(x => x.key)).size).toBe(l.length)
   })
   it('playback: a row each ~0.9 s, a 딸깍 faster, the first at once', () => {
-    const l = sceneLines([{ t: 'appear' }, move('mine', 33), { t: 'ball', shakes: 2 }, { t: 'caught' }], words)
+    const l = sceneLines([move('wild', 55), move('mine', 33), { t: 'ball', shakes: 2 }, { t: 'caught' }], words)
     const d = rowDelays(l)
     expect(d[0]).toBe(0)
     expect(d[1]).toBe(900)
