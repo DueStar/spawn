@@ -359,7 +359,10 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 /* the usage with several accounts (src/components/AccountLimits.tsx): a section per account, divided as the panel's
    other sections are, its name on top, then its 5-hour and weekly rows (tighter columns so the bars stay long) */
 .w-limits.w-limits-accts { grid-template-columns: minmax(30px, max-content) minmax(0, 1fr) max-content max-content; column-gap: 8px; row-gap: 8px; }
-.w-acct-name { grid-column: 1 / -1; margin-bottom: -2px; font-size: var(--t-micro); line-height: 14px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-acct { position: relative; }
+.w-acct-name { position: absolute; top: 0; right: 12px; transform: translateY(-50%); max-width: 60%; padding: 0 6px; font-size: var(--t-micro); line-height: 14px; color: var(--ink-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity .12s ease-out; }
+.w-acct:hover .w-acct-name { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .w-acct-name { transition: none; } }
 .w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
 .w-row-acct { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-micro); color: var(--ink-3); padding: 0 5px; border-radius: var(--r-s); border: 1px solid var(--line); }

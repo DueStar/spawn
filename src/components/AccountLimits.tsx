@@ -1,7 +1,7 @@
 /**
  * The usage rows. `Limit` is the one row the card has always had (label, bar, percent, reset). With several accounts
- * (Widget.tsx) one section per account, divided as the panel's other sections are: its name (Company, Personal), then
- * the same rows as the single card, 5 hours then weekly. An account whose sessions have not run
+ * (Widget.tsx) one section per account, divided as the panel's other sections are: the same rows as the single card,
+ * 5 hours then weekly; its name (Company, Personal) shows only on hover, a small tag on the section's top line. An account whose sessions have not run
  * since its limits were last heard shows those (the time in a tooltip); one never heard says so. Switching a session's
  * account is not here: it is the icon beside the selected session's close button (AccountSwitch.tsx).
  */
