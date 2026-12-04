@@ -108,7 +108,7 @@ export const SessionHeader: React.FC<{
   paneClose?: boolean
   /** What the rename box starts with: the session's own name (parts.name may carry a " (2)" telling twins apart) */
   renameValue?: string | null
-  /** with several accounts: the account the session runs under, beside its name (AccountSwitch.tsx) */
+  /** with several accounts: the account the session runs under, just before the × (AccountSwitch.tsx) */
   account?: React.ReactNode
 }> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account }) => {
   const head = (
@@ -131,7 +131,6 @@ export const SessionHeader: React.FC<{
     ) : (
       <span className="w-sess-head-name" title={t('더블클릭해서 세션 이름 바꾸기')} onDoubleClick={onRenameStart}>{parts.name ?? t('새 세션')}</span>
     )}
-    {account}
     {parts.branch && <span className="w-row-branch w-sess-head-branch" title={t('git 브랜치')}>{parts.branch}</span>}
     </>
   )
@@ -162,6 +161,7 @@ export const SessionHeader: React.FC<{
     <span className="w-sess-head-spacer" />
     {chatTools && <div className="w-chat-tools">{chatTools}</div>}
     {lens && <LensSwitch lens={lens} />}
+    {account}
     <button
       className={`w-sess-head-close${closing ? ' confirm' : ''}`}
       onClick={onClose}

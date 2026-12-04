@@ -79,8 +79,9 @@ describe('the widget and settings', () => {
     expect(w).not.toContain('w-launch-acct')
     expect(w).not.toContain('launchAccount')
   })
-  it('every session header names its account beside the name; only the selected one switches; the pane shows it is switching', () => {
-    expect(src('components', 'SessionHeader.tsx')).toMatch(/\{account\}/)
+  it('every session header names its account just before the ×, its switch mark on hover; only the selected one switches; the pane shows it is switching', () => {
+    expect(src('components', 'SessionHeader.tsx')).toMatch(/\{account\}\s*<button\s+className=\{`w-sess-head-close/)
+    expect(src('styles', 'widget-expanded.css')).toMatch(/\.w-acsw-btn > svg \{[^}]*width: 0; opacity: 0/)
     expect(w).toMatch(/onSwitch=\{on \?/)
     expect(w).toContain('w-switching')
   })
