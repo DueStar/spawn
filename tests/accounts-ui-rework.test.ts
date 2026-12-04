@@ -85,4 +85,7 @@ describe('the widget and settings', () => {
     expect(w).toMatch(/onSwitch=\{on \?/)
     expect(w).toContain('w-switching')
   })
+  it("with several accounts Codex's limits still show, in a section after the accounts", () => {
+    expect(w).toMatch(/<AccountLimits [^>]*\/>\s*\{\/\*[^*]*\*\/\}\s*\{codexRows\.length > 0 && <section/)
+  })
 })

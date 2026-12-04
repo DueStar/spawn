@@ -91,6 +91,8 @@ describe('2: a switch does not end the session, and never resumes over a live pr
     const t = terms.create({ cwd: root })
     expect(await terms.switchAccount(t.id, id, { waitMs: 20, killWaitMs: 20 })).toEqual({ ok: false, reason: 'busy' })
     expect(spawned).toHaveLength(1)
+    // refused: still recorded under the account its process runs as
+    expect(accounts.accountOf(t.sessionId)).toBe('main')
   })
 })
 

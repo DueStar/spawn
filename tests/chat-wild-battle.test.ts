@@ -96,6 +96,26 @@ describe('WildRow with a scene', async () => {
     expect(h).not.toContain('붙잡았다')
     expect(h).toMatch(/나와버렸다|도망쳤다/)
   })
+  it("a getaway with no ball thrown ends on the wild one's own card, not a ball", async () => {
+    const { BattleLog } = await import('../src/components/chat/BattleLog')
+    let seen = 0
+    for (let at = 1000; at < 1060; at++) {
+      const h = renderToStaticMarkup(React.createElement(BattleLog, { entry: entry({ kind: 'flee', ball: null, at }), data, shown: Infinity }))
+      if (h.includes('kind-ball')) continue
+      seen++
+      const end = h.slice(h.indexOf('kind-end'))
+      expect(end).not.toContain('chat-battle-ball')
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+  it('while the battle data is on its way the line keeps its result (nothing would tell it otherwise)', () => {
+    setBattleData(null)
+    try {
+      const h = html(entry(), { wildNew: () => true })
+      expect(h).not.toContain('chat-battle"')
+      expect(h).toContain('잡았다 · Lv.12')
+    } finally { setBattleData(data) }
+  })
   it('the same meeting draws the same scene every time', () => {
     const a = html(entry(), { wildNew: () => true })
     const b = html(entry(), { wildNew: () => true })

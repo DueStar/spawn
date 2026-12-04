@@ -53,7 +53,8 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
   const [before, after = ''] = t('야생의 {name}{iga} 나타났다', { iga }).split('{name}')
   const shiny = entry.shiny ? t('색이 다른') : null
   const tier = entry.tier && entry.tier !== 'common' ? TIER_LABEL[entry.tier] : null
-  const told = !(hasScene && open && !failed)
+  // the line keeps its result until the log is actually drawn (the battle data may still be on its way)
+  const told = !(hasScene && open && data && !failed)
   const result = !told ? null : entry.kind === 'catch' ? `${t('잡았다')}${entry.level !== null ? ` · Lv.${entry.level}` : ''}` : t('놓쳤다')
   const fresh = told && entry.kind === 'catch' && entry.newSpecies ? t('새로 등록') : null
   const sentence = [appeared, shiny, tier, result, fresh].filter(Boolean).join(', ')

@@ -764,6 +764,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     if (!accounts || !accounts.known().includes(account)) return { ok: false, reason: 'unknown-account' }
     if ((t.account ?? 'main') === account) return { ok: true }
     const { cwd, sessionId } = t
+    const before = t.account ?? 'main'
     accounts.setAccountOf(sessionId, account)
     t.switching = true
     let ended = false
@@ -773,7 +774,8 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     await until(waitMs)
     // still running: its whole tree once more, then never a second process on the same conversation
     if (!ended) { try { killTree(t.pty.pid) } catch {} await until(killWaitMs) }
-    if (!ended) return { ok: false, reason: 'busy' }
+    // refused: the conversation stays recorded under the account its process still runs as
+    if (!ended) { accounts.setAccountOf(sessionId, before); return { ok: false, reason: 'busy' } }
     // The exit's own list goes out first: Electron runs waiting promises inside webContents.send, so a tab reopened right
     // here sent its list before the one being sent (without it), and the page dropped the session until a reload
     await new Promise((resolve) => setImmediate(resolve))

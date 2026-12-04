@@ -1626,7 +1626,11 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <span className="w-limits-hint">{t('세션을 열면 5시간·주간 사용량을 볼 수 있어요')}</span>
             </section>
           ) : (
-            multiAccounts ? <AccountLimits info={accountInfo!} meters={meters} /> : <section className="w-card w-limits">
+            multiAccounts ? <>
+              <AccountLimits info={accountInfo!} meters={meters} />
+              {/* Codex's limits are not an account's: a section of their own after the accounts */}
+              {codexRows.length > 0 && <section className="w-card w-limits w-limits-accts">{codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}</section>}
+            </> : <section className="w-card w-limits">
               {showClaudeLimits && <>
                 <Limit label={t('5시간')} value={fiveHour} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={sevenDay} reset={sevenReset ? resetText(sevenReset) : null} resetAt={sevenReset} />

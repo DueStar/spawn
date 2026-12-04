@@ -3,7 +3,7 @@
  * HP on top, one card per action under it (src/chat/battleText.ts), the result last; played in one by one
  * (`PlayingLog`), or all at once under reduced motion.
  */
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { josa, nameOf, t, useLang } from '../../i18n'
 import { battleBeats, battleSeed, type BattleData } from '../../chat/battle'
 import { rowDelays, sceneLines, type SceneLine } from '../../chat/battleText'
@@ -32,7 +32,6 @@ function battleRows(entry: WildEntry, data: BattleData, idx: number): SceneLine[
   })
 }
 
-/** The battle log under a meeting: its first `shown` rows */
 /**
  * The battle under the meeting: the wild one's card on top (icon, name, Lv, its HP bar going down as the hits come in),
  * then one card per action, close together; the ball one card whose 딸깍… fill in one by one; the result last, an
@@ -54,6 +53,8 @@ export const BattleLog: React.FC<{ entry: WildEntry; data: BattleData; shown: nu
     else cards.push({ row: r, shakes: 0 })
   }
   const lv = entry.level !== null && entry.level !== undefined ? ` · Lv.${entry.level}` : ''
+  // a getaway with no ball thrown is the wild one's own card
+  const thrown = all.some(r => r.kind === 'ball')
   return (
     <div className="chat-battle" role="log">
       <div className="chat-battle-foe">
@@ -69,8 +70,8 @@ export const BattleLog: React.FC<{ entry: WildEntry; data: BattleData; shown: nu
           : end ? (entry.kind === 'catch' ? `${wildName}${lv}` : t('놓쳤다')) : r.sub
         return (
           <div key={r.key} className={`chat-battle-row side-${r.side} kind-${r.kind}`}>
-            {r.kind === 'move'
-              ? <img className="chat-battle-mon" src={iconUrl(r.side === 'mine' ? entry.partner! : entry.dex)} alt="" draggable={false} />
+            {r.kind === 'move' || (end && !thrown)
+              ? <img className="chat-battle-mon" src={iconUrl(r.kind === 'move' && r.side === 'mine' ? entry.partner! : entry.dex)} alt="" draggable={false} />
               : <img className="chat-battle-mon chat-battle-ball" src={ballUrl(entry.ball ?? 'poke-ball')} alt="" draggable={false} />}
             <span className="chat-battle-text">
               <span className="chat-battle-line">{r.text}</span>
@@ -104,7 +105,11 @@ function usePlayback(rows: number, delays: number[], play: boolean): { shown: nu
 /** The log, playing (it tells the row when the last row is in) */
 export const PlayingLog: React.FC<{ entry: WildEntry; data: BattleData; play: boolean; onDone?(): void }> = ({ entry, data, play, onDone }) => {
   const lang = useLang()
-  const [delays] = useState(() => rowDelays(battleRows(entry, data, lang === 'ko' ? 0 : lang === 'ja' ? 2 : 1)))
+  // from the meeting as it is now: a meeting that learns its partner's level while playing gets the rows it will draw
+  const idx = lang === 'ko' ? 0 : lang === 'ja' ? 2 : 1
+  const { at, dex, partner, partnerLevel, level, kind, ball } = entry
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const delays = useMemo(() => rowDelays(battleRows(entry, data, idx)), [at, dex, partner, partnerLevel, level, kind, ball, data, idx])
   const { shown, done } = usePlayback(delays.length, delays, play)
   useEffect(() => { if (done) onDone?.() }, [done, onDone])
   return <BattleLog entry={entry} data={data} shown={shown} />

@@ -140,7 +140,7 @@ describe('the usage per account on screen', async () => {
 describe('the widget', () => {
   const w = readFileSync(join(ROOT, 'src', 'Widget.tsx'), 'utf8')
   it('with one account the usage card is as before; with several it is AccountLimits', () => {
-    expect(w).toMatch(/multiAccounts \? <AccountLimits/)
+    expect(w).toMatch(/multiAccounts \? <>\s*<AccountLimits/)
   })
   it('the composer\'s usage is the shown session\'s account\'s', () => {
     expect(w).toMatch(/limitsFor\(meters, shown\?\.terminal\?\.account\)/)

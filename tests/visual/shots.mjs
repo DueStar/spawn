@@ -1979,6 +1979,9 @@ const FLOWS = {
       // the bars: long (at least half the card)
       const ratio = await page.evaluate(() => { const c = document.querySelector('.w-limits-accts').clientWidth; return document.querySelector('.w-limits-accts .w-bar').getBoundingClientRect().width / c })
       if (ratio < 0.45) bad(`a bar is ${(ratio * 100).toFixed(0)}% of the card`)
+      // each account its own grid: the bars still line up
+      const edges = await page.evaluate(() => [...document.querySelectorAll('.w-limits-accts .w-bar')].map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.left)}-${Math.round(r.right)}` }))
+      if (new Set(edges).size !== 1) bad(`the bars do not line up: ${edges.join(' ')}`)
       if (await page.locator('select.w-launch-acct').count()) bad('the launcher still has an account picker')
       const chip = page.locator('.w-sess-head .w-acsw-btn')
       if (!(await chip.count())) bad("no account chip in the selected session's header")
