@@ -16,24 +16,25 @@
    the box's own height before, half in and half out) */
 .chat-wild { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 12px 4px 6px; margin: 2px 0; font-size: var(--t-ui); color: var(--ink-3); min-width: 0; border: 1px solid var(--line); border-radius: var(--r-m); background: rgba(255, 255, 255, 0.015); opacity: 0.72; }
 .chat-wild-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
-/* the battle log (a meeting that knows who met it): under the line, the 기록 tab's rows — a side mark (yours brighter,
-   the wild one's dimmer), the actor's icon, what it did and, quieter, how the other took it; the wild one's HP at the
-   right. Room between rows; a row fades in once as the log plays (nothing else moves) */
+/* the battle (a meeting that knows who met it), under the line: the wild one's HP card, then one card per action,
+   close together, no side marks; the result the last card. A card fades in once as the log plays (nothing else moves) */
 .chat-wild { flex-wrap: wrap; }
 .chat-wild-more { font-size: var(--t-meta); color: var(--ink-3); margin-left: auto; }
-.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 6px 4px; margin-top: 4px; min-width: 0; color: var(--ink-2); border-top: 1px solid var(--line); }
-.chat-battle-row { display: grid; grid-template-columns: 3px 24px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 28px; padding: 2px 0; }
-.chat-battle-side { align-self: stretch; border-radius: 2px; background: var(--ink-2); opacity: .7; }
-.chat-battle-row.side-wild .chat-battle-side { background: var(--ink-3); opacity: .5; }
-.chat-battle-row.kind-shake .chat-battle-side, .chat-battle-row.kind-end .chat-battle-side { opacity: .25; }
+.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; margin-top: 4px; min-width: 0; color: var(--ink-2); border-top: 1px solid var(--line); }
+/* the wild one's card: icon, name, Lv, its HP going down as the hits come in */
+.chat-battle-foe { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) 36px; align-items: center; column-gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-s); }
+.chat-battle-foe-name b { color: var(--ink); }
+.chat-battle-lv { margin-left: 5px; font-size: var(--t-meta); color: var(--ink-3); }
+.chat-battle-pct { font-size: var(--t-meta); color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+/* one card per action, all the same height (two lines); the result last, outlined */
+.chat-battle-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: 10px; min-height: 46px; padding: 5px 10px; border-radius: var(--r-s); background: var(--card-2); }
+.chat-battle-row.kind-end { background: none; border: 1px solid var(--line); margin-top: 2px; }
 .chat-battle-mon { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
-.chat-battle-ball { width: 16px; height: 16px; justify-self: center; image-rendering: auto; }
+.chat-battle-ball { image-rendering: auto; }
 .chat-battle-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
-.chat-battle-line { color: var(--ink-2); overflow-wrap: anywhere; }
-.chat-battle-row.kind-end .chat-battle-line { color: var(--ink); font-weight: var(--w-name); }
-.chat-battle-row.kind-shake .chat-battle-line { color: var(--ink-3); }
-.chat-battle-sub { font-size: var(--t-meta); color: var(--ink-3); overflow-wrap: anywhere; }
-.chat-battle-hp { width: 52px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.chat-battle-line { color: var(--ink); font-weight: var(--w-name); overflow-wrap: anywhere; }
+.chat-battle-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--t-meta); color: var(--ink-3); overflow-wrap: anywhere; }
+.chat-battle-hp { height: 5px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .chat-battle-hp i { display: block; height: 100%; background: var(--green, #5fca8a); }
 .chat-battle-hp i.mid { background: var(--amber, #e8b04a); }
 .chat-battle-hp i.low { background: var(--red-text, #ef6b6b); }

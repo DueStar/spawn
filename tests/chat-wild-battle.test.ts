@@ -49,26 +49,37 @@ describe('WildRow with a scene', async () => {
   it('seen live: the log is open and starts with its first row; the summary keeps the result back until the end', () => {
     const h = html(entry(), { wildNew: () => true })
     expect(h).toContain('chat-battle')
-    expect(h).toContain('야생의 별가사리가 나타났다!')
+    expect(h).not.toContain('야생의 별가사리가 나타났다!')
     expect(h).not.toContain('가랏! 이상해씨!')
+    expect(h).toMatch(/이상해씨의 [^<]+!|별가사리의 [^<]+!/)
+    // the line keeps no result while the log is open: the last card tells it
+    expect(h).not.toContain('chat-wild-got')
     expect(h).not.toContain('잡았다 · Lv.12')
     expect(h).toMatch(/aria-expanded="true"/)
   })
   it('the whole log (as a reduced-motion page draws it): sent out, moves with how they were taken, the ball, the end', async () => {
     const { BattleLog } = await import('../src/components/chat/BattleLog')
     const h = renderToStaticMarkup(React.createElement(BattleLog, { entry: entry(), data, shown: Infinity }))
-    expect(h).toContain('가랏! 이상해씨!')
+    expect(h).not.toContain('가랏! 이상해씨!')
+    expect(h).not.toContain('나타났다!')
     expect(h).toMatch(/이상해씨의 [^<]+!/)
     expect(h).toMatch(/별가사리에게 \d+% 피해/)
     expect(h).toContain('신난다! 별가사리를 붙잡았다!')
-    expect((h.match(/chat-battle-row side-mine/g) ?? []).length).toBeGreaterThan(1)
-    expect((h.match(/chat-battle-row side-wild/g) ?? []).length).toBeGreaterThan(1)
+    expect((h.match(/chat-battle-row side-mine kind-move/g) ?? []).length).toBeGreaterThan(1)
+    expect((h.match(/chat-battle-row side-wild kind-move/g) ?? []).length).toBeGreaterThan(1)
+    // one card for the ball, its 딸깍 inside it; the result last, with the level
+    expect((h.match(/kind-ball/g) ?? []).length).toBe(1)
+    expect(h).not.toContain('kind-shake')
+    expect(h).toMatch(/kind-ball[\s\S]*딸깍…/)
+    expect(h).toMatch(/kind-end[\s\S]*별가사리 · Lv\.12/)
   })
   it('older: folded, with the button that opens it; the summary line is unchanged', () => {
     const h = html(entry())
     expect(h).not.toContain('chat-battle"')
     expect(h).toMatch(/<button[^>]*chat-wild-more[^>]*aria-expanded="false"[^>]*>전투 보기<\/button>/)
     expect(h).toContain('야생의 <b>별가사리</b>가 나타났다')
+    // folded, the old one-line row: its result on the line
+    expect(h).toContain('잡았다 · Lv.12')
   })
   it("a meeting that names its partner but not its level still has a scene (the wild one's level stands in)", () => {
     const h = html(entry({ partnerLevel: null }), { wildNew: () => true })
@@ -96,7 +107,9 @@ describe('WildRow with a scene', async () => {
   it('the wild one\'s HP is a thin bar on the move rows, hidden from a screen reader; none of yours', async () => {
     const { BattleLog } = await import('../src/components/chat/BattleLog')
     const h = renderToStaticMarkup(React.createElement(BattleLog, { entry: entry(), data, shown: Infinity }))
-    expect(h).toMatch(/<span class="chat-battle-hp" aria-hidden="true"><i style="width:\d+(\.\d+)?%"><\/i><\/span>/)
+    // one HP: the wild one's card on top, not on the action cards
+    expect((h.match(/class="chat-battle-hp"/g) ?? []).length).toBe(1)
+    expect(h).toMatch(/<div class="chat-battle-foe">[\s\S]*<span class="chat-battle-hp" aria-hidden="true"><i( class="(mid|low)")? style="width:\d+(\.\d+)?%"><\/i><\/span>/)
     expect(h).not.toContain('이상해씨 HP')
   })
 })

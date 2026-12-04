@@ -136,23 +136,25 @@ export const ControlRow: React.FC<{ control: ComposerControl; mode: PermissionMo
   }, [menu])
   const showWeekly = control.usage.weekly !== undefined && level < 1
   const showFive = control.usage.fiveHour !== undefined && level < 2
-  const modelName = `${t('모델')} ${control.model ?? ''}`
+  // (the model menu too: a session not heard from yet, or resumed, has no model name until Claude's next reply)
+  const modelShown = control.model ?? t('모델')
+  const modelName = control.model ? `${t('모델')} ${control.model}` : modelShown
   const modeName = modeKey ? `${t('권한 모드')} ${t(modeKey)}` : ''
   const effortShown = control.effort ? effortLabel(control.effort) : t('생각 정도')
   const effortWhy = actions ? (actions.effortWhy === undefined ? actions.modelWhy : actions.effortWhy) : null
   const effortName = control.effort ? `${t('생각 정도')} ${effortShown}` : effortShown
   return (
     <div className="chat-ctrl" ref={rowRef} data-level={level}>
-      {control.model && (actions ? (
+      {actions ? (
         <span className="chat-ctrl-anchor">
           <button type="button" className={`chat-ctrl-item btn${menu === 'model' ? ' open' : ''}`} aria-haspopup="menu" aria-expanded={menu === 'model'}
-            title={`${t('모델')} ${control.model} · ${actions.modelWhy ? t(actions.modelWhy) : change}`} aria-label={level >= 4 ? modelName : undefined}
-            disabled={actions.busy} onClick={() => setMenu(menu === 'model' ? null : 'model')}><CpuIcon />{level < 4 && <b>{control.model}</b>}</button>
+            title={`${modelName} · ${actions.modelWhy ? t(actions.modelWhy) : change}`} aria-label={level >= 4 ? modelName : undefined}
+            disabled={actions.busy} onClick={() => setMenu(menu === 'model' ? null : 'model')}><CpuIcon />{level < 4 && <b>{modelShown}</b>}</button>
           {menu === 'model' && (
             <span className="chat-ctrl-menu" role="menu" aria-label={t('모델')}>
               {actions.modelWhy && <span className="chat-ctrl-menu-note">{t(actions.modelWhy)}</span>}
               {MODELS.map(m => {
-                const on = m.alias !== 'default' && control.model!.toLowerCase().startsWith(m.alias)
+                const on = m.alias !== 'default' && !!control.model?.toLowerCase().startsWith(m.alias)
                 return (
                   <button key={m.alias} type="button" role="menuitemradio" aria-checked={on} className={`chat-ctrl-opt${on ? ' on' : ''}`}
                     disabled={!!actions.modelWhy} onClick={() => { setMenu(null); if (!on) actions.onModel(m.alias) }}>
@@ -163,7 +165,7 @@ export const ControlRow: React.FC<{ control: ComposerControl; mode: PermissionMo
             </span>
           )}
         </span>
-      ) : <span className="chat-ctrl-item" title={`${t('모델')} ${control.model}`} aria-label={level >= 4 ? modelName : undefined}><CpuIcon />{level < 4 && <b>{control.model}</b>}</span>)}
+      ) : control.model && <span className="chat-ctrl-item" title={modelName} aria-label={level >= 4 ? modelName : undefined}><CpuIcon />{level < 4 && <b>{control.model}</b>}</span>}
       {/* the effort level: a menu sending `/effort <level>` (the same rule as the model: on an idle prompt only) */}
       {actions?.onEffort ? (
         <span className="chat-ctrl-anchor">

@@ -774,6 +774,9 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     // still running: its whole tree once more, then never a second process on the same conversation
     if (!ended) { try { killTree(t.pty.pid) } catch {} await until(killWaitMs) }
     if (!ended) return { ok: false, reason: 'busy' }
+    // The exit's own list goes out first: Electron runs waiting promises inside webContents.send, so a tab reopened right
+    // here sent its list before the one being sent (without it), and the page dropped the session until a reload
+    await new Promise((resolve) => setImmediate(resolve))
     closed.delete(sessionId)
     try { create({ cwd, resume: sessionId, account }) } catch { return { ok: false, reason: 'io' } }
     return { ok: true }

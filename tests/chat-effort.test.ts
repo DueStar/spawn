@@ -29,6 +29,14 @@ describe('the effort control', () => {
     expect(effortLabel('ultra')).toBe('ultra')
   })
 
+  it('the model menu is there even before the model is known: it reads 모델 until then', () => {
+    const unknown = { ...control(null), model: null }
+    const html = renderToStaticMarkup(React.createElement(ControlRow, { control: unknown, mode: null, actions }))
+    expect(html).toMatch(/<button[^>]*aria-haspopup="menu"[^>]*title="모델 · [^"]*"[^>]*>.*?<b>모델<\/b>/)
+    // display only: nothing to say, nothing shown
+    expect(renderToStaticMarkup(React.createElement(ControlRow, { control: unknown, mode: null }))).not.toContain('모델')
+  })
+
   it('shows nothing without a menu and without a level (as before)', () => {
     const html = renderToStaticMarkup(React.createElement(ControlRow, { control: control(null), mode: null }))
     expect(html).not.toContain('생각 정도')

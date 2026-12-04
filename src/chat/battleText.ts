@@ -1,8 +1,9 @@
 /**
  * A wild battle scene told as log rows in the page's words (src/chat/battle.ts makes the beats, no words), the 기록 tab's
- * look: who acted (`side`: the row's mark and icon), a bold line of what it did, a quiet second line of how the other
+ * look: who acted (`side`: its icon), a bold line of what it did, a quiet second line of how the other
  * took it ("꼬렛에게 38% 피해 · 효과는 굉장했다!", "이브이는 꿋꿋이 버텼다"). The wild one's HP rides on every move row
- * from the first hit; yours is never shown (it never loses). The ball, each 딸깍 its own row, then the end.
+ * from the first hit; yours is never shown (it never loses). No opening rows (the meeting's line says it); the ball,
+ * each 딸깍 its own row, then the end.
  * `rowDelays` is when each row comes in when the scene plays (the result is told last: that is the fun).
  * Pure: the page's `t`, the names, the Korean particles and a move's name in the page's language are passed in.
  */
@@ -22,7 +23,7 @@ export interface SceneWords {
   moveName(id: number): string
 }
 
-export type RowKind = 'intro' | 'move' | 'ball' | 'shake' | 'end'
+export type RowKind = 'move' | 'ball' | 'shake' | 'end'
 
 export interface SceneLine {
   key: string
@@ -50,8 +51,8 @@ export function sceneLines(beats: Beat[], w: SceneWords): SceneLine[] {
   beats.forEach((b, i) => {
     const key = `${i}:${b.t}`
     switch (b.t) {
-      case 'appear': out.push({ key, kind: 'intro', side: 'wild', text: `${t('야생의 {name}{iga} 나타났다', { name: w.wildName, iga: w.iga })}!` }); break
-      case 'send': out.push({ key, kind: 'intro', side: 'mine', text: t('가랏! {name}!', { name: w.mineName }) }); break
+      // the meeting's line already says who appeared and the log starts at the first move: no opening rows
+      case 'appear': case 'send': break
       case 'move': {
         const text = t('{name}의 {move}!', { name: b.by === 'mine' ? w.mineName : w.wildName, move: w.moveName(b.move) })
         const took: string[] = []
@@ -83,8 +84,8 @@ export function sceneLines(beats: Beat[], w: SceneWords): SceneLine[] {
 }
 
 /** A row's wait before the next one when the scene plays: a 딸깍 comes quicker, the rest at reading pace */
-const ROW_MS = 900
-const SHAKE_MS = 700
+const ROW_MS = 1500
+const SHAKE_MS = 1100
 
 /** When each row comes in (ms from the start), the first at once */
 export function rowDelays(lines: SceneLine[]): number[] {

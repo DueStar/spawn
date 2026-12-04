@@ -26,7 +26,7 @@ afterEach(() => {
 })
 
 /** A fake pty whose kill() ends the process (exitsOnKill), or never ends (a stuck one) */
-function setup({ exitsOnKill = true, ensureThrows = false } = {}) {
+function setup({ exitsOnKill = true, exitLater = false, ensureThrows = false, send = (() => {}) as (channel: string, list: { id: string }[]) => void } = {}) {
   mkdirSync(join(root, 'home', '.claude', 'projects'), { recursive: true })
   const accounts = A.createAccountStore({ userDataDir: root, fs })
   const spawned: { args: string[]; env: Record<string, string>; exit: (c: number) => void }[] = []
@@ -36,12 +36,12 @@ function setup({ exitsOnKill = true, ensureThrows = false } = {}) {
       let onExit: (e: { exitCode: number }) => void = () => {}
       const p = { args, env: o.env, exit: (c: number) => onExit({ exitCode: c }) }
       spawned.push(p)
-      return { pid: spawned.length, onData() {}, onExit(cb: (e: { exitCode: number }) => void) { onExit = cb }, kill() { if (exitsOnKill) p.exit(1) }, write() {}, resize() {} }
+      return { pid: spawned.length, onData() {}, onExit(cb: (e: { exitCode: number }) => void) { onExit = cb }, kill() { if (exitLater) setTimeout(() => p.exit(1), 5); else if (exitsOnKill) p.exit(1) }, write() {}, resize() {} }
     },
   }
   const mainDirs = ensureThrows ? { dir: join(root, 'nope', 'x'), json: join(root, 'nope.json') } : { dir: join(root, 'home', '.claude'), json: join(root, 'home', '.claude.json') }
   const terms = createTerminalManager({
-    repoRoot: REPO, userDataDir: root, defaultCwd: root, send: () => {}, pty, killTree: () => {}, exitGraceMs: 1,
+    repoRoot: REPO, userDataDir: root, defaultCwd: root, send, pty, killTree: () => {}, exitGraceMs: 1,
     onExit: (sid: string) => ended.push(sid), accounts, mainDirs,
   })
   return { accounts, spawned, ended, terms }
@@ -69,6 +69,21 @@ describe('2: a switch does not end the session, and never resumes over a live pr
     const t = terms.create({ cwd: root })
     expect(await terms.switchAccount(t.id, id, { waitMs: 50 })).toEqual({ ok: true })
     expect(ended).toEqual([])
+  })
+  it('the last list the page gets has the reopened session (Electron runs waiting promises inside a send)', async () => {
+    const lists: string[][] = []
+    // as webContents.send does: what waits on a promise runs first, then this list goes out
+    const send = (channel: string, list: { id: string }[]) => {
+      if (channel !== 'terminals:list') return
+      ;(process as unknown as { _tickCallback(): void })._tickCallback()
+      lists.push(list.map(t => t.id))
+    }
+    const { terms, accounts } = setup({ send, exitLater: true })
+    const { id } = accounts.add('개인')
+    const t = terms.create({ cwd: root })
+    expect(await terms.switchAccount(t.id, id, { waitMs: 1000 })).toEqual({ ok: true })
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(lists.at(-1)).toEqual([t.id])
   })
   it('a process that will not end: no second process on the same conversation; said busy', async () => {
     const { terms, accounts, spawned } = setup({ exitsOnKill: false })
