@@ -2,6 +2,12 @@
 
 ## spawn
 
+### 1.11.2
+- 계정을 바꾸면 세션이 왼쪽 목록에서 사라지던 문제를 고쳤어요. 세션은 계속 돌고 있었는데 목록에서만 빠졌어요.
+- 오래 쉰 세션이나 다시 연 세션에서 입력창 아래 모델 버튼이 사라지던 문제를 고쳤어요. 모델 이름을 아직 모를 때도 "모델"로 보여서 바로 바꿀 수 있어요.
+- 야생 전투가 카드로 바뀌었어요. 맨 위에 야생 포켓몬의 HP 카드가 있고, 행동 하나가 카드 하나씩 쌓이며, 결과는 마지막 카드로 나와요. 조금 더 천천히 진행돼요. 지난 만남은 예전처럼 한 줄로 보여요.
+- 계정이 여러 개일 때 왼쪽 패널의 사용량이 계정마다 따로 구역으로 나뉘고, 계정 이름(예: Company, Personal)이 위에 보여요.
+
 ### 1.11.1
 - 야생 전투가 기록 탭처럼 한 줄씩 쌓이는 로그로 바뀌었어요. 누가 무슨 기술을 썼는지, 상대가 얼마나 맞았는지(피해량·효과·급소)가 줄마다 나오고, 오른쪽에 야생 포켓몬의 HP 막대가 줄어들어요. 줄은 하나씩 차례로 나타나고, 방금 만난 전투는 마지막 줄이 나올 때까지 결과를 가려 둬요.
 - 계정이 여러 개일 때 사용량 카드가 더 촘촘해졌어요. 막대가 길어지고 계정 사이에 구분선이 생겼으며, 계정 이름은 마우스를 올렸을 때만 보여요.
@@ -606,6 +612,12 @@
 
 ## spawn (English)
 
+### 1.11.2
+- Switching a session's account no longer drops it from the left list (it kept running; only the list lost it).
+- The model button under the chat box no longer disappears on a session that has been idle a long time or was reopened. Before the model is known it reads "Model" and can still be changed.
+- Wild battles are now cards: the wild Pokémon's HP card on top, one card per action, the result as the last card, played a little slower. Older meetings stay one line, as before.
+- With several accounts, the left panel's usage is a section per account, named on top (e.g. Company, Personal).
+
 ### 1.11.1
 - Wild battles now play as a log that builds row by row, like the Log tab. Each row says who used which move and how the other took it (damage, effectiveness, critical hits), with the wild Pokémon’s HP bar going down on the right. Rows come in one at a time, and a battle you just met keeps its result hidden until the last row.
 - With several accounts the usage card is tighter: longer bars, a line between accounts, and an account’s name only when you hover over it.
@@ -1069,6 +1081,12 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.11.2
+- アカウントを切り替えると、セッションが左のリストから消えていた問題を直しました(セッション自体は動いていました)。
+- 長く休んでいたセッションや開き直したセッションで、入力欄の下のモデルボタンが消えていた問題を直しました。モデル名がまだ分からないときも「モデル」と表示され、そのまま変更できます。
+- 野生のバトルがカードになりました。上に野生のポケモンの HP カード、行動ごとに 1 枚のカード、結果は最後のカードです。少しゆっくり進みます。以前の出会いはこれまでどおり 1 行です。
+- アカウントが複数あるとき、左パネルの使用量がアカウントごとの区画に分かれ、上にアカウント名(例: Company、Personal)が表示されます。
 
 ### 1.11.1
 - 野生のバトルが、記録タブのように一行ずつ積み重なるログになりました。誰がどの技を使い、相手がどれだけ受けたか(ダメージ・効果・急所)が行ごとに表示され、右側で野生のポケモンの HP バーが減っていきます。行は一つずつ現れ、今出会ったバトルは最後の行まで結果を伏せます。
