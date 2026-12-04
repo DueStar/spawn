@@ -1515,8 +1515,9 @@ const FLOWS = {
       const { page } = app
       const look = el => el.evaluate(b => { const cs = getComputedStyle(b); return `${cs.color} on ${cs.backgroundColor}` })
       const check = async (where, group) => {
-        const on = group.locator('button.on').first()
-        const off = group.locator('button:not(.on)').first()
+        // chosen: the old .on, or spawn-ui SegmentedControl's aria-pressed
+        const on = group.locator('button.on, button[aria-pressed="true"]').first()
+        const off = group.locator('button:not(.on):not([aria-pressed="true"])').first()
         if (!(await on.count()) || !(await off.count())) { problems.push(`${where}: no chosen and plain option to compare`); return }
         await page.mouse.move(2, 2)
         await sleep(200)

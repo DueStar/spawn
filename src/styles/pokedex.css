@@ -177,7 +177,7 @@
 /* a chip is 24px tall, as on main (its 1px border is gone: the padding takes it) */
 .dex-chips button { padding-top: 5px; padding-bottom: 5px; }
 /* hovered: a quieter look than the chosen one (as the view tabs): the faint fill, the words stay --ink-2 */
-.dex-seg button:not(.on):hover, .dex-chips button:not(.on):hover { color: var(--ink-2); background: var(--hover); }
+.dex-seg button:not(.on):not([aria-pressed="true"]):hover, .dex-chips button:not(.on):hover { color: var(--ink-2); background: var(--hover); }
 .dex-seg button.on, .dex-chips button.on { background: var(--sel-bg); color: var(--ink); }
 .dex-fsearch { margin-left: auto; }
 .dex-fsearch input {

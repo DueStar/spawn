@@ -172,4 +172,7 @@ describe('segmented groups → SegmentedControl', () => {
   it('spawn\'s own .w-list-mode rules are gone (the xs look is spawn-ui\'s)', () => {
     expect(css('widget.css')).not.toMatch(/\.w-list-mode button/)
   })
+  it('hovering the chosen option leaves it chosen: the dex hover rule skips aria-pressed too (seg-hover)', () => {
+    expect(css('pokedex.css')).toMatch(/\.dex-seg button:not\(\.on\):not\(\[aria-pressed="true"\]\):hover/)
+  })
 })
