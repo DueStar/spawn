@@ -356,16 +356,10 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
    of Pokédex, CI run 2, before the fonts shipped); Hangul and kana fall through glyph by glyph */
 .is-mac .widget { font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', -apple-system, system-ui, 'Apple SD Gothic Neo', 'Hiragino Sans', sans-serif; }
 
-/* the usage card with several accounts (src/components/AccountLimits.tsx): the same rows for each account in turn, tighter
-   than the single card so the bars stay long, a hairline between accounts; the account's name only on hover, sitting
-   on the line above its rows like a legend (it takes no room) */
-.w-limits.w-limits-accts { grid-template-columns: minmax(30px, max-content) minmax(0, 1fr) max-content max-content; column-gap: 8px; row-gap: 0; }
-.w-acct { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; row-gap: 5px; }
-.w-acct + .w-acct { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); }
-.w-acct-name { position: absolute; top: 0; right: 0; transform: translateY(-50%); padding: 0 6px; font-size: var(--t-micro); line-height: 14px; color: var(--ink-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s ease-out; }
-.w-acct:first-child .w-acct-name { top: -9px; }
-.w-acct:hover .w-acct-name { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .w-acct-name { transition: none; } }
+/* the usage with several accounts (src/components/AccountLimits.tsx): a section per account, divided as the panel's
+   other sections are, its name on top, then its 5-hour and weekly rows (tighter columns so the bars stay long) */
+.w-limits.w-limits-accts { grid-template-columns: minmax(30px, max-content) minmax(0, 1fr) max-content max-content; column-gap: 8px; row-gap: 8px; }
+.w-acct-name { grid-column: 1 / -1; margin-bottom: -2px; font-size: var(--t-micro); line-height: 14px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
 .w-row-acct { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-micro); color: var(--ink-3); padding: 0 5px; border-radius: var(--r-s); border: 1px solid var(--line); }
