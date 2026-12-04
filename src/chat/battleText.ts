@@ -84,8 +84,8 @@ export function sceneLines(beats: Beat[], w: SceneWords): SceneLine[] {
 }
 
 /** A row's wait before the next one when the scene plays: a 딸깍 comes quicker, the rest at reading pace */
-const ROW_MS = 900
-const SHAKE_MS = 700
+const ROW_MS = 1500
+const SHAKE_MS = 1100
 
 /** When each row comes in (ms from the start), the first at once */
 export function rowDelays(lines: SceneLine[]): number[] {

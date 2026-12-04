@@ -15,7 +15,7 @@
  * Same token check as POST /event: server/index.js passes its `requireToken`
  * middleware in. Broadcasts `session_status` (one session); the WS snapshot
  * carries the whole summary as `statuses`. Memory only; a session nothing has
- * been heard from for `staleMs` is dropped (a `removed` session_status).
+ * been heard from for `staleMs` and is no longer open (`isOpen`) is dropped (a `removed` session_status).
  * The usage limits are the subscription's, not a session's: the last ones heard
  * are kept apart (in `limitsFile` when given), so they still show with no
  * session open or after a restart (`rateLimits` on the summary and each event).
@@ -87,7 +87,7 @@ function sameStatus(a, b) {
 }
 
 /** The store: statuses keyed by session id. `now` is injectable for tests. */
-export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now(), limitsFile } = {}) {
+export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now(), limitsFile, isOpen = () => false } = {}) {
   /** @type {Map<string, object>} sessionId -> status record */
   const statuses = new Map()
   /** The last usage limits any session reported, with `at` (when) */
@@ -165,11 +165,14 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
     return { type: 'session_status', sessionId: id, session: { ...rec }, rateLimits: limits, rateLimitsByAccount: copyByAccount(), ...(codexLimits ? { codexLimits } : {}), timestamp: t }
   }
 
-  /** Drop sessions quiet for staleMs; returns the removal events to broadcast. */
+  /**
+   * Drop sessions quiet for staleMs, but never one still open: the status line speaks only when Claude does, so an
+   * idle session would lose its model and its context in the app. Returns the removal events to broadcast.
+   */
   function expireStale(t = now()) {
     const events = []
     for (const [id, rec] of statuses) {
-      if (rec.updatedAt >= t - staleMs) continue
+      if (rec.updatedAt >= t - staleMs || isOpen(id)) continue
       statuses.delete(id)
       console.log(`[status] forgot ${rec.project ?? id}: quiet for ${Math.round(staleMs / 60_000)} min`)
       events.push({ type: 'session_status', sessionId: id, removed: true, timestamp: t })
@@ -208,9 +211,9 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
  * reachable as app.locals.status. The stale sweep runs every `sweepMs` on an
  * unref'd timer, so importing the server never keeps a process alive.
  */
-export function mountStatus(app, { requireToken, broadcast, staleMs, sweepMs = 60_000, now = () => Date.now(), limitsFile } = {}) {
+export function mountStatus(app, { requireToken, broadcast, staleMs, sweepMs = 60_000, now = () => Date.now(), limitsFile, isOpen } = {}) {
   if (typeof requireToken !== 'function') throw new TypeError('mountStatus needs the requireToken middleware')
-  const store = createStatusStore({ staleMs, now, limitsFile })
+  const store = createStatusStore({ staleMs, now, limitsFile, isOpen })
   app.locals.status = store
 
   app.post('/status', requireToken, (req, res) => {

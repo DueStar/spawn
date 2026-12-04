@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import WebSocket from 'ws'
 import { listen, loadServer, removeServer, type Office, type ServerModule } from './helpers'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createStatusStore, validateStatus } from '../server/status.js'
@@ -206,6 +206,24 @@ describe('Codex usage limits', () => {
 })
 
 describe('expiry', () => {
+  it('keeps an open session however quiet (its model and context stay known), and drops it once it is closed', () => {
+    let t = 1_000
+    const open = new Set([SID])
+    const s = createStatusStore({ staleMs: 60_000, now: () => t, isOpen: (id: string) => open.has(id) })
+    s.ingest(status())
+    t = 10_000_000
+    expect(s.expireStale()).toEqual([])
+    expect(s.has(SID)).toBe(true)
+    open.clear()
+    expect(s.expireStale()).toHaveLength(1)
+    expect(s.has(SID)).toBe(false)
+  })
+
+  it('the server counts its active sessions as open', () => {
+    const src = readFileSync(join(__dirname, '..', 'server', 'index.js'), 'utf8')
+    expect(src.split('mountStatus(app, {')[1].split('})')[0]).toContain("isOpen: id => sessions.get(id)?.state === 'active'")
+  })
+
   it('drops sessions quiet for staleMs and returns removal events', () => {
     let t = 1_000
     const s = createStatusStore({ staleMs: 60_000, now: () => t })

@@ -62,12 +62,12 @@ describe('sceneLines: log rows', () => {
     const l = sceneLines([{ t: 'appear' }, { t: 'send' }, move('mine', 33), { t: 'ball', shakes: 3 }, { t: 'caught' }], words)
     expect(new Set(l.map(x => x.key)).size).toBe(l.length)
   })
-  it('playback: a row each ~0.9 s, a 딸깍 faster, the first at once', () => {
+  it('playback: a row each ~1.5 s, a 딸깍 faster, the first at once', () => {
     const l = sceneLines([move('wild', 55), move('mine', 33), { t: 'ball', shakes: 2 }, { t: 'caught' }], words)
     const d = rowDelays(l)
     expect(d[0]).toBe(0)
-    expect(d[1]).toBe(900)
-    expect(d[3] - d[2]).toBe(700)
+    expect(d[1]).toBe(1500)
+    expect(d[3] - d[2]).toBe(1100)
     expect(d.every((x, i) => i === 0 || x > d[i - 1])).toBe(true)
   })
 })
