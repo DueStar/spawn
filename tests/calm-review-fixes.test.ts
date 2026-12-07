@@ -53,7 +53,7 @@ describe('M3: the usage labels are never cut', () => {
 describe('M4: hovered and chosen differ in the segmented controls (도감, 박스, 랭킹, 설정)', () => {
   it('hover keeps the words at --ink-2 and never restyles the chosen one', () => {
     const p = css('pokedex.css')
-    expect(p).toContain('.dex-seg button:not(.on):hover, .dex-chips button:not(.on):hover { color: var(--ink-2); background: var(--hover); }')
+    expect(p).toContain('.dex-seg button:not(.on):not([aria-pressed="true"]):hover, .dex-chips button:not(.on):hover { color: var(--ink-2); background: var(--hover); }')
     expect(p).not.toMatch(/\.dex-seg button:hover/)
     expect(decls(p, '.dex-seg button.on, .dex-chips button.on')).toMatch(/color: var\(--ink\)/)
   })
