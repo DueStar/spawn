@@ -18,9 +18,11 @@
 .chat-wild-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 /* the battle (a meeting that knows who met it), under the line: the wild one's HP card, then one card per action,
    close together, no side marks; the result the last card. A card fades in once as the log plays (nothing else moves) */
-.chat-wild { flex-wrap: wrap; }
+/* the line sits in the middle between the box's top and the battle's hairline: 4px above (the padding), 4px below
+   (the row gap; the 8px gap is only across) */
+.chat-wild { flex-wrap: wrap; row-gap: 4px; }
 .chat-wild-more { font-size: var(--t-meta); color: var(--ink-3); margin-left: auto; }
-.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; margin-top: 4px; min-width: 0; color: var(--ink-2); border-top: 1px solid var(--line); }
+.chat-battle { flex: 1 0 100%; display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; min-width: 0; color: var(--ink-2); border-top: 1px solid var(--line); }
 /* the wild one's card: icon, name, Lv, its HP going down as the hits come in */
 .chat-battle-foe { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) 36px; align-items: center; column-gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-s); }
 .chat-battle-foe-name b { color: var(--ink); }
