@@ -103,3 +103,15 @@ describe('connectionTable', () => {
     ])
   })
 })
+
+describe('listClaude: where and with what it runs', () => {
+  it('in spawn\'s own data folder (never where the app started); the main account keeps a CLAUDE_CONFIG_DIR it lives in', async () => {
+    const seen: { env: Record<string, string>; cwd?: string }[] = []
+    const run = async (_f: string, _a: string[], o: { env: Record<string, string>; cwd?: string }) => { seen.push(o); return { code: 0, stdout: '' } }
+    await listClaude({ id: 'main', userDataDir: 'C:/ud', run, command: 'claude.exe', env: { CLAUDE_CONFIG_DIR: 'D:/claude-home', CLAUDECODE: '1', SPAWN_SESSION_ID: 'x' } })
+    expect(seen[0].cwd).toBe('C:/ud')
+    expect(seen[0].env.CLAUDE_CONFIG_DIR).toBe('D:/claude-home')
+    expect(seen[0].env.CLAUDECODE).toBeUndefined()
+    expect(seen[0].env.SPAWN_SESSION_ID).toBeUndefined()
+  })
+})

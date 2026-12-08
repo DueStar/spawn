@@ -26,12 +26,25 @@ export const QuickJump: React.FC<{ entries: JumpEntry[]; current: string | null;
   const found = useMemo(() => jumpMatches(entries, query) as JumpEntry[], [entries, query])
   const pick = found[Math.min(at, found.length - 1)]
 
-  // the focus comes back to where it was when the window closes, whichever way it closes
+  // given up (Esc, a click outside): the focus goes back to where it was. A pick leaves it to the session opened
+  const before = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    const before = document.activeElement as HTMLElement | null
+    before.current = document.activeElement as HTMLElement | null
     input.current?.focus()
-    return () => { if (before && before.isConnected) before.focus() }
+    const inp = input.current, lst = list.current
+    // closed another way (Ctrl+Shift+K again) with the focus left nowhere: back too. A pick moves it on a frame later
+    return () => {
+      const el = before.current
+      const a = document.activeElement
+      const lost = !a || a === document.body || !a.isConnected || a === inp || !!lst?.contains(a)
+      if (lost && el && el.isConnected) el.focus()
+    }
   }, [])
+  const cancel = () => {
+    const el = before.current
+    onClose()
+    if (el && el.isConnected) el.focus()
+  }
   // a new query starts at the top
   useEffect(() => setAt(0), [query])
   // the picked row stays in view
@@ -40,7 +53,7 @@ export const QuickJump: React.FC<{ entries: JumpEntry[]; current: string | null;
   }, [at, found])
 
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); return }
     // (Korean input: the Enter that ends a syllable is not a pick)
     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -55,7 +68,7 @@ export const QuickJump: React.FC<{ entries: JumpEntry[]; current: string | null;
   const optionId = (id: string) => `${listId}-${id}`
 
   return (
-    <div className="resume-backdrop qj-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="resume-backdrop qj-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) { e.preventDefault(); cancel() } }}>
       <div className="resume-modal qj" role="dialog" aria-modal="true" aria-label={t('세션으로 이동')} onKeyDown={onKey}>
         <input
           ref={input}

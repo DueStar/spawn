@@ -1228,19 +1228,21 @@ function registerTerminalIpc() {
   // 설정 › 계정 (electron/accounts.cjs). The list says only whether each extra account is logged in; an account is
   // added by naming it, then the page opens its login tab (`claude auth login` under its config dir, tool 'login')
   const accountsApi = require('./accounts.cjs')
-  const runQuiet = (file, args, { env, timeout }) => new Promise((resolve) => {
+  const runQuiet = (file, args, { env, timeout, cwd }) => new Promise((resolve) => {
     let out = ''
     let done = false
     const finish = (code) => { if (!done) { done = true; resolve({ code, stdout: out }) } }
     try {
-      const p = spawn(file, args, { env, windowsHide: true, shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file) })
+      const p = spawn(file, args, { env, windowsHide: true, ...(cwd ? { cwd } : {}), shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file) })
       p.stdout?.on('data', (d) => { if (out.length < 20_000) out += d })
       p.on('error', () => finish(-1))
       p.on('close', (code) => finish(code ?? -1))
       setTimeout(() => { try { p.kill() } catch {} finish(-1) }, timeout).unref?.()
     } catch { finish(-1) }
   })
-  const accountsChanged = () => { chatHost?.setRoots(); sendToWindows('accounts:changed') }
+  // (설정 › 계정 › 연동된 앱's last check: dropped when the accounts change, below)
+  let connectionsLast = null
+  const accountsChanged = () => { chatHost?.setRoots(); connectionsLast = null; sendToWindows('accounts:changed') }
   const accountsList = async () => {
     const l = accountStore.list()
     const extra = await Promise.all(l.extra.map(async (a) => ({ id: a.id, label: a.label, ...(await accountsApi.authStatus({ id: a.id, userDataDir: app.getPath('userData'), run: runQuiet, command: claudeCommand() })) })))
@@ -1250,7 +1252,6 @@ function registerTerminalIpc() {
   // 설정 › 계정 › 연동된 앱 (electron/connections.cjs): each account's connectors and MCP servers, names and states only.
   // A check runs every account's `claude mcp list` (and Codex's) at once and takes seconds: one at a time, its result
   // kept until the next asks for a new one (`fresh`)
-  let connectionsLast = null
   let connectionsRun = null
   const checkConnections = async () => {
     const C = require('./connections.cjs')
@@ -1258,7 +1259,7 @@ function registerTerminalIpc() {
     const accounts = [{ id: 'main', label: l.main.label || '' }, ...l.extra.map(a => ({ id: a.id, label: a.label || '' }))]
     const [lists, codex] = await Promise.all([
       Promise.all(accounts.map(a => C.listClaude({ id: a.id, userDataDir: app.getPath('userData'), run: runQuiet, command: claudeCommand() }))),
-      C.listCodex({ run: runQuiet }),
+      C.listCodex({ run: runQuiet, cwd: app.getPath('userData') }),
     ])
     const columns = accounts.map((a, i) => ({ id: a.id, label: a.label, tool: 'claude', ok: lists[i].ok, rows: lists[i].rows }))
     if (codex.ok) columns.push({ id: 'codex', label: 'Codex', tool: 'codex', ok: true, rows: codex.rows })

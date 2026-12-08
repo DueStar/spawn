@@ -58,10 +58,13 @@ function parseCodexList(stdout) {
     .map(s => ({ name: s.name, kind: 'local', status: s.enabled === false ? 'off' : 'configured' }))
 }
 
-/** `env` without anything naming an account (the account's own dir is set by accountEnv) */
+/**
+ * `env` as a session gets it (electron/terminals.cjs cleanEnv: no other session's identity). CLAUDE_CONFIG_DIR stays:
+ * when it is set it is where the main account lives (accounts.cjs mainClaudeDir); an extra account's accountEnv sets it
+ */
 function baseEnv(env) {
   const e = { ...env }
-  delete e.CLAUDE_CONFIG_DIR
+  for (const k of Object.keys(e)) if (k === 'CLAUDECODE' || k === 'CLAUDE_PID' || k.startsWith('CLAUDE_CODE_')) delete e[k]
   delete e.SPAWN_ACCOUNT_ID
   delete e.SPAWN_SESSION_ID
   delete e.CLAUDEX_SESSION_ID
@@ -70,9 +73,11 @@ function baseEnv(env) {
 }
 
 /** One account's list: { ok, rows }. `run(file, args, { env, timeout })` → { code, stdout } */
-async function listClaude({ id, userDataDir, run, command, env = process.env }) {
+async function listClaude({ id, userDataDir, run, command, env = process.env, cwd = userDataDir }) {
   try {
-    const r = await run(command, ['mcp', 'list'], { env: { ...baseEnv(env), ...accountEnv(id, userDataDir) }, timeout: TIMEOUT_MS })
+    // (run in a fixed folder no one trusts — spawn's own data folder — so the result is the same wherever the app was
+    // started, and Claude Code starts no folder's stdio servers to check them: they show 확인 안 됨)
+    const r = await run(command, ['mcp', 'list'], { env: { ...baseEnv(env), ...accountEnv(id, userDataDir) }, timeout: TIMEOUT_MS, cwd })
     if (!r || r.code !== 0) return { ok: false, rows: [] }
     return { ok: true, rows: parseClaudeList(r.stdout) }
   } catch {
@@ -81,10 +86,10 @@ async function listClaude({ id, userDataDir, run, command, env = process.env }) 
 }
 
 /** Codex's list: { ok: false } when Codex is not installed or the list fails */
-async function listCodex({ run, env = process.env, platform = process.platform }) {
+async function listCodex({ run, env = process.env, platform = process.platform, cwd }) {
   try {
     const { file, args } = spawnable('codex', ['mcp', 'list', '--json'], env, platform)
-    const r = await run(file, args, { env: baseEnv(env), timeout: TIMEOUT_MS })
+    const r = await run(file, args, { env: baseEnv(env), timeout: TIMEOUT_MS, cwd })
     if (!r || r.code !== 0) return { ok: false, rows: [] }
     const rows = parseCodexList(r.stdout)
     return rows ? { ok: true, rows } : { ok: false, rows: [] }

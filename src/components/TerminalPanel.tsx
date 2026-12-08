@@ -431,7 +431,7 @@ export const TerminalView: React.FC<{ term: TerminalInfo; active: boolean; focus
 
   return (
     <div className="term-wrap" style={{ display: active ? 'contents' : 'none' }}>
-      <div className="term-view" ref={hostRef} style={slot ? { left: `calc(${slot.left} + 12px)`, width: `calc(${slot.width} - 16px)`, right: 'auto' } : undefined} />
+      <div className="term-view" data-terminal={term.id} ref={hostRef} style={slot ? { left: `calc(${slot.left} + 12px)`, width: `calc(${slot.width} - 16px)`, right: 'auto' } : undefined} />
       {searching && (
         <div className="term-search" role="search">
           <input

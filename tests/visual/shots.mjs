@@ -3067,6 +3067,13 @@ const FLOWS = {
       await page.keyboard.press('Control+Shift+J')
       await sleep(200)
       if ((await chosen()) !== waitingSid) bad(`Ctrl+Shift+J opened ${await chosen()}, want the waiting ${waitingSid}`)
+      // (the session whose terminal or chat holds the focus: the pane's terminal id, back to its session)
+      const focusedIn = () => page.evaluate(async () => {
+        const tid = document.activeElement?.closest('[data-terminal]')?.getAttribute('data-terminal')
+        const list = await window.spawn.terminals.list()
+        return list.find(t => t.id === tid)?.sessionId ?? tid ?? null
+      })
+      if ((await focusedIn()) !== waitingSid) bad(`after Ctrl+Shift+J the typing goes to ${await focusedIn()}, want ${waitingSid}`)
       // Ctrl+Shift+K: the window, its input focused, the waiting one first
       await page.locator(`.w-party .w-row[data-sid="${other}"]`).focus()
       await page.keyboard.press('Control+Shift+K')
@@ -3106,6 +3113,7 @@ const FLOWS = {
       if (await page.locator('.qj').count()) bad('Enter did not close it')
       const picked = await chosen()
       if (!picked) bad('Enter opened nothing')
+      else if ((await focusedIn()) !== picked) bad(`after Enter the typing goes to ${await focusedIn()}, want the picked ${picked}`)
       // a click outside closes it
       await page.keyboard.press('Control+Shift+K')
       await sleep(200)
@@ -3161,6 +3169,37 @@ const FLOWS = {
       await page.getByRole('button', { name: 'claude.ai에서 연결하기' }).click()
       await sleep(100)
       if (!(await calls(page)).some(x => x.fn === 'connections.openSettings')) bad('the claude.ai button did nothing')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close().catch(() => {}) }
+    return problems
+  },
+
+  // the quick jump over a working chat: Esc closes the window only (no chat.interrupt) and the composer has the focus back
+  'quick-jump-chat': async ({ browser }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat' })
+      const { page } = app
+      const id = await firstTerm(page)
+      await page.waitForSelector('.chat-composer textarea.chat-input:not(.chat-input-twin)', { timeout: 15_000 })
+      await pushStatus(page, id, { state: 'working', since: fixture.NOW })
+      await sleep(200)
+      await composerField(page).click()
+      await page.keyboard.press('Control+Shift+K')
+      await page.waitForSelector('.qj', { timeout: 3000 })
+      await page.keyboard.press('Escape')
+      await sleep(200)
+      if (await page.locator('.qj').count()) bad('Esc did not close the window')
+      if ((await callsOf(page, 'chat.interrupt')).length) bad('Esc in the quick jump stopped the work')
+      if (!(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')))) bad('the composer did not get the focus back')
+      // Ctrl+Shift+K twice: closed by the key, the focus back in the composer too
+      await page.keyboard.press('Control+Shift+K')
+      await page.waitForSelector('.qj', { timeout: 3000 })
+      await page.keyboard.press('Control+Shift+K')
+      await sleep(200)
+      if (await page.locator('.qj').count()) bad('Ctrl+Shift+K did not close it')
+      if (!(await page.evaluate(() => document.activeElement?.classList.contains('chat-input')))) bad('closed by its key, the focus was lost')
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close().catch(() => {}) }
     return problems
   },

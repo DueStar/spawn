@@ -874,6 +874,16 @@ const Widget: React.FC = () => {
     setJumpOpen(false)
     setTarget(sid)
     setView('terminal'); setExpanded(true)
+    // the typing goes to the session opened (in a split view the other pane's would keep it): its chat's composer when
+    // the chat is shown, else its terminal — once it is drawn
+    const tid = rowById.get(sid)?.terminal?.id
+    if (!tid) return
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const chat = document.querySelector<HTMLElement>(`.chat[data-terminal="${CSS.escape(tid)}"]`)
+      const into = (chat && chat.offsetParent !== null ? chat.querySelector<HTMLElement>('textarea') : null)
+        ?? document.querySelector<HTMLElement>(`.term-view[data-terminal="${CSS.escape(tid)}"] textarea`)
+      into?.focus()
+    }))
   }
   useEffect(() => { if (!tabNote) return; const timer = setTimeout(() => setTabNote(null), 3000); return () => clearTimeout(timer) }, [tabNote])
   // (the chat area's width, for openInTab, which is made before it is measured below)
