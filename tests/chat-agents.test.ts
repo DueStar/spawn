@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { CHIP_KEEP_MS, panelMoment, panelRows, presence, runningAgents, sameChips, type AgentChip } from '../src/chat/agents'
+import { CHIP_KEEP_MS, STRIP_MAX, panelMoment, panelRows, presence, runningAgents, sameChips, stripView, type AgentChip, type ShownChip } from '../src/chat/agents'
 import { AG_CONVO, AG_DEFAULT, AG_MAX, AG_MIN, agentWidth } from '../src/components/chat/AgentPanel'
 import type { ChatItem, LensStatus, RunningAgent, ToolItem } from '../src/chat/types'
 
@@ -47,6 +47,33 @@ describe('runningAgents: the strip\'s chips', () => {
 })
 
 const chip = (id: string, extra: Partial<AgentChip> = {}): AgentChip => ({ id, toolId: `t-${id}`, title: id, type: null, since: 0, tools: 0, background: false, last: null, ...extra })
+
+describe('stripView: two chips, the rest behind +N', () => {
+  const chip = (id: string, since: number, extra: Partial<ShownChip> = {}): ShownChip => ({ id, toolId: `t-${id}`, title: id, type: null, since, tools: 0, background: false, last: null, ...extra })
+  const four = [chip('a', 1), chip('b', 2), chip('c', 3), chip('d', 4)]
+  const ids = (l: ShownChip[]) => l.map(c => c.id)
+  it('two at most', () => { expect(STRIP_MAX).toBe(2) })
+  it('up to two: as given, nothing behind', () => {
+    const two = [chip('b', 2), chip('a', 1)]
+    expect(stripView(two, null)).toEqual({ shown: two, more: [] })
+    expect(stripView([], null)).toEqual({ shown: [], more: [] })
+  })
+  it('more: the newest two shown, the rest newest first', () => {
+    const v = stripView(four, null)
+    expect(ids(v.shown)).toEqual(['d', 'c'])
+    expect(ids(v.more)).toEqual(['b', 'a'])
+  })
+  it('the one waiting for permission comes first, wherever it was', () => {
+    const v = stripView(four, 'a')
+    expect(ids(v.shown)).toEqual(['a', 'd'])
+    expect(ids(v.more)).toEqual(['c', 'b'])
+  })
+  it('a finished chip sorts by when it started, like the others', () => {
+    const v = stripView([chip('a', 1), chip('b', 2, { gone: 50 }), chip('c', 3)], null)
+    expect(ids(v.shown)).toEqual(['c', 'b'])
+    expect(ids(v.more)).toEqual(['a'])
+  })
+})
 
 describe('presence: the chips as drawn', () => {
   it('a finished chip stays where it was for CHIP_KEEP_MS (its 끝남), then goes; a new one joins at the end', () => {
