@@ -38,6 +38,8 @@ const DEFAULTS = Object.freeze({
   app: { openAtLogin: false, startHidden: false, widgetOnTop: true, language: 'auto', workMode: false },
   // the terminals' look, applied to open terminals at once (the text size stays per PC: src/termFont.ts)
   terminal: { scrollback: 5000, font: 'default' },
+  // 오늘 할 일 모아보기 (electron/today.cjs): off by default, it spends the chosen account's usage
+  today: { on: false, account: 'main', model: 'sonnet' },
 })
 
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
@@ -53,6 +55,8 @@ const CHECKS = {
   'app.language': (v) => ['auto', 'ko', 'en', 'ja'].includes(v),
   'terminal.scrollback': (v) => SCROLLBACKS.includes(v),
   'terminal.font': (v) => TERMINAL_FONTS.includes(v),
+  'today.account': (v) => v === 'main' || /^[0-9a-f]{8}$/.test(v),
+  'today.model': (v) => ['sonnet', 'opus', 'haiku'].includes(v),
 }
 
 /** `input` made safe: the shape and types of DEFAULTS, `base` for what it leaves out */

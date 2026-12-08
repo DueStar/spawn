@@ -115,4 +115,4 @@ function connectionTable(columns) {
   return [...byKey.values()].sort((a, b) => rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name))
 }
 
-module.exports = { parseClaudeList, parseCodexList, listClaude, listCodex, connectionTable, TIMEOUT_MS }
+module.exports = { baseEnv, parseClaudeList, parseCodexList, listClaude, listCodex, connectionTable, TIMEOUT_MS }

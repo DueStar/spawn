@@ -6,7 +6,7 @@
  */
 
 export interface Carried {
-  view?: 'terminal' | 'dex' | 'box' | 'today' | 'rank'; target?: string | null; text?: string; dexScroll?: number; dexPick?: { id: number; at: number } | null
+  view?: 'terminal' | 'dex' | 'box' | 'today' | 'rank' | 'board'; target?: string | null; text?: string; dexScroll?: number; dexPick?: { id: number; at: number } | null
   /** The chat view: each session's 채팅 / 터미널 choice (session ids only, at most 24: src/chat/lensMode.ts) */
   chatModes?: Record<string, 'chat' | 'terminal'>
   /** the one 채팅 / 터미널 choice for every session, and the session tabs on the right (src/sessionTabs.ts) */

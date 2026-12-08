@@ -61,12 +61,22 @@ describe('catch cards', () => {
 describe('views', () => {
   it('only the sessions in work mode; every view otherwise', () => {
     expect(visibleViews(true)).toEqual(['terminal'])
-    expect(visibleViews(false)).toEqual(VIEWS)
+    expect(visibleViews(false)).toEqual([...VIEWS])
   })
 
   it('a hidden view gives way to the sessions', () => {
     for (const v of VIEWS) expect(viewIn(v, true)).toBe('terminal')
     for (const v of VIEWS) expect(viewIn(v, false)).toBe(v)
+  })
+
+  it('오늘 할 일 (board): only when its setting is on, right after the sessions, in work mode too', () => {
+    expect(visibleViews(false, true)).toEqual(['terminal', 'board', 'dex', 'box', 'today', 'rank'])
+    expect(visibleViews(true, true)).toEqual(['terminal', 'board'])
+    expect(visibleViews(false)).not.toContain('board')
+    expect(viewIn('board', true, true)).toBe('board')
+    expect(viewIn('board', false, false)).toBe('terminal')
+    // Ctrl+1–5 keep their views
+    expect(VIEWS).toEqual(['terminal', 'dex', 'box', 'today', 'rank'])
   })
 })
 

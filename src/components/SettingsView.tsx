@@ -19,7 +19,7 @@ import { CHAT_VIEW, settingsSections } from '../features'
 import { workModeKeyLabel } from '../workMode'
 import { AccountsSection } from './AccountsSection'
 import { ConnectionsSection } from './ConnectionsSection'
-import { accountAct, useAccounts } from '../accounts'
+import { accountAct, accountLabel, useAccounts } from '../accounts'
 
 export type Section = 'notify' | 'privacy' | 'session' | 'accounts' | 'tools' | 'app' | 'data'
 
@@ -227,6 +227,15 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
           {section === 'accounts' && <>
             <AccountsSection data={accounts} act={accountAct} pickFolder={async () => (await bridge?.terminals.pickFolder()) ?? null} />
             <ConnectionsSection />
+            {/* 오늘 할 일 (electron/today.cjs): off by default, each run spends the chosen account's usage */}
+            <h3>{t('오늘 할 일')}</h3>
+            <Toggle label={t('오늘 할 일 모아보기')} hint={t('연결된 일정·메일·Slack·이슈에서 오늘 할 일을 모아 오늘 할 일 탭에 보여 줘요. 하루 한 번 탭을 열 때와 새로고침할 때만 모으고, 그때마다 아래 계정의 사용량이 들어요(한 번에 Sonnet 기준 약 $0.2). 읽기만 하고 아무것도 보내지 않아요')}
+              on={s.today.on} onChange={v => set('today', { on: v })} />
+            <Choice label={t('모을 계정')} hint={t('그 계정에 연결된 앱만 읽어요')} value={s.today.account}
+              options={[['main', accountLabel(accounts, 'main', t('기본 계정'))] as [string, string], ...(accounts?.extra ?? []).map(a => [a.id, a.label || t('이름 없는 계정')] as [string, string])]}
+              onChange={v => set('today', { account: v })} />
+            <Choice label={t('모델')} hint={t('Sonnet이면 충분해요. Opus는 더 꼼꼼하지만 사용량이 더 들어요')} value={s.today.model}
+              options={[['sonnet', 'Sonnet'], ['opus', 'Opus'], ['haiku', 'Haiku']]} onChange={v => set('today', { model: v })} />
           </>}
 
           {section === 'tools' && <ToolsSection s={s} set={part => set('session', part)} />}

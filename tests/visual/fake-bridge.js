@@ -26,6 +26,7 @@
     session: { defaultCwd: '', model: '', permissionMode: '', confirmClose: true, restoreOnStart: true, tools: [], defaultTool: 'claude', chatView: false, linkPreviews: false, autoSort: false, manualOrderOn: true },
     app: { openAtLogin: false, startHidden: false, widgetOnTop: true, language: 'auto', workMode: !!shot.workMode },
     terminal: { scrollback: 5000, font: 'default' },
+    today: { on: false, account: 'main', model: 'sonnet' },
   }
   for (const k of Object.keys(shot.settings || {})) if (settings[k]) settings[k] = Object.assign({}, settings[k], shot.settings[k])
   const settingsListeners = new Set()
@@ -270,6 +271,12 @@
       list: () => Promise.resolve(shot.accounts || { main: { label: '' }, extra: [], defaultId: 'main', folders: [], canAdd: true }),
       act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
       onChange: () => () => {},
+    },
+    // 오늘 할 일: shot.today ({ last, date }); a run is recorded and gives shot.today.next (or the last again)
+    today: {
+      get: () => Promise.resolve({ last: shot.today?.last ?? null, running: false, date: shot.today?.date ?? '2026-12-08' }),
+      run: () => { record('today.run', []); return Promise.resolve(shot.today?.next ?? shot.today?.last ?? { ok: false, reason: 'none', sources: null }) },
+      open: (url) => { record('today.open', [url]); return Promise.resolve() },
     },
     // 설정 › 계정 › 연동된 앱: shot.connections (none: nothing connected); a fresh check is recorded
     connections: {

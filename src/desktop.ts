@@ -179,6 +179,12 @@ interface spawnBridge {
     act(a: import('./accounts').AccountAction): Promise<{ ok: boolean; reason?: string; id?: string }>
     onChange(fn: () => void): () => void
   }
+  /** 오늘 할 일 (electron/today.cjs): the last result, a run (only with the setting on), a link of the result */
+  today?: {
+    get(): Promise<{ last: import('./today').TodayResult | null; running: boolean; date: string }>
+    run(): Promise<import('./today').TodayResult>
+    open(url: string): Promise<void>
+  }
   /** 설정 › 계정 › 연동된 앱 (electron/connections.cjs): read only, names and states */
   connections?: {
     list(fresh?: boolean): Promise<import('./accounts').ConnectionsInfo>
@@ -274,6 +280,8 @@ export interface AppSettings {
   /** workMode: 업무 모드 (src/workMode.ts) */
   app: { openAtLogin: boolean; startHidden: boolean; widgetOnTop: boolean; language: 'auto' | Lang; workMode: boolean }
   terminal: { scrollback: 1000 | 5000 | 10000; font: TerminalFont }
+  /** 오늘 할 일 모아보기 (electron/today.cjs) */
+  today: { on: boolean; account: string; model: 'sonnet' | 'opus' | 'haiku' }
 }
 /** The terminal font choices (their font stacks: src/termFont.ts) */
 export type TerminalFont = 'default' | 'consolas' | 'cascadia' | 'd2coding'

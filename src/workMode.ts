@@ -31,16 +31,21 @@ export function workModeKeyLabel(mac: boolean = isMac()): string {
 
 /** The app's views, in their Ctrl+1–5 order */
 export const VIEWS = ['terminal', 'dex', 'box', 'today', 'rank'] as const
-export type View = (typeof VIEWS)[number]
+/** 'board': 오늘 할 일 (electron/today.cjs), a view only while its setting is on; no Ctrl+number of its own */
+export type View = (typeof VIEWS)[number] | 'board'
 
-/** The views that can be opened: only the sessions in work mode (도감 / 박스 / 기록 / 랭킹 hidden) */
-export function visibleViews(workMode: boolean): readonly View[] {
-  return workMode ? ['terminal'] : VIEWS
+/**
+ * The views that can be opened: only the sessions in work mode (도감 / 박스 / 기록 / 랭킹 hidden); 오늘 할 일 right after
+ * the sessions while it is on (a work tool: in work mode too)
+ */
+export function visibleViews(workMode: boolean, board = false): readonly View[] {
+  const base: View[] = workMode ? ['terminal'] : [...VIEWS]
+  return board ? [base[0], 'board', ...base.slice(1)] : base
 }
 
 /** The view on screen: a hidden one gives way to the sessions */
-export function viewIn(view: View, workMode: boolean): View {
-  return visibleViews(workMode).includes(view) ? view : 'terminal'
+export function viewIn(view: View, workMode: boolean, board = false): View {
+  return visibleViews(workMode, board).includes(view) ? view : 'terminal'
 }
 
 /** The game events that pop up as a card (the ?toast window): none in work mode */

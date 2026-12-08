@@ -22,6 +22,8 @@ const asst = (text: string) => line({ timestamp: TS, type: 'response_item', payl
 const started = line({ timestamp: TS, type: 'event_msg', payload: { type: 'task_started' } })
 const complete = line({ timestamp: TS, type: 'event_msg', payload: { type: 'task_complete', duration_ms: 1200 } })
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
+/** until `ok()` holds (a loaded machine reads slower), at most 5 s */
+async function until(ok: () => boolean) { for (let i = 0; i < 250 && !ok(); i++) await wait(20) }
 
 function setup() {
   const root = tempDir()
@@ -41,13 +43,13 @@ describe('createCodexLens', () => {
     writeFileSync(s.file, user('hello') + started + asst('hi there'))
     s.lens.setTerminals([{ id: 'T1', file: s.file, cwd: 'C:\proj', status: 'running', createdAt: 1 }])
     s.lens.open('T1')
-    await wait(120)
+    await until(() => (s.last('reset')?.items.length ?? 0) > 0)
     const reset = s.last('reset')
     expect(reset.items.map((i: any) => [i.kind, i.text])).toEqual([['user', 'hello'], ['text', 'hi there']])
     expect(reset.status.source).toBe('codex')
     expect(s.status().state).toBe('working')
     appendFileSync(s.file, complete)
-    await wait(150)
+    await until(() => s.status().state === 'idle')
     expect(s.status().state).toBe('idle')
     expect(s.last('upsert').items.map((i: any) => i.kind)).toEqual(['turn-end'])
     s.lens.dispose()
@@ -60,7 +62,7 @@ describe('createCodexLens', () => {
     s.lens.open('T1')
     expect(s.last('reset').items).toEqual([])
     s.lens.setTerminals([{ id: 'T1', file: s.file, cwd: 'C:\proj', status: 'running', createdAt: 1 }])
-    await wait(120)
+    await until(() => (s.last('reset')?.items.length ?? 0) > 0)
     expect(s.last('reset').items.map((i: any) => i.text)).toEqual(['later'])
     s.lens.dispose()
   })
@@ -81,7 +83,7 @@ describe('createCodexLens', () => {
     writeFileSync(outside, user('secret'))
     s.lens.setTerminals([{ id: 'T1', file: outside, cwd: 'C:\proj', status: 'running', createdAt: 1 }])
     s.lens.open('T1')
-    await wait(120)
+    await until(() => !!s.status()?.banner)
     expect(s.last('reset').items).toEqual([])
     expect(s.status().banner).toEqual({ reason: 'mapping' })
     expect(await codexFileAllowed(outside, s.sessions)).toBe(false)

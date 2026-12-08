@@ -137,6 +137,12 @@ contextBridge.exposeInMainWorld('spawn', {
     onChange: (fn) => { const h = () => fn(); ipcRenderer.on('accounts:changed', h); return () => ipcRenderer.removeListener('accounts:changed', h) },
   },
   // 설정 › 계정 › 연동된 앱 (electron/connections.cjs): names and states only, read from the tools' own lists
+  // 오늘 할 일 (electron/today.cjs): the last result, and a run (only with the setting on)
+  today: {
+    get: () => ipcRenderer.invoke('today:get'),
+    run: () => ipcRenderer.invoke('today:run'),
+    open: (url) => ipcRenderer.invoke('today:open', String(url)),
+  },
   connections: {
     list: (fresh) => ipcRenderer.invoke('connections:list', { fresh: !!fresh }),
     openSettings: () => ipcRenderer.invoke('connections:open-settings'),

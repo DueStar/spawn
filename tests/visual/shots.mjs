@@ -3126,6 +3126,48 @@ const FLOWS = {
 
   // 설정 › 계정 › 연동된 앱 (src/components/ConnectionsSection.tsx): a row an app, a column an account, the states in
   // words; 다시 확인 asks for a fresh check; no URL or command anywhere
+  // 오늘 할 일: the tab shows only with its setting on (in 업무 모드 too); a today's result is not run again; the
+  // sections that need auth say so with 연결하기; a linked item opens through the bridge
+  'today-board': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      const last = {
+        ok: true, date: '2026-12-08', account: 'main', model: 'opus', at: Date.now() - 5 * 60_000, cost: 0.19,
+        sources: { calendar: 'needs-auth', mail: 'absent', slack: 'connected', issues: 'connected' },
+        data: {
+          calendar: [], mail: [],
+          slack: [{ channel: '#design', from: 'Mina', text: 'Can you review the new onboarding flow before 3pm?', link: 'https://example.slack.com/archives/C1/p1' }],
+          issues: [{ key: 'WEB-142', title: 'Hero headline wraps badly on mobile', status: 'In Progress', link: 'https://example.atlassian.net/browse/WEB-142' }, { key: 'WEB-139', title: 'Add Japanese locale to the pricing page', status: 'To Do' }],
+        },
+      }
+      app = await openApp(browser, { settings: { today: { on: true, account: 'main', model: 'opus' } }, today: { last, date: '2026-12-08' } })
+      const { page } = app
+      const shot = async (name) => { if (opts?.out) await page.screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+      const tab = page.locator('.w-view-tabs button', { hasText: '오늘 할 일' })
+      if (!(await tab.count())) bad('no 오늘 할 일 tab with the setting on')
+      await tab.click()
+      await page.waitForSelector('.board-grid', { timeout: 10_000 })
+      await sleep(200)
+      await shot('flow-today-board.png')
+      if ((await calls(page)).some(x => x.fn === 'today.run')) bad('a result of today was run again')
+      const offs = await page.locator('.board-off').allInnerTexts()
+      if (!offs.some(x => x.includes('인증 필요')) || !offs.some(x => x.includes('연결된 앱 없음'))) bad(`the off sections say ${offs.join(' / ')}`)
+      if ((await page.locator('.board-item').count()) !== 3) bad('want 3 items')
+      await page.locator('button.board-item').first().click()
+      if (!(await calls(page)).some(x => x.fn === 'today.open')) bad('a linked item did not open')
+      // 업무 모드: the tab stays
+      await page.keyboard.press('Control+Shift+H')
+      await sleep(300)
+      if (!(await page.locator('.w-view-tabs button', { hasText: '오늘 할 일' }).count())) bad('the tab is gone in 업무 모드')
+    } catch (err) {
+      bad(String(err.message).split('\n')[0])
+    } finally {
+      if (app) await app.ctx.close()
+    }
+    return problems
+  },
   'connections': async ({ browser, opts }) => {
     const problems = []
     const bad = m => problems.push(m)
@@ -6547,7 +6589,7 @@ const flowPageErrors = []
  * update state (an update on offer); ended: the index of a terminal that has exited (its session ended);
  * noMon: the last n sessions have no Pokémon yet (fixture.snapshotNoMon)
  */
-async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null } = {}) {
+async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null, today = null } = {}) {
   const base0 = twelve ? fixture.terminals12 : fixture.terminals
   // chat: a conversation's name (chatFixture.mjs), or null for armed terminals with nothing to show;
   // left out: no terminal has the chat key (the app as 1.4.0). chatMode: 채팅 chosen in the carry
@@ -6567,6 +6609,7 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
     // (설정 › 계정: the accounts the page lists; their limits ride on the snapshot below)
     ...(accounts ? { accounts: accounts.info } : {}),
     ...(connections ? { connections } : {}),
+    ...(today ? { today } : {}),
   }
   // (a conversation's wild Pokémon: its game events in the snapshot; pushDex sends more, kept for a reload)
   let snapshot = withDex(twelve ? fixture.snapshot12 : noMon ? fixture.snapshotNoMon(noMon) : fixture.snapshot, chat ? chatFixture.wild(chat, shot.terminals[0].sessionId) : null)

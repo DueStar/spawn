@@ -1272,6 +1272,42 @@ function registerTerminalIpc() {
   }))
   // the claude.ai page where connectors are connected (a fixed address, never one from the page)
   ipcMain.handle('connections:open-settings', guard(() => { shell.openExternal('https://claude.ai/settings/connectors') }))
+  // 오늘 할 일 (electron/today.cjs): only with 설정 › 오늘 할 일 모아보기 on (it spends that account's usage); one run
+  // at a time; the last result kept in today.json ({ date, account, model, at, ok, reason?, data?, sources, cost })
+  const todayFile = () => path.join(app.getPath('userData'), 'today.json')
+  const todayRead = () => { try { return JSON.parse(fs.readFileSync(todayFile(), 'utf8')) } catch { return null } }
+  let todayRun = null
+  const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  ipcMain.handle('today:get', guard(() => ({ last: todayRead(), running: !!todayRun, date: localDate() })))
+  // a link of the last result only (never an address the page makes up), in the browser
+  ipcMain.handle('today:open', guard((url) => {
+    const last = todayRead()
+    const links = Object.values(last?.data ?? {}).flat().map(x => x?.link).filter(Boolean)
+    if (typeof url === 'string' && /^https?:\/\//i.test(url) && links.includes(url)) shell.openExternal(url)
+  }))
+  ipcMain.handle('today:run', guard(async () => {
+    const st = appSettings().today
+    if (!st.on) return { ok: false, reason: 'off' }
+    if (todayRun) return todayRun
+    todayRun = (async () => {
+      const T = require('./today.cjs')
+      const C = require('./connections.cjs')
+      const ud = app.getPath('userData')
+      const account = accountStore.known().includes(st.account) ? st.account : 'main'
+      const env = { ...C.baseEnv(process.env), ...accountsApi.accountEnv(account, ud) }
+      delete env.SPAWN_ACCOUNT_ID
+      const date = localDate()
+      const r = await T.runToday({
+        command: claudeCommand(), env, cwd: ud, model: st.model, date,
+        lang: cardLang(appSettings().app.language, app.getLocale()), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        spawn, writeJson: async (f, v) => fs.promises.writeFile(f, JSON.stringify(v)),
+      })
+      const saved = { date, account, model: st.model, at: Date.now(), ...r }
+      try { await fs.promises.writeFile(todayFile(), JSON.stringify(saved)) } catch {}
+      return saved
+    })().catch(() => ({ ok: false, reason: 'fill' })).finally(() => { todayRun = null })
+    return todayRun
+  }))
   ipcMain.handle('accounts:act', guard(async (a) => {
     if (!a || typeof a !== 'object') return { ok: false, reason: 'bad' }
     const id = typeof a.id === 'string' ? a.id : ''

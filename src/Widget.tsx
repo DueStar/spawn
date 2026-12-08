@@ -52,7 +52,8 @@ import { fitFracs, fracsFor, MIN_PANE_W, moveEdge, panesFor, paneStyle, snapEdge
 import { noteMount, useWarm, warmNeeded } from './chat/termWarm'
 import type { ComposerControl, ComposerHandle } from './components/chat/Composer'
 import { ChatBoundary } from './components/ChatBoundary'
-import { BoxIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
+import { TodayBoard } from './components/TodayBoard'
+import { ChecklistIcon, BoxIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
 // The views and the terminal (xterm) are their own chunks: the widget's first
 // paint needs none of them. They are fetched right after it (preloadViews), so
 // opening one later does not wait.
@@ -367,7 +368,7 @@ const Widget: React.FC = () => {
   // Ctrl+Tab, Ctrl+Shift+Tab / T / W (⌘⇧[ / ⌘⇧] / ⌘T / ⌘W): sessions (below). The map is src/keys.ts
   // Ctrl+Shift+H (⌘⇧H): 업무 모드 on and off (in 업무 모드 only the sessions view opens)
   useEffect(() => {
-    const views = visibleViews(workMode)
+    const views = visibleViews(workMode, settings.today?.on === true)
     const onKey = (e: KeyboardEvent) => {
       const action = appShortcut(e)
       // Ctrl+= / Ctrl+- / Ctrl+0 (⌘ on macOS): the one text size, anywhere in the window. Taken here,
@@ -463,7 +464,7 @@ const Widget: React.FC = () => {
   const [viewState, setViewState] = useState<View>(() => readCarry().view ?? 'terminal')
   // 업무 모드 shows only the sessions: a hidden view gives way at once (no frame of it), and
   // is left for the sessions view for good (turning the mode off does not bring it back)
-  const view = viewIn(viewState, workMode)
+  const view = viewIn(viewState, workMode, settings.today?.on === true)
   // Noted for the carry at once: opening the window from the widget swaps pages before React re-renders
   const setView = (v: View) => { carried.current = { ...carried.current, view: v }; setViewState(v) }
   useEffect(() => { if (view !== viewState) setView(view) }, [view, viewState]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1973,6 +1974,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             {/* The views: icon and name, the names dropped only while the bar is too narrow for them */}
             <div className={`w-view-switch w-view-tabs${viewsCompact ? ' w-view-icons' : ''}`}>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'terminal' ? ' on' : ''}`} onClick={() => setView('terminal')} title={t('세션 ({key})', { key: modCombo('1') })} aria-label={t('세션')}><TerminalIcon size={14} />{!viewsCompact && t('세션')}</button>
+              {/* 오늘 할 일: only while its setting is on, in 업무 모드 too (src/workMode.ts visibleViews) */}
+              {settings.today?.on && <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'board' ? ' on' : ''}`} onClick={() => setView('board')} title={t('오늘 할 일')} aria-label={t('오늘 할 일')}><ChecklistIcon size={14} />{!viewsCompact && t('오늘 할 일')}</button>}
               {/* 업무 모드: the sessions view alone (src/workMode.ts visibleViews) */}
               {!workMode && <>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'dex' ? ' on' : ''}`} onClick={() => setView('dex')} title={t('도감 ({key})', { key: modCombo('2') })} aria-label={t('도감')}><DexIcon size={14} />{!viewsCompact && t('도감')}{hasNew && <span className="w-new-dot" aria-label={t('새로 잡은 포켓몬')} />}</button>
@@ -2099,6 +2102,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             {view === 'dex' && <div className="w-dex-body"><PokedexView /></div>}
             {view === 'box' && <div className="w-dex-body"><BoxView /></div>}
             {view === 'today' && <div className="w-dex-body"><TodayLog /></div>}
+            {view === 'board' && <div className="w-dex-body"><TodayBoard /></div>}
             {view === 'rank' && <div className="w-dex-body"><LeaderboardView /></div>}
           </Suspense>
           {/* (the 변경 사항 panel's width for the chat pane and the panel; folded for it, the terminals keep the box they

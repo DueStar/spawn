@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   session: { defaultCwd: '', model: '', permissionMode: '', confirmClose: true, restoreOnStart: true, tools: [], defaultTool: 'claude', chatView: true, chatViewOn: false, linkPreviews: false, autoSort: false, manualOrderOn: false },
   app: { openAtLogin: false, startHidden: false, widgetOnTop: true, language: 'auto', workMode: false },
   terminal: { scrollback: 5000, font: 'default' },
+  today: { on: false, account: 'main', model: 'sonnet' },
 }
 
 /** 업무 모드 on the page's root element (src/workMode.ts), for the CSS */
