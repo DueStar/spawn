@@ -89,6 +89,8 @@ import { TextSizeControl } from './components/TextSizeControl'
 import type { SessionInfo } from './types'
 import { t, josa, nameOf, locale, lang } from './i18n'
 import { appShortcut, wheelFontStep } from './keys'
+import { nextWaiting } from './quickJump'
+import { QuickJump, type JumpEntry } from './components/QuickJump'
 import { isMac, modCombo, platformWord } from './platform'
 import { termDim, termText } from './termMetrics'
 import { promptRow, renameReady } from './chat/promptRow'
@@ -395,6 +397,24 @@ const Widget: React.FC = () => {
         const at = Math.max(0, list.findIndex(r => r.sessionId === shown?.sessionId))
         setTarget(list[(at + (action === 'prevTab' ? -1 : 1) + list.length) % list.length].sessionId)
         setView('terminal'); setExpanded(true)
+        return
+      }
+      // The quick jump (src/quickJump.ts): Ctrl+Shift+K (⌘K) the list of open sessions, Ctrl+Shift+J (⌘J) the next
+      // one waiting on the trainer, in the left panel's order, whether 자동 정렬 is on or not
+      if (action === 'quickJump') {
+        e.preventDefault(); e.stopPropagation()
+        if (!e.repeat) setJumpOpen(o => !o)
+        return
+      }
+      if (action === 'nextWaiting') {
+        e.preventDefault(); e.stopPropagation()
+        if (e.repeat) return
+        const open = listIds.filter(id => rowById.get(id)?.terminal?.status === 'running')
+        const waiting = new Set(open.filter(id => { const r = rowById.get(id)!; return bucketOf({ id, mood: r.mood, asking: !!r.terminal?.asking }) === 0 }))
+        const here = expanded && view === 'terminal' ? shown?.sessionId ?? null : null
+        const next = nextWaiting(open, waiting, here)
+        if (!next) { setTabNote(t('지금 확인이 필요한 세션이 없어요')); return }
+        openFromJump(next)
         return
       }
       if (action === 'newTab' || action === 'closeTab') {
@@ -848,6 +868,13 @@ const Widget: React.FC = () => {
     setTabsState(cur => { const next = pruneTabs(cur, new Set(withTerminal.map(r => r.sessionId))); if (next !== cur) writeCarry({ tabs: next }); return next })
   }, [aliveKey, reopening]) // eslint-disable-line react-hooks/exhaustive-deps
   const [tabNote, setTabNote] = useState<string | null>(null)
+  // the quick jump's window (Ctrl+Shift+K, ⌘K)
+  const [jumpOpen, setJumpOpen] = useState(false)
+  const openFromJump = (sid: string) => {
+    setJumpOpen(false)
+    setTarget(sid)
+    setView('terminal'); setExpanded(true)
+  }
   useEffect(() => { if (!tabNote) return; const timer = setTimeout(() => setTabNote(null), 3000); return () => clearTimeout(timer) }, [tabNote])
   // (the chat area's width, for openInTab, which is made before it is measured below)
   const roomRef = useRef(Number.POSITIVE_INFINITY)
@@ -2172,6 +2199,29 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
       {notesOpen && !workMode && <PatchNotesHistory onClose={() => setNotesOpen(false)} />}
       {feedbackOpen && <FeedbackPin view={expanded ? view : 'widget'} onClose={closeFeedback} />}
       {settingsOpen && <SettingsView at={settingsAt} onClose={() => { setSettingsOpen(false); setSettingsAt(undefined) }} version={update?.current} onFeedback={() => { setSettingsOpen(false); setSettingsAt(undefined); setFeedbackOpen(true) }} />}
+      {jumpOpen && (
+        <QuickJump
+          current={expanded && view === 'terminal' ? shown?.sessionId ?? null : null}
+          entries={listIds.flatMap((sid): JumpEntry[] => {
+            const r = rowById.get(sid)
+            if (!r || r.terminal?.status !== 'running') return []
+            const parts = sessionRowParts({ title: r.title, name: r.name, project: r.project, level: null, helpers: 0, noPokemon: noPokemon(r), shell: r.shell }, workMode)
+            const waiting = bucketOf({ id: sid, mood: r.mood, asking: !!r.terminal.asking }) === 0
+            return [{
+              id: sid,
+              // (named as its row is: the trainer's name for it, else 새 세션)
+              label: r.title ?? t('새 세션'),
+              project: r.project, branch: r.branch ?? null, waiting,
+              state: waiting ? 'wait' : r.mood === 'working' ? 'run' : 'idle',
+              picture: parts.picture === 'shell' ? <span className="qj-glyph">&gt;_</span>
+                : parts.picture === 'glyph' ? <span className="qj-glyph"><TerminalIcon size={14} /></span>
+                : <img src={r.sprite} alt="" draggable={false} />,
+            }]
+          })}
+          onPick={openFromJump}
+          onClose={() => setJumpOpen(false)}
+        />
+      )}
       {mode === 'widget' && <ResizeGrip />}
     </div>
   )

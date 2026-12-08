@@ -4,10 +4,10 @@
  * Windows: Ctrl, as it has always been — Ctrl+1–5 views, Ctrl+Alt+←/→ the previous / next
  * view, Ctrl+Tab / Ctrl+Shift+Tab sessions, Ctrl+Shift+T / W new and close (Ctrl+T and
  * Ctrl+W stay Claude Code's), Ctrl+Shift+H 업무 모드 (src/workMode.ts), Ctrl+F find,
- * Ctrl+= / - / 0 text size, Ctrl+V paste, Ctrl+C copy when text is selected (else it is ^C
+ * Ctrl+= / - / 0 text size, Ctrl+Shift+K / J the quick jump (src/quickJump.ts), Ctrl+V paste, Ctrl+C copy when text is selected (else it is ^C
  * for Claude).
  *
- * macOS: ⌘, as Mac apps do — ⌘1–5, ⌘⌥←/→, ⌘⇧[ / ⌘⇧], ⌘T / ⌘W, ⌘⇧H, ⌘F, ⌘= / - / 0, ⌘V,
+ * macOS: ⌘, as Mac apps do — ⌘1–5, ⌘⌥←/→, ⌘⇧[ / ⌘⇧], ⌘T / ⌘W, ⌘⇧H, ⌘F, ⌘K / ⌘J, ⌘= / - / 0, ⌘V,
  * ⌘C. (⌘⇧H is free: the menu has ⌘H hide and ⌥⌘H hide others, not ⌘⇧H.)
  * Every Ctrl key there is the session's: Ctrl+C is always the interrupt, Ctrl+V reaches
  * Claude Code (it pastes a screenshot with it).
@@ -23,6 +23,7 @@ export type AppShortcut =
   | 'prevTab' | 'nextTab' | 'newTab' | 'closeTab'
   | 'workMode'
   | 'find' | 'fontUp' | 'fontDown' | 'fontReset'
+  | 'quickJump' | 'nextWaiting'
 
 type Keys = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
@@ -41,10 +42,15 @@ export function appShortcut(e: Keys): AppShortcut | null {
     if (shift && !alt && e.code === 'BracketRight') return 'nextTab'
     if (!shift && !alt && e.code === 'KeyT') return 'newTab'
     if (!shift && !alt && e.code === 'KeyW') return 'closeTab'
+    if (!shift && !alt && e.code === 'KeyK') return 'quickJump'
+    if (!shift && !alt && e.code === 'KeyJ') return 'nextWaiting'
   } else {
     if (!alt && e.key === 'Tab') return shift ? 'prevTab' : 'nextTab'
     if (shift && !alt && e.code === 'KeyT') return 'newTab'
     if (shift && !alt && e.code === 'KeyW') return 'closeTab'
+    // the quick jump: Ctrl+Shift+K the list, Ctrl+Shift+J the next session waiting (Ctrl+K / Ctrl+J stay Claude Code's)
+    if (shift && !alt && e.code === 'KeyK') return 'quickJump'
+    if (shift && !alt && e.code === 'KeyJ') return 'nextWaiting'
   }
   if (!alt && !shift && /^[1-5]$/.test(e.key)) return `view${e.key}` as AppShortcut
   if (!shift && !alt && e.code === 'KeyF') return 'find'
@@ -93,4 +99,10 @@ export function wheelFontStep(
   if (!isMac() || !e.ctrlKey) return null
   if (e.deltaY === 0 || now - lastPinchAt < PINCH_STEP_MS) return { step: 0, pinchAt: lastPinchAt }
   return { step: e.deltaY < 0 ? 1 : -1, pinchAt: now }
+}
+
+/** The quick jump's keys as tooltips and the jump window name them: Ctrl+Shift+K / J, ⌘K / ⌘J on macOS */
+export function jumpCombo(which: 'open' | 'next'): string {
+  const letter = which === 'open' ? 'K' : 'J'
+  return isMac() ? `⌘${letter}` : `Ctrl+Shift+${letter}`
 }

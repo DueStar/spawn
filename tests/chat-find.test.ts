@@ -234,9 +234,10 @@ describe('the keys and the source', () => {
     // the find state per terminal, in memory, let go with the session
     expect(code(read('src', 'components', 'chat', 'FindBar.tsx'))).toMatch(/onChatForget\(id => memory\.delete\(id\)\)/)
   })
-  it('src/keys.ts is as release 1.4.0 has it (cff52ac), and Widget\'s capture handler lets find through', () => {
+  it('src/keys.ts is as release 1.4.0 has it (cff52ac) plus the quick jump\'s keys, and Widget\'s capture handler lets find through', () => {
     const s = read('src', 'keys.ts').replace(/\r\n/g, '\n')
-    expect(createHash('sha256').update(s).digest('hex')).toBe('6860c1e0393e3bf798ec6377f18369de23d3a57440aadb7cc678b5483bcd94a2')
+    // (1.11.4 added Ctrl+Shift+K / J, ⌘K / ⌘J and jumpCombo; find's own lines are untouched)
+    expect(createHash('sha256').update(s).digest('hex')).toBe('1cd541ceaf50c777261b31878ec567cfa939c665bd5dd22df503f29283847e3b')
     const w = code(read('src', 'Widget.tsx'))
     expect(w).not.toMatch(/action === 'find'/)
   })

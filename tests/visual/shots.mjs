@@ -3048,6 +3048,74 @@ const FLOWS = {
     }
     return problems
   },
+  // the quick jump (src/components/QuickJump.tsx): Ctrl+Shift+K the list (waiting first), typing filters, Enter
+  // opens, Esc closes and gives the focus back; Ctrl+Shift+J opens the session waiting on the trainer
+  'quick-jump': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      const waitingSid = await page.$eval('.w-party .w-row.mood-needs-you', el => el.getAttribute('data-sid')).catch(() => null)
+      if (!waitingSid) throw new Error('no needs-you row in the fixture')
+      const chosen = () => page.$eval('.w-party .w-row.chosen', el => el.getAttribute('data-sid')).catch(() => null)
+      // Ctrl+Shift+J: to the waiting one
+      const other = await page.$$eval('.w-party .w-row', (els, w) => els.map(el => el.getAttribute('data-sid')).find(s => s !== w), waitingSid)
+      await page.locator(`.w-party .w-row[data-sid="${other}"]`).click()
+      await sleep(150)
+      await page.keyboard.press('Control+Shift+J')
+      await sleep(200)
+      if ((await chosen()) !== waitingSid) bad(`Ctrl+Shift+J opened ${await chosen()}, want the waiting ${waitingSid}`)
+      // Ctrl+Shift+K: the window, its input focused, the waiting one first
+      await page.locator(`.w-party .w-row[data-sid="${other}"]`).focus()
+      await page.keyboard.press('Control+Shift+K')
+      await sleep(250)
+      if (!(await page.locator('.qj').count())) throw new Error('Ctrl+Shift+K opened no window')
+      if (!(await page.evaluate(() => document.activeElement?.classList.contains('qj-input')))) bad('the input is not focused')
+      const opts1 = page.locator('.qj-item')
+      const n = await opts1.count()
+      const open = await page.locator('.w-party .w-row').count()
+      if (n < 2 || n > open) bad(`${n} entries for ${open} rows`)
+      if (!(await opts1.first().locator('.qj-state.wait').count())) bad('the waiting session is not first')
+      if ((await opts1.first().getAttribute('aria-selected')) !== 'true') bad('the first entry is not picked')
+      const box = await page.locator('.qj').boundingBox()
+      const vp = page.viewportSize()
+      if (!box || box.y < 0 || box.y + box.height > vp.height || box.x < 0 || box.x + box.width > vp.width) bad(`the window is out of view: ${JSON.stringify(box)}`)
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-quick-jump.png'), animations: 'disabled', caret: 'hide' })
+      // ↓ moves the pick; Esc closes, the focus back on the row it came from
+      await page.keyboard.press('ArrowDown')
+      if ((await opts1.nth(1).getAttribute('aria-selected')) !== 'true') bad('↓ did not move the pick')
+      await page.keyboard.press('Escape')
+      await sleep(150)
+      if (await page.locator('.qj').count()) bad('Esc did not close it')
+      const back = await page.evaluate(() => document.activeElement?.getAttribute('data-sid'))
+      if (back !== other) bad(`after Esc the focus is on ${back}, want the row ${other}`)
+      // typing: a word of the fixture's title finds only that one; Enter opens it
+      await page.keyboard.press('Control+Shift+K')
+      await sleep(200)
+      await page.keyboard.type('shop-web')
+      await sleep(100)
+      const found = await page.locator('.qj-item').count()
+      if (found < 1 || found >= n) bad(`'shop-web' left ${found} of ${n}`)
+      await page.keyboard.type('zzzz')
+      if (!(await page.locator('.qj-empty').count())) bad('no "nothing found" line for a query that finds none')
+      for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace')
+      await page.keyboard.press('Enter')
+      await sleep(200)
+      if (await page.locator('.qj').count()) bad('Enter did not close it')
+      const picked = await chosen()
+      if (!picked) bad('Enter opened nothing')
+      // a click outside closes it
+      await page.keyboard.press('Control+Shift+K')
+      await sleep(200)
+      await page.mouse.click(10, (page.viewportSize().height) - 10)
+      await sleep(150)
+      if (await page.locator('.qj').count()) bad('a click outside did not close it')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close().catch(() => {}) }
+    return problems
+  },
+
   'session-order': async ({ browser, opts }) => {
     const problems = []
     const bad = m => problems.push(m)

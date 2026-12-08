@@ -55,6 +55,11 @@ describe('appShortcut on Windows (as it has always been)', () => {
     ['Ctrl+W stays Claude Code\'s', key('w', 'KeyW', C), null],
     ['Ctrl+Shift+Alt+T', key('T', 'KeyT', { ...CS, alt: true }), null],
     ['Ctrl+F', key('f', 'KeyF', C), 'find'],
+    ['Ctrl+Shift+K (quick jump)', key('K', 'KeyK', CS), 'quickJump'],
+    ['Ctrl+Shift+K on a Korean layout', key('ㅏ', 'KeyK', CS), 'quickJump'],
+    ['Ctrl+Shift+J (next waiting)', key('J', 'KeyJ', CS), 'nextWaiting'],
+    ["Ctrl+K stays Claude Code's", key('k', 'KeyK', C), null],
+    ["Ctrl+J stays Claude Code's", key('j', 'KeyJ', C), null],
     ['Ctrl+F on a Korean layout', key('ㄹ', 'KeyF', C), 'find'],
     ['Ctrl+Shift+F', key('F', 'KeyF', CS), null],
     ['Ctrl+=', key('=', 'Equal', C), 'fontUp'],
@@ -89,6 +94,8 @@ describe('Windows: the same answer as the 1.3.52 handlers (before src/keys.ts), 
     if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'KeyT' || e.code === 'KeyW')) return e.code === 'KeyT' ? 'newTab' : 'closeTab'
     if (e.ctrlKey && !e.altKey && !e.shiftKey && /^[1-5]$/.test(e.key)) return `view${e.key}`
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.code === 'KeyF') return 'find'
+    // (added in 1.11.4: the quick jump, Ctrl+Shift+K / J, keys nothing took before)
+    if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'KeyK' || e.code === 'KeyJ')) return e.code === 'KeyK' ? 'quickJump' : 'nextWaiting'
     if (e.ctrlKey && !e.altKey && (e.key === '=' || e.key === '+')) return 'fontUp'
     if (e.ctrlKey && !e.altKey && e.key === '-') return 'fontDown'
     if (e.ctrlKey && !e.altKey && e.key === '0') return 'fontReset'
@@ -140,6 +147,10 @@ describe('appShortcut on macOS', () => {
     ['⌘T on a Korean layout', key('ㅅ', 'KeyT', M), 'newTab'],
     ['⌘⇧T', key('T', 'KeyT', MS), null],
     ['⌘F', key('f', 'KeyF', M), 'find'],
+    ['⌘K (quick jump)', key('k', 'KeyK', M), 'quickJump'],
+    ['⌘J (next waiting)', key('j', 'KeyJ', M), 'nextWaiting'],
+    ['⌘⇧K is not one', key('K', 'KeyK', MS), null],
+    ["Ctrl+K is the session's", key('k', 'KeyK', C), null],
     ['⌘=', key('=', 'Equal', M), 'fontUp'],
     ['⌘⇧= (+)', key('+', 'Equal', MS), 'fontUp'],
     ['⌘-', key('-', 'Minus', M), 'fontDown'],

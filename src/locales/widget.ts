@@ -313,6 +313,15 @@ const en: Record<string, string> = {
   '{name} 계정 · 눌러서 바꾸기': '{name} account · click to change',
   '계정을 바꾸는 중이에요…': 'Changing the account…',
   '계정을 바꾸지 못했어요 ({reason})': 'Couldn’t change the account ({reason})',
+  // the quick jump (src/components/QuickJump.tsx)
+  '세션으로 이동': 'Go to session',
+  '세션 이름, 폴더, 브랜치로 찾기': 'Find by session name, folder or branch',
+  '열린 세션': 'Open sessions',
+  '찾는 세션이 없어요': 'No session matches',
+  '열린 세션이 없어요': 'No open sessions',
+  '↑↓ 이동 · Enter 열기 · Esc 닫기': '↑↓ move · Enter open · Esc close',
+  '다음 확인 필요 {key}': 'Next that needs you {key}',
+  '지금 확인이 필요한 세션이 없어요': 'No session needs you right now',
 }
 
 const ja: Record<string, string> = {
@@ -628,6 +637,15 @@ const ja: Record<string, string> = {
   '{name} 계정 · 눌러서 바꾸기': '{name} アカウント · クリックで変更',
   '계정을 바꾸는 중이에요…': 'アカウントを変えています…',
   '계정을 바꾸지 못했어요 ({reason})': 'アカウントを変えられませんでした ({reason})',
+  // the quick jump (src/components/QuickJump.tsx)
+  '세션으로 이동': 'セッションへ移動',
+  '세션 이름, 폴더, 브랜치로 찾기': 'セッション名・フォルダ・ブランチで検索',
+  '열린 세션': '開いているセッション',
+  '찾는 세션이 없어요': '一致するセッションがありません',
+  '열린 세션이 없어요': '開いているセッションがありません',
+  '↑↓ 이동 · Enter 열기 · Esc 닫기': '↑↓ 移動 · Enter 開く · Esc 閉じる',
+  '다음 확인 필요 {key}': '次の要確認 {key}',
+  '지금 확인이 필요한 세션이 없어요': '今、確認が必要なセッションはありません',
 }
 
 export default { en, ja }
