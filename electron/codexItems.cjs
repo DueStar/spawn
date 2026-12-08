@@ -236,6 +236,8 @@ function createCodexItemBuilder({ cwd } = {}) {
   const all = new Map()
   /** tool rows by call_id */
   const tools = new Map()
+  /** rows a CommandExecution said failed before their output came (the output may still say completed) */
+  const failed = new Set()
   const put = (item) => { all.set(item.id, item); return item }
   const copy = (item) => ({ ...item })
 
@@ -287,14 +289,33 @@ function createCodexItemBuilder({ cwd } = {}) {
     if (typeof p.call_id !== 'string' || !p.call_id) return []
     const { text, error } = outputOf(p)
     const out = toolOutput(text, null, error, null, CAPS)
-    const state = error ? 'failed' : 'done'
     let item = tools.get(p.call_id)
+    const state = error || (item && failed.has(item.id)) ? 'failed' : 'done'
     if (item) Object.assign(item, { state, output: out })
     else {
       item = put({ id: `cx:tool:${p.call_id}`, order, at, kind: 'tool', tool: null, input: {}, state, output: out })
       tools.set(p.call_id, item)
     }
     return [item]
+  }
+
+  /**
+   * A command that ended non-zero is said only here when the script printed its output alone (`text(r.output)`):
+   * the newest running Bash row that ran this command is failed. No call_id to pair on, so the command decides.
+   */
+  function commandFailed(it) {
+    const bad = it.status === 'failed' || (Number.isFinite(it.exit_code) && it.exit_code !== 0)
+    if (!bad) return []
+    const cmds = [
+      ...(Array.isArray(it.parsed_cmd) ? it.parsed_cmd.map(c => (isObj(c) && typeof c.cmd === 'string' ? c.cmd : '')) : []),
+      Array.isArray(it.command) && typeof it.command[it.command.length - 1] === 'string' ? it.command[it.command.length - 1] : '',
+    ].map(c => c.trim()).filter(Boolean)
+    if (!cmds.length) return []
+    const rows = [...tools.values()].filter(t => t.tool === 'Bash' && t.state === 'running' && typeof t.input?.command === 'string').sort((a, b) => b.order - a.order)
+    const row = rows.find(t => cmds.some(c => t.input.command.includes(c)))
+    if (!row) return []
+    failed.add(row.id)
+    return []
   }
 
   function line(rec, lineNo) {
@@ -317,6 +338,7 @@ function createCodexItemBuilder({ cwd } = {}) {
         if (!Number.isFinite(ms) && Number.isFinite(p.started_at) && Number.isFinite(p.completed_at)) ms = (p.completed_at - p.started_at) * 1000
         return { upserts: [put({ id, order, at, kind: 'turn-end', durationMs: Number.isFinite(ms) && ms >= 0 ? ms : 0 })], state: 'idle' }
       }
+      if (p.type === 'item_completed' && isObj(p.item) && p.item.type === 'CommandExecution') return { upserts: commandFailed(p.item) }
       if (p.type === 'turn_aborted') {
         const stopped = [...tools.values()].filter(t => t.state === 'running')
         for (const t of stopped) t.state = 'interrupted'

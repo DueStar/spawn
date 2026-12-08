@@ -195,3 +195,27 @@ describe('createCodexItemBuilder', () => {
     expect(r.upserts[0]).toMatchObject({ kind: 'user', text: 'after' })
   })
 })
+
+describe('a failed command the script did not print (item_completed CommandExecution)', () => {
+  const cmdDone = (cmd: string, status: string, exit_code: number | null) => ev('item_completed', { item: { type: 'CommandExecution', id: 'exec-1', command: ['powershell.exe', '-Command', cmd], parsed_cmd: [{ type: 'unknown', cmd }], status, exit_code } })
+  it('marks the Bash row running that command failed, even when its output then says completed', () => {
+    const { items } = feed([
+      execCall('c1', 'const r = await tools.exec_command({cmd:"echo ok"}); text(r.output)'),
+      execOut('c1', HEAD_OK + 'ok'),
+      execCall('c2', 'const r = await tools.exec_command({cmd:"cmd /c exit 3"}); text(r.output)'),
+      cmdDone('cmd /c exit 3', 'failed', 3),
+      execOut('c2', HEAD_OK),
+    ])
+    const rows = items.filter((i: any) => i.kind === 'tool')
+    expect(rows.map((r: any) => r.state)).toEqual(['done', 'failed'])
+  })
+  it('a command that succeeded, or one no row ran, changes nothing', () => {
+    const { items } = feed([
+      execCall('c1', 'const r = await tools.exec_command({cmd:"echo ok"}); text(r.output)'),
+      cmdDone('echo ok', 'completed', 0),
+      cmdDone('something else', 'failed', 1),
+      execOut('c1', HEAD_OK + 'ok'),
+    ])
+    expect(items.filter((i: any) => i.kind === 'tool').map((r: any) => r.state)).toEqual(['done'])
+  })
+})

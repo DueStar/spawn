@@ -49,7 +49,8 @@ function createCodexLens({ emit, log = () => {}, sessionsDir = path.join(os.home
   function send(t, ops) { if (ops.length) emit({ id: t.id, ops }) }
 
   function setState(t, state) {
-    if (!state || t.st.state === state) return false
+    // an exited tab stays ended: reading its log afterwards never makes it look idle or working
+    if (!state || !t.alive || t.st.state === state) return false
     t.st = { ...t.st, state, since: state === 'working' ? now() : null }
     return true
   }
