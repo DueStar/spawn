@@ -601,11 +601,16 @@ function createLens({
    * Every kept line, checked: hard → schema; soft problems on more than half
    * of the last 200 kept lines → schema; the Claude Code version a line names
    * (older than the checked range → version; newer → a quiet note).
+   * A line of a type the lens does not know is not counted: Claude Code keeps adding
+   * bookkeeping lines (pr-link, isolation-latch, api-request-route… on 2.1.337, after
+   * data-flow-records on 2.1.332), and a session full of them read as "unknown lines"
+   * and dimmed a conversation that was read whole. A conversation line that changed its
+   * type would go unseen here, but then the turn's answer is missing and the canary says so.
    */
   function onLineChecked(t, obj, problem) {
     if (problem?.hard) { onBadLine(t, problem); return }
     const kind = classify(obj)
-    if (kind === 'noise' || kind === 'attachment') return
+    if (kind === 'noise' || kind === 'attachment' || kind === 'unknown') return
     t.soft.push(problem ? 1 : 0)
     t.softCount += problem ? 1 : 0
     if (t.soft.length > 200) t.softCount -= t.soft.shift()

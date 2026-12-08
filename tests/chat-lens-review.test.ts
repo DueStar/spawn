@@ -332,7 +332,8 @@ describe('minor ones', () => {
   })
 
   it('M8: one unknown line in a new session is not yet a schema banner; a window of 20 is', async () => {
-    const odd = (n: number) => JSON.stringify({ type: 'hologram', uuid: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}` }) + '\n'
+    // (an answer with a block the view cannot draw; a line of an unknown type is not counted, chat-canary.test.ts)
+    const odd = (n: number) => JSON.stringify({ type: 'assistant', uuid: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, '0')}`, message: { role: 'assistant', content: [{ type: 'hologram' }] } }) + '\n'
     const s = await openWith(odd(0))
     expect(s.view(T1).status.banner).toBeNull()
     let more = ''

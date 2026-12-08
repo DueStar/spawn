@@ -266,8 +266,20 @@ describe('the file itself', () => {
     expect(s.status().banner?.reason).toBe('schema')
   })
 
+  it('lines of a type the lens does not know (Claude Code\'s bookkeeping) never raise the banner', async () => {
+    const s = setup()
+    const kinds = ['pr-link', 'frame-link', 'isolation-latch', 'api-request-route', 'history-suppression']
+    const odds = Array.from({ length: 60 }, (_, i) => JSON.stringify({ type: kinds[i % kinds.length], uuid: SID(800 + i) }) + '\n').join('')
+    writeFileSync(s.transcript(SID(901)), fixture('basic.jsonl') + odds)
+    s.lens.setTerminals([term(SID(901))])
+    s.lens.open(SID(901))
+    await s.run(20)
+    expect(s.status().banner).toBeNull()
+  })
+
   it('soft problems on more than half of the kept lines: the schema banner; on fewer, none', async () => {
-    const odd = (n: number) => JSON.stringify({ type: 'hologram', uuid: SID(800 + n) }) + '\n'
+    // (an unknown block in an answer: something of the conversation the view cannot draw)
+    const odd = (n: number) => JSON.stringify({ type: 'assistant', uuid: SID(800 + n), message: { role: 'assistant', content: [{ type: 'hologram' }] } }) + '\n'
     const s = setup()
     const odds = (from: number, n: number) => Array.from({ length: n }, (_, i) => odd(from + i)).join('')
     const said = (n: number) => JSON.stringify({ type: 'user', uuid: SID(700 + n), message: { role: 'user', content: `line ${n}` } }) + '\n'
