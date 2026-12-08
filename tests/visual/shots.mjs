@@ -3116,6 +3116,55 @@ const FLOWS = {
     return problems
   },
 
+  // 설정 › 계정 › 연동된 앱 (src/components/ConnectionsSection.tsx): a row an app, a column an account, the states in
+  // words; 다시 확인 asks for a fresh check; no URL or command anywhere
+  'connections': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      const info = { main: { label: '회사' }, extra: [{ id: 'a1b2c3d4', label: '개인', loggedIn: true }], defaultId: 'main', folders: [], canAdd: true }
+      const connections = {
+        at: Date.now() - 3 * 60_000,
+        columns: [{ id: 'main', label: '회사', tool: 'claude', ok: true }, { id: 'a1b2c3d4', label: '개인', tool: 'claude', ok: true }, { id: 'codex', label: 'Codex', tool: 'codex', ok: true }],
+        table: [
+          { name: 'Gmail', kind: 'connector', cells: ['connected', null, null] },
+          { name: 'Notion', kind: 'connector', cells: ['auth', 'connected', null] },
+          { name: 'Slack', kind: 'connector', cells: ['connected', 'connected', null] },
+          { name: 'claude-mem:mcp-search', kind: 'plugin', cells: ['unchecked', 'unchecked', null] },
+          { name: 'figma', kind: 'local', cells: ['connected', 'auth', 'configured'] },
+        ],
+      }
+      app = await openApp(browser, { accounts: { info, limits: {} }, connections })
+      const { page } = app
+      // (설정 is in the ball's menu since 2026-11-27)
+      await page.locator('.w-side .w-brand').click()
+      await page.locator('.w-brand-item', { hasText: '설정' }).click()
+      await page.locator('.set-nav button', { hasText: /^계정$/ }).click()
+      await page.waitForSelector('.conn-table', { timeout: 10_000 })
+      const heads = await page.locator('.conn-table thead th').allInnerTexts()
+      if (heads.join('|') !== '앱|회사|개인|Codex') bad(`columns: ${heads.join('|')}`)
+      const rows = await page.locator('.conn-table tbody tr').count()
+      if (rows !== 5) bad(`${rows} rows for 5 apps`)
+      const notion = await page.locator('.conn-table tbody tr', { hasText: 'Notion' }).locator('td').allInnerTexts()
+      if (!/인증 필요/.test(notion[0]) || !/연결됨/.test(notion[1]) || notion[2].trim() !== '—') bad(`Notion's cells: ${notion.join(' | ')}`)
+      // (the page's clock is the fixture's, so only the word is checked)
+      if (!/확인$/.test((await page.locator('.conn-when').innerText()).trim())) bad('no "… 확인" time line')
+      const html = (await page.locator('.conn-bar').innerHTML()) + (await page.locator('.conn-wrap').innerHTML())
+      if (/https?:\/\//.test(html)) bad('a URL is on the page')
+      await page.locator('.conn-table').scrollIntoViewIfNeeded()
+      if (opts?.out) await page.locator('.set-modal').screenshot({ path: join(opts.out, 'flow-connections.png'), animations: 'disabled', caret: 'hide' })
+      await page.getByRole('button', { name: '다시 확인' }).click()
+      await sleep(200)
+      const c = (await calls(page)).filter(x => x.fn === 'connections.list').map(x => x.args[0])
+      if (c.join() !== 'false,true') bad(`list calls: ${c.join()} (want the cached one, then a fresh one)`)
+      await page.getByRole('button', { name: 'claude.ai에서 연결하기' }).click()
+      await sleep(100)
+      if (!(await calls(page)).some(x => x.fn === 'connections.openSettings')) bad('the claude.ai button did nothing')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close().catch(() => {}) }
+    return problems
+  },
+
   'session-order': async ({ browser, opts }) => {
     const problems = []
     const bad = m => problems.push(m)
@@ -6453,7 +6502,7 @@ const flowPageErrors = []
  * update state (an update on offer); ended: the index of a terminal that has exited (its session ended);
  * noMon: the last n sessions have no Pokémon yet (fixture.snapshotNoMon)
  */
-async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null } = {}) {
+async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null } = {}) {
   const base0 = twelve ? fixture.terminals12 : fixture.terminals
   // chat: a conversation's name (chatFixture.mjs), or null for armed terminals with nothing to show;
   // left out: no terminal has the chat key (the app as 1.4.0). chatMode: 채팅 chosen in the carry
@@ -6472,6 +6521,7 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
     ...(restore ? { restore: true } : {}),
     // (설정 › 계정: the accounts the page lists; their limits ride on the snapshot below)
     ...(accounts ? { accounts: accounts.info } : {}),
+    ...(connections ? { connections } : {}),
   }
   // (a conversation's wild Pokémon: its game events in the snapshot; pushDex sends more, kept for a reload)
   let snapshot = withDex(twelve ? fixture.snapshot12 : noMon ? fixture.snapshotNoMon(noMon) : fixture.snapshot, chat ? chatFixture.wild(chat, shot.terminals[0].sessionId) : null)

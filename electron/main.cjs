@@ -1247,6 +1247,30 @@ function registerTerminalIpc() {
     return { main: l.main, extra, defaultId: accountStore.defaultId(), folders: accountStore.folders(), declinedFolders: accountStore.declinedFolders(), canAdd: process.platform !== 'darwin' }
   }
   ipcMain.handle('accounts:list', guard(() => accountsList()))
+  // 설정 › 계정 › 연동된 앱 (electron/connections.cjs): each account's connectors and MCP servers, names and states only.
+  // A check runs every account's `claude mcp list` (and Codex's) at once and takes seconds: one at a time, its result
+  // kept until the next asks for a new one (`fresh`)
+  let connectionsLast = null
+  let connectionsRun = null
+  const checkConnections = async () => {
+    const C = require('./connections.cjs')
+    const l = accountStore.list()
+    const accounts = [{ id: 'main', label: l.main.label || '' }, ...l.extra.map(a => ({ id: a.id, label: a.label || '' }))]
+    const [lists, codex] = await Promise.all([
+      Promise.all(accounts.map(a => C.listClaude({ id: a.id, userDataDir: app.getPath('userData'), run: runQuiet, command: claudeCommand() }))),
+      C.listCodex({ run: runQuiet }),
+    ])
+    const columns = accounts.map((a, i) => ({ id: a.id, label: a.label, tool: 'claude', ok: lists[i].ok, rows: lists[i].rows }))
+    if (codex.ok) columns.push({ id: 'codex', label: 'Codex', tool: 'codex', ok: true, rows: codex.rows })
+    return { at: Date.now(), columns: columns.map(({ rows, ...c }) => c), table: C.connectionTable(columns) }
+  }
+  ipcMain.handle('connections:list', guard(async ({ fresh } = {}) => {
+    if (connectionsLast && !fresh) return connectionsLast
+    if (!connectionsRun) connectionsRun = checkConnections().then(r => { connectionsLast = r; return r }).finally(() => { connectionsRun = null })
+    return connectionsRun
+  }))
+  // the claude.ai page where connectors are connected (a fixed address, never one from the page)
+  ipcMain.handle('connections:open-settings', guard(() => { shell.openExternal('https://claude.ai/settings/connectors') }))
   ipcMain.handle('accounts:act', guard(async (a) => {
     if (!a || typeof a !== 'object') return { ok: false, reason: 'bad' }
     const id = typeof a.id === 'string' ? a.id : ''

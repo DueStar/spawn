@@ -179,6 +179,11 @@ interface spawnBridge {
     act(a: import('./accounts').AccountAction): Promise<{ ok: boolean; reason?: string; id?: string }>
     onChange(fn: () => void): () => void
   }
+  /** 설정 › 계정 › 연동된 앱 (electron/connections.cjs): read only, names and states */
+  connections?: {
+    list(fresh?: boolean): Promise<import('./accounts').ConnectionsInfo>
+    openSettings(): Promise<void>
+  }
   data: {
     exportBackup(): Promise<{ ok: boolean; path?: string; reason?: string }>
     openFolder(): Promise<boolean>

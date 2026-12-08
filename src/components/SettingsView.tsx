@@ -18,6 +18,7 @@ import { setTextStep, textStepLabel, TEXT_STEPS, useTextStep, type TextStep } fr
 import { CHAT_VIEW, settingsSections } from '../features'
 import { workModeKeyLabel } from '../workMode'
 import { AccountsSection } from './AccountsSection'
+import { ConnectionsSection } from './ConnectionsSection'
 import { accountAct, useAccounts } from '../accounts'
 
 export type Section = 'notify' | 'privacy' | 'session' | 'accounts' | 'tools' | 'app' | 'data'
@@ -223,7 +224,10 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             {CHAT_VIEW && <ChatHelp open={help} onToggle={() => setHelp(h => !h)} />}
           </>}
 
-          {section === 'accounts' && <AccountsSection data={accounts} act={accountAct} pickFolder={async () => (await bridge?.terminals.pickFolder()) ?? null} />}
+          {section === 'accounts' && <>
+            <AccountsSection data={accounts} act={accountAct} pickFolder={async () => (await bridge?.terminals.pickFolder()) ?? null} />
+            <ConnectionsSection />
+          </>}
 
           {section === 'tools' && <ToolsSection s={s} set={part => set('session', part)} />}
 

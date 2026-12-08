@@ -271,6 +271,11 @@
       act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
       onChange: () => () => {},
     },
+    // 설정 › 계정 › 연동된 앱: shot.connections (none: nothing connected); a fresh check is recorded
+    connections: {
+      list: (fresh) => { record('connections.list', [!!fresh]); return Promise.resolve(shot.connections || { at: Date.now(), columns: [{ id: 'main', label: '', tool: 'claude', ok: true }], table: [] }) },
+      openSettings: () => { record('connections.openSettings', []); return Promise.resolve() },
+    },
     data: {
       exportBackup: () => Promise.resolve({ ok: false, reason: 'harness' }),
       openFolder: () => Promise.resolve(false),

@@ -88,3 +88,14 @@ export function reloadCost(context: { input?: number; used?: number | null; size
   return tokens > 0 ? Math.round(tokens / 1000) * 1000 : null
 }
 
+
+/** 설정 › 계정 › 연동된 앱 (electron/connections.cjs): a cell's state ('off' and 'configured' are Codex's, no health check) */
+export type ConnectionState = 'connected' | 'auth' | 'failed' | 'pending' | 'unchecked' | 'unknown' | 'configured' | 'off'
+
+export interface ConnectionsInfo {
+  at: number
+  /** One a Claude account ('main' first), then Codex when it is installed. ok: false — its list could not be read */
+  columns: { id: string; label: string; tool: 'claude' | 'codex'; ok: boolean }[]
+  /** One an app: claude.ai connectors, then plugins, then local servers; a cell a column (null: not there) */
+  table: { name: string; kind: 'connector' | 'plugin' | 'local'; cells: (ConnectionState | null)[] }[]
+}

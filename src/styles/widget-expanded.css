@@ -775,3 +775,21 @@
 .qj-state.wait { color: var(--amber); }
 .qj-state.run { color: var(--green); }
 .qj-foot { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--t-meta); }
+
+/* ---------- 설정 › 계정 › 연동된 앱: a row an app, a column an account (src/components/ConnectionsSection.tsx) ---------- */
+.conn-title { margin-top: 28px; }
+.conn-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 10px; }
+.conn-when { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--t-meta); color: var(--ink-3); }
+.conn-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-m); }
+.conn-table { width: 100%; border-collapse: collapse; font-size: var(--t-meta); }
+.conn-table th, .conn-table td { padding: 8px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.conn-table tr:last-child th, .conn-table tr:last-child td { border-bottom: 0; }
+.conn-table thead th { color: var(--ink-3); font-weight: var(--w-name); background: rgba(255, 255, 255, 0.02); }
+.conn-table tbody th { font-weight: 400; }
+.conn-table tbody th b { display: block; color: var(--ink); font-size: var(--t-ui); font-weight: var(--w-name); }
+.conn-table tbody th small { color: var(--ink-3); }
+.conn-ok { color: var(--green); }
+.conn-warn { color: var(--amber); }
+.conn-bad { color: var(--danger); }
+.conn-quiet { color: var(--ink-3); }
+.conn-none .conn-dash { color: var(--ink-3); opacity: 0.5; }
