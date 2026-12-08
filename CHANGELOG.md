@@ -2,6 +2,13 @@
 
 ## spawn
 
+### 1.11.3
+- 대화가 잘 읽히는데도 "이 세션을 채팅으로 읽지 못하고 있어요" 경고가 뜨고 화면이 흐려지던 문제를 고쳤어요. 최근 Claude Code가 기록에 쓰는 내부 줄을 모르는 줄로 세고 있었어요.
+- 서브에이전트가 많아도 입력창 위 칩이 잘리지 않아요. 칩은 2개까지 같은 폭으로 보이고, 3개부터는 "+N"을 눌러 전체 목록을 열어요. 허락을 기다리는 서브에이전트는 항상 칩으로 보여요.
+- 서브에이전트를 맡은 포켓몬이 만난 야생 포켓몬에는 "보조" 표가 붙어요.
+- 계정이 여러 개일 때 사용량 구역의 계정 이름은 그 구역에 마우스를 올렸을 때만 보여요. 계정마다 막대 길이가 같아졌고, 계정이 여럿이어도 Codex 사용량이 보여요.
+- "야생의 ○○이 나타났다" 줄이 전투 카드 위에서 위아래 가운데에 오고, 도감·박스·설정의 선택된 버튼에 마우스를 올려도 선택된 모양이 유지돼요.
+
 ### 1.11.2
 - 계정을 바꾸면 세션이 왼쪽 목록에서 사라지던 문제를 고쳤어요. 세션은 계속 돌고 있었는데 목록에서만 빠졌어요.
 - 오래 쉰 세션이나 다시 연 세션에서 입력창 아래 모델 버튼이 사라지던 문제를 고쳤어요. 모델 이름을 아직 모를 때도 "모델"로 보여서 바로 바꿀 수 있어요.
@@ -613,6 +620,13 @@
 
 ## spawn (English)
 
+### 1.11.3
+- The "can't read this session as chat" warning no longer shows (dimming the view) when the conversation is read fine: the bookkeeping lines recent Claude Code versions write were being counted as unknown.
+- Many sub-agents no longer cut off the chips above the chat box: two chips at most, the same width, and a "+N" that opens the full list. A sub-agent waiting for permission is always one of the chips.
+- A wild Pokémon met by a sub-agent's Pokémon is tagged "Sub-agent".
+- With several accounts, a usage section names its account only on hover; the bars are the same length in every section, and Codex usage shows too.
+- The "A wild … appeared" line sits centred above the battle cards, and hovering a chosen button in the Pokédex, Box and Settings keeps it chosen.
+
 ### 1.11.2
 - Switching a session's account no longer drops it from the left list (it kept running; only the list lost it).
 - The model button under the chat box no longer disappears on a session that has been idle a long time or was reopened. Before the model is known it reads "Model" and can still be changed.
@@ -1083,6 +1097,13 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.11.3
+- 会話は読めているのに「このセッションをチャットで読めていません」の警告が出て画面が暗くなる問題を直しました。最近の Claude Code が記録に書く内部の行を、知らない行として数えていました。
+- サブエージェントが多くても入力欄の上のチップが切れなくなりました。チップは 2 つまで同じ幅で表示され、3 つ目からは「+N」で一覧を開けます。許可を待っているサブエージェントは必ずチップで表示されます。
+- サブエージェントを担当するポケモンが出会った野生のポケモンに「サブ」の印が付きます。
+- アカウントが複数あるとき、使用量の区画のアカウント名はマウスを乗せたときだけ表示されます。バーの長さがそろい、Codex の使用量も表示されます。
+- 「野生の○○が現れた」の行がバトルカードの上で上下中央にそろい、図鑑・ボックス・設定で選択中のボタンにマウスを乗せても選択中の見た目のままです。
 
 ### 1.11.2
 - アカウントを切り替えると、セッションが左のリストから消えていた問題を直しました(セッション自体は動いていました)。
