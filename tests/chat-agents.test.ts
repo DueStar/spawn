@@ -133,3 +133,31 @@ describe('the panel', () => {
     expect(tight.width).toBeLessThanOrEqual(476)
   })
 })
+
+describe('the strip: two chips and +N', async () => {
+  const React = (await import('react')).default
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { AgentStrip } = await import('../src/components/chat/AgentPanel')
+  const DICTS = (await import('../src/locales')).default
+  const chip = (id: string, since: number): AgentChip => ({ id, toolId: `t-${id}`, title: `job ${id}`, type: null, since, tools: 1, background: false, last: null })
+  const html = (chips: AgentChip[]) => renderToStaticMarkup(React.createElement(AgentStrip, { chips, shown: null, onOpen: () => {} }))
+  const count = (h: string, cls: string) => (h.match(/class="[^"]*"/g) ?? []).filter(m => m.slice(7, -1).split(' ').includes(cls)).length
+  it('four sub-agents: two chips, half each, and a +2 button, closed', () => {
+    const h = html([chip('a', 1), chip('b', 2), chip('c', 3), chip('d', 4)])
+    expect(count(h, 'chat-agent-chip')).toBe(2)
+    expect(count(h, 'half')).toBe(2)
+    expect(h).toMatch(/<button[^>]*class="chat-agent-more"[^>]*>\+2<\/button>/)
+    expect(h).toMatch(/class="chat-agent-more"[^>]*aria-expanded="false"/)
+    expect(h).toContain('aria-label="보조 에이전트 2개 더 보기"')
+    expect(h).not.toContain('chat-agents-list')
+  })
+  it('two sub-agents: no +N', () => {
+    const h = html([chip('a', 1), chip('b', 2)])
+    expect(count(h, 'chat-agent-chip')).toBe(2)
+    expect(h).not.toContain('chat-agent-more')
+  })
+  it('the new words in en and ja', () => {
+    expect(DICTS.en['보조 에이전트 {n}개 더 보기']).toBeTruthy()
+    expect(DICTS.ja['보조 에이전트 {n}개 더 보기']).toBeTruthy()
+  })
+})

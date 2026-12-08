@@ -347,6 +347,7 @@ const en: Record<string, string> = {
   '최대': 'Max',
   // the sub-agents at work (AgentPanel.tsx): the strip above the composer and the panel beside the chat
   '일하는 보조 에이전트 {n}개': '{n} {n|sub-agent|sub-agents} at work',
+  '보조 에이전트 {n}개 더 보기': '{n} more {n|sub-agent|sub-agents}',
   '끝남': 'Done',
   '허락을 기다려요': 'Waiting for permission',
   '백그라운드': 'Background',
@@ -694,6 +695,7 @@ const ja: Record<string, string> = {
   '최대': '最大',
   // the sub-agents at work (AgentPanel.tsx)
   '일하는 보조 에이전트 {n}개': '作業中のサブエージェント {n}件',
+  '보조 에이전트 {n}개 더 보기': 'サブエージェントをあと{n}件表示',
   '끝남': '完了',
   '허락을 기다려요': '許可を待っています',
   '백그라운드': 'バックグラウンド',

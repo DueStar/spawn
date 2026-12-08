@@ -2402,6 +2402,52 @@ const FLOWS = {
    * when the sub-agent moved on), a finished chip says 끝남 then leaves, the strip folds away when none runs, the
    * panel then says its sub-agent is done, Esc closes it, and the Agent row's 열어 보기 opens it again.
    */
+  'chat-agents-more': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat-agents-many' })
+      const { page } = app
+      await page.waitForSelector('.chat-agents.on .chat-agent-chip', { timeout: 15_000 })
+      if ((await page.locator('.chat-agent-chip').count()) !== 2) bad(`four sub-agents show ${await page.locator('.chat-agent-chip').count()} chips, not two`)
+      const [w0, w1] = await Promise.all([0, 1].map(i => page.locator('.chat-agent-chip').nth(i).evaluate(e => e.getBoundingClientRect().width)))
+      if (Math.abs(w0 - w1) > 1) bad(`the two chips are ${w0} and ${w1} px wide`)
+      const more = page.locator('.chat-agent-more')
+      if ((await more.innerText()).trim() !== '+2') bad(`the more button says ${await more.innerText()}`)
+      const strip = await page.locator('.chat-agents-in').boundingBox()
+      const mb = await more.boundingBox()
+      if (strip && mb && mb.x + mb.width > strip.x + strip.width + 1) bad('the +2 button is cut off')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-agents-more-closed.png'), animations: 'disabled', caret: 'hide' })
+      await more.click()
+      const list = page.locator('.chat-agents-list')
+      await list.waitFor({ timeout: 3000 }).catch(() => bad('+2 did not open the list'))
+      if ((await page.locator('.chat-agent-entry').count()) !== 4) bad(`the list has ${await page.locator('.chat-agent-entry').count()} entries, not four`)
+      const lb = await list.boundingBox()
+      const vp = page.viewportSize()
+      if (!lb || lb.y < 0 || lb.x < 0 || lb.x + lb.width > vp.width) bad(`the list is not inside the window: ${JSON.stringify(lb)}`)
+      const hit = lb && await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.chat-agents-list'), [lb.x + lb.width / 2, lb.y + 10])
+      if (!hit) bad('the list is hidden under something')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-agents-more-open.png'), animations: 'disabled', caret: 'hide' })
+      await page.keyboard.press('Escape')
+      await sleep(200)
+      if (await list.count()) bad('Esc did not close the list')
+      if (!(await more.evaluate(e => e === document.activeElement))) bad('Esc did not give the focus back to +2')
+      await more.click()
+      await page.locator('.chat-agent-entry:not(:disabled)').first().click()
+      await page.waitForSelector('.chat-ag-panel', { timeout: 3000 }).catch(() => bad('an entry did not open the panel'))
+      if (await list.count()) bad('opening an entry left the list open')
+      await more.click()
+      await page.mouse.click(10, 10)
+      await sleep(200)
+      if (await list.count()) bad('a click outside did not close the list')
+    } catch (err) {
+      bad(String(err.message).split('\n')[0])
+    } finally {
+      if (app) await app.ctx.close()
+    }
+    return problems
+  },
   'chat-agents': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)

@@ -446,6 +446,15 @@ const CONVERSATIONS = {
       { id: 'afixture02', since: NOW - 48_000, tools: 2, type: 'Explore', description: 'Find where the notes are read', last: { tool: 'Read', input: { file: 'src/notes/reader.ts' } } },
     ] }),
   }),
+  // four at work: the newest two as chips and +2 (src/chat/agents.ts stripView)
+  'chat-agents-many': () => {
+    const base = CONVERSATIONS['chat-agents']()
+    const more = [
+      { id: 'afixture03', since: NOW - 30_000, tools: 1, type: 'Explore', description: 'List the settings that mention the theme and where each one is read', last: { tool: 'Grep', input: { pattern: 'theme' } } },
+      { id: 'afixture04', since: NOW - 20_000, tools: 3, type: 'general-purpose', description: 'Run the visual checks', last: { tool: 'Bash', input: { command: 'node tests/visual/shots.mjs', description: 'Run the shots' } } },
+    ]
+    return { ...base, status: { ...base.status, agents: [...base.status.agents, ...more] } }
+  },
   'chat-stream': () => ({
     items: [
       ...build([user('README의 설치 순서를 영어로 옮겨 주세요. 표는 그대로 두고요.', minutes(1))]),

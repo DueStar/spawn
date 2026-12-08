@@ -623,7 +623,7 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
    The strip above the composer: one quiet chip per sub-agent at work, unfolded (grid rows 0fr to 1fr) while any
    runs. Still here (chat.css moves nothing); its unfolding, a chip's coming and going and the breathing dot are in
    chat-game.css, with the rest of the chat's motion. */
-.chat-agents { flex: none; display: grid; grid-template-rows: 0fr; }
+.chat-agents { position: relative; flex: none; display: grid; grid-template-rows: 0fr; }
 .chat-agents.on { grid-template-rows: 1fr; }
 .chat-agents-clip { min-height: 0; overflow: hidden; padding: 0 32px; }
 @container (max-width: 900px) { .chat-agents-clip { padding: 0 16px; } }
@@ -638,6 +638,18 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-agent-mark { flex: none; display: inline-grid; place-items: center; width: 10px; height: 10px; color: var(--ink-3); }
 .chat-agent-mark i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 .chat-agent-chip.wait .chat-agent-mark i { background: var(--amber); }
+/* two chips at most: they share the row evenly; the rest are behind +N (src/chat/agents.ts stripView), whose list opens
+   above the strip, outside its clip, at the reading column's right edge (the composer menu's look) */
+.chat-agent-chip.half { flex: 1 1 0; max-width: none; }
+.chat-agent-more { flex: none; height: 28px; min-width: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-l); background: rgba(255, 255, 255, 0.025); color: var(--ink-2); font: inherit; font-size: var(--t-meta); font-variant-numeric: tabular-nums; cursor: pointer; }
+.chat-agent-more:hover, .chat-agent-more[aria-expanded="true"] { background: var(--hover); border-color: var(--line-hover); color: var(--ink); }
+.chat-agents-list { position: absolute; bottom: calc(100% + 2px); right: max(40px, calc((100% - var(--read-w)) / 2 + 8px)); z-index: 20; width: min(360px, calc(100% - 80px)); max-height: 296px; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: var(--card); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--r-l); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+@container (max-width: 900px) { .chat-agents-list { right: 24px; width: min(360px, calc(100% - 48px)); } }
+.chat-agent-entry { flex: none; display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-m); background: none; color: var(--ink-2); font: inherit; font-size: var(--t-meta); white-space: nowrap; text-align: left; cursor: pointer; }
+.chat-agent-entry:hover:not(:disabled), .chat-agent-entry.on { background: var(--hover); color: var(--ink); }
+.chat-agent-entry:disabled { cursor: default; }
+.chat-agent-entry .chat-agent-last { flex: 1 1 auto; }
+.chat-agent-entry.wait .chat-agent-mark i { background: var(--amber); }
 
 /* The panel: the chat's right column (the 변경 사항 panel's look); the conversation leaves it --ag-w, or, with no room
    for both, it lies over the conversation */

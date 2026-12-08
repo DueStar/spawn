@@ -4,6 +4,8 @@
  * - AgentStrip — above the composer, one quiet chip per sub-agent at work (background ones too, until they report
  *   back): what it was asked, its latest tool, how long. A chip that finishes says 끝남 a moment, then leaves; the
  *   strip folds away when none runs. Its words come from status.agents (the hooks), never from a poll.
+ *   Two chips at most, sharing the row; the rest behind +N, a list above the strip (src/chat/agents.ts stripView:
+ *   the one waiting for permission first, then the newest).
  * - AgentPanel — a chip, or an Agent row's 열어 보기, opens the sub-agent's own conversation in a column on the
  *   chat's right (the 변경 사항 panel's pattern: drag its edge, double-click for the default, × or Esc closes). Its
  *   rows are the ones AgentGroup asks for (chat:agent, the sub-agent's own transcript), asked again only while it
@@ -17,7 +19,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { t } from '../../i18n'
 import { parseMarkdown } from '../../chat/markdown'
 import { formatDuration, toolLabel } from '../../chat/toolLabel'
-import { CHIP_KEEP_MS, panelMoment, runningAgents, panelRows, presence, sameChips, type AgentChip, type PanelRow, type ShownChip } from '../../chat/agents'
+import { CHIP_KEEP_MS, panelMoment, runningAgents, panelRows, presence, sameChips, stripView, type AgentChip, type PanelRow, type ShownChip } from '../../chat/agents'
 import type { ChatItem, LensStatus, ToolItem } from '../../chat/types'
 import { AgentIcon, CheckIcon, XIcon } from './ChatIcons'
 import { useChatContext } from './context'
@@ -69,29 +71,59 @@ export const AgentStrip: React.FC<{ chips: AgentChip[]; waiting?: string | null;
   const on = list.length > 0
   const now = useNow(on)
   const running = list.filter(c => c.gone === undefined).length
+  // at most two chips; the rest behind +N, in a list that opens above the strip
+  const { shown: chipsShown, more } = stripView(list, waiting)
+  const [open, setOpen] = useState(false)
+  const moreBtn = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const isOpen = open && more.length > 0
+  useEffect(() => { if (open && !more.length) setOpen(false) }, [open, more.length])
+  useEffect(() => {
+    if (!isOpen) return
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Node
+      if (!listRef.current?.contains(el) && !moreBtn.current?.contains(el)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); moreBtn.current?.focus() } }
+    document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('keydown', onKey, true)
+    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey, true) }
+  }, [isOpen])
+  const moreLabel = t('보조 에이전트 {n}개 더 보기', { n: more.length })
+  const chipOf = (c: ShownChip, cls: string, after?: () => void) => {
+    const done = c.gone !== undefined
+    const waits = !done && waiting === c.id
+    const words = done ? t('끝남') : waits ? t('허락을 기다려요') : lastWords(c.last)
+    const name = chipName(c)
+    const tip = [name, c.type && c.type !== name ? c.type : '', c.background ? t('백그라운드') : '', t('도구 {n}개', { n: c.tools })].filter(Boolean).join(' · ')
+    return (
+      <button key={c.id} type="button" className={`${cls}${done ? ' gone' : ''}${waits ? ' wait' : ''}${shown && shown === c.toolId ? ' on' : ''}`}
+        disabled={!c.toolId} aria-pressed={shown !== null && shown === c.toolId} title={c.toolId ? tip : `${tip} · ${t('기록을 아직 찾는 중이에요')}`}
+        onClick={() => { if (c.toolId) { onOpen(c.toolId); after?.() } }}>
+        <span className="chat-agent-mark" aria-hidden="true">{done ? <CheckIcon size={10} /> : <i />}</span>
+        <span className="chat-agent-name">{name}</span>
+        {words && <span className="chat-agent-last">{words}</span>}
+        {!done && <span className="chat-agent-time">{since(c.since, now)}</span>}
+      </button>
+    )
+  }
+  const half = chipsShown.length === 2 ? ' half' : ''
   return (
     <div className={`chat-agents${on ? ' on' : ''}`} aria-hidden={on ? undefined : true}>
       <div className="chat-agents-clip">
         <div className="chat-agents-in" role="group" aria-label={t('일하는 보조 에이전트 {n}개', { n: running })}>
-          {list.map(c => {
-            const done = c.gone !== undefined
-            const waits = !done && waiting === c.id
-            const words = done ? t('끝남') : waits ? t('허락을 기다려요') : lastWords(c.last)
-            const name = chipName(c)
-            const tip = [name, c.type && c.type !== name ? c.type : '', c.background ? t('백그라운드') : '', t('도구 {n}개', { n: c.tools })].filter(Boolean).join(' · ')
-            return (
-              <button key={c.id} type="button" className={`chat-agent-chip${done ? ' gone' : ''}${waits ? ' wait' : ''}${shown && shown === c.toolId ? ' on' : ''}`}
-                disabled={!c.toolId} aria-pressed={shown !== null && shown === c.toolId} title={c.toolId ? tip : `${tip} · ${t('기록을 아직 찾는 중이에요')}`}
-                onClick={() => { if (c.toolId) onOpen(c.toolId) }}>
-                <span className="chat-agent-mark" aria-hidden="true">{done ? <CheckIcon size={10} /> : <i />}</span>
-                <span className="chat-agent-name">{name}</span>
-                {words && <span className="chat-agent-last">{words}</span>}
-                {!done && <span className="chat-agent-time">{since(c.since, now)}</span>}
-              </button>
-            )
-          })}
+          {chipsShown.map(c => chipOf(c, `chat-agent-chip${half}`))}
+          {more.length > 0 && (
+            <button ref={moreBtn} type="button" className="chat-agent-more" aria-haspopup="true" aria-expanded={isOpen} aria-label={moreLabel} title={moreLabel}
+              onClick={() => setOpen(o => !o)}>+{more.length}</button>
+          )}
         </div>
       </div>
+      {isOpen && (
+        <div ref={listRef} className="chat-agents-list" role="group" aria-label={moreLabel}>
+          {[...chipsShown, ...more].map(c => chipOf(c, 'chat-agent-entry', () => setOpen(false)))}
+        </div>
+      )}
     </div>
   )
 }
