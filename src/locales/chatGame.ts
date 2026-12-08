@@ -32,7 +32,7 @@ const en: Record<string, string> = {
   '{name}{eul} 던졌다!': 'Threw a {name}!',
   '전투 보기': 'Show the battle',
   '보조': 'Sub-agent',
-  '보조 에이전트의 포켓몬': "a sub-agent's Pokémon",
+  '보조 에이전트의 포켓몬이 만남': "met by a sub-agent's Pokémon",
 }
 
 const ja: Record<string, string> = {
@@ -60,7 +60,7 @@ const ja: Record<string, string> = {
   '{name}{eul} 던졌다!': '{name}を なげた!',
   '전투 보기': 'バトルを見る',
   '보조': 'サブ',
-  '보조 에이전트의 포켓몬': 'サブエージェントのポケモン',
+  '보조 에이전트의 포켓몬이 만남': 'サブエージェントのポケモンが遭遇',
 }
 
 export default { en, ja }

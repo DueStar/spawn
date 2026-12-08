@@ -15,7 +15,7 @@
  * Pure parts: src/chat/agents.ts.
  */
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import { parseMarkdown } from '../../chat/markdown'
 import { formatDuration, toolLabel } from '../../chat/toolLabel'
@@ -77,18 +77,37 @@ export const AgentStrip: React.FC<{ chips: AgentChip[]; waiting?: string | null;
   const moreBtn = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const isOpen = open && more.length > 0
-  useEffect(() => { if (open && !more.length) setOpen(false) }, [open, more.length])
+  const listId = useId()
+  // the focus was on the strip (a chip, +N, the list): when the part it was on goes, it stays on the strip
+  const rootRef = useRef<HTMLDivElement>(null)
+  const focusIn = useRef(false)
+  useEffect(() => {
+    if (open && !more.length) setOpen(false)
+    if (!more.length && focusIn.current && document.activeElement === document.body) {
+      const to = rootRef.current?.querySelector<HTMLElement>('.chat-agent-chip:not(:disabled)') ?? document.querySelector<HTMLElement>('textarea.chat-input:not(.chat-input-twin)')
+      to?.focus()
+    }
+  }, [open, more.length])
   useEffect(() => {
     if (!isOpen) return
-    const onDown = (e: PointerEvent) => {
-      const el = e.target as Node
-      if (!listRef.current?.contains(el) && !moreBtn.current?.contains(el)) setOpen(false)
+    const mine = (el: EventTarget | null) => el instanceof Node && (!!listRef.current?.contains(el) || !!moreBtn.current?.contains(el))
+    const onDown = (e: PointerEvent) => { if (!mine(e.target)) setOpen(false) }
+    // the focus going elsewhere closes it, so Esc there is that place's again
+    const onFocus = (e: FocusEvent) => { if (!mine(e.target)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !mine(document.activeElement)) return
+      e.stopPropagation(); e.preventDefault(); setOpen(false); moreBtn.current?.focus()
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); moreBtn.current?.focus() } }
     document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('focusin', onFocus, true)
     document.addEventListener('keydown', onKey, true)
-    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey, true) }
+    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('focusin', onFocus, true); document.removeEventListener('keydown', onKey, true) }
   }, [isOpen])
+  // an entry opens the panel: the focus goes into it (its × ), so Esc closes it, as from the Agent row
+  const picked = () => {
+    setOpen(false)
+    requestAnimationFrame(() => (document.querySelector<HTMLElement>('.chat-ag-panel .chat-ch-x') ?? moreBtn.current)?.focus())
+  }
   const moreLabel = t('보조 에이전트 {n}개 더 보기', { n: more.length })
   const chipOf = (c: ShownChip, cls: string, after?: () => void) => {
     const done = c.gone !== undefined
@@ -109,19 +128,20 @@ export const AgentStrip: React.FC<{ chips: AgentChip[]; waiting?: string | null;
   }
   const half = chipsShown.length === 2 ? ' half' : ''
   return (
-    <div className={`chat-agents${on ? ' on' : ''}`} aria-hidden={on ? undefined : true}>
+    <div ref={rootRef} className={`chat-agents${on ? ' on' : ''}`} aria-hidden={on ? undefined : true}
+      onFocus={() => { focusIn.current = true }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusIn.current = false }}>
       <div className="chat-agents-clip">
         <div className="chat-agents-in" role="group" aria-label={t('일하는 보조 에이전트 {n}개', { n: running })}>
           {chipsShown.map(c => chipOf(c, `chat-agent-chip${half}`))}
           {more.length > 0 && (
-            <button ref={moreBtn} type="button" className="chat-agent-more" aria-haspopup="true" aria-expanded={isOpen} aria-label={moreLabel} title={moreLabel}
+            <button ref={moreBtn} type="button" className="chat-agent-more" aria-controls={isOpen ? listId : undefined} aria-expanded={isOpen} aria-label={moreLabel} title={moreLabel}
               onClick={() => setOpen(o => !o)}>+{more.length}</button>
           )}
         </div>
       </div>
       {isOpen && (
-        <div ref={listRef} className="chat-agents-list" role="group" aria-label={moreLabel}>
-          {[...chipsShown, ...more].map(c => chipOf(c, 'chat-agent-entry', () => setOpen(false)))}
+        <div ref={listRef} id={listId} className="chat-agents-list" role="group" aria-label={moreLabel}>
+          {[...chipsShown, ...more].map(c => chipOf(c, 'chat-agent-entry', picked))}
         </div>
       )}
     </div>
@@ -265,7 +285,8 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({ toolId, items, status, c
   }, [rows])
   useEffect(() => { atEnd.current = true }, [toolId])
   const close = () => {
-    const back = document.querySelector<HTMLElement>(`.chat-agent-chip.on, .chat-agent[data-tool="${CSS.escape(toolId)}"] .chat-ag-open`)
+    // (one opened from the strip's +N list has no chip: +N then)
+    const back = document.querySelector<HTMLElement>(`.chat-agent-chip.on, .chat-agent[data-tool="${CSS.escape(toolId)}"] .chat-ag-open`) ?? document.querySelector<HTMLElement>('.chat-agent-more')
     onClose()
     if (back) requestAnimationFrame(() => { if (back.isConnected) back.focus() })
   }

@@ -60,8 +60,18 @@ describe('stripView: two chips, the rest behind +N', () => {
   })
   it('more: the newest two shown, the rest newest first', () => {
     const v = stripView(four, null)
-    expect(ids(v.shown)).toEqual(['d', 'c'])
+    // (the two picked are drawn in the strip's own order: nothing trades places under the pointer)
+    expect(ids(v.shown)).toEqual(['c', 'd'])
     expect(ids(v.more)).toEqual(['b', 'a'])
+  })
+  it('three down to two, two up to three: the chips still shown keep their places', () => {
+    expect(ids(stripView([chip('a', 1), chip('b', 2), chip('c', 3)], null).shown)).toEqual(['b', 'c'])
+    expect(ids(stripView([chip('b', 2), chip('c', 3)], null).shown)).toEqual(['b', 'c'])
+    expect(ids(stripView([chip('a', 1), chip('b', 2)], null).shown)).toEqual(['a', 'b'])
+    expect(ids(stripView([chip('a', 1), chip('b', 2), chip('c', 3)], 'a').shown)).toEqual(['a', 'c'])
+  })
+  it('a shown chip that starts waiting stays where it is', () => {
+    expect(ids(stripView(four, 'd').shown)).toEqual(['c', 'd'])
   })
   it('the one waiting for permission comes first, wherever it was', () => {
     const v = stripView(four, 'a')
@@ -70,7 +80,7 @@ describe('stripView: two chips, the rest behind +N', () => {
   })
   it('a finished chip sorts by when it started, like the others', () => {
     const v = stripView([chip('a', 1), chip('b', 2, { gone: 50 }), chip('c', 3)], null)
-    expect(ids(v.shown)).toEqual(['c', 'b'])
+    expect(ids(v.shown)).toEqual(['b', 'c'])
     expect(ids(v.more)).toEqual(['a'])
   })
 })

@@ -90,13 +90,15 @@ export function presence(prev: ShownChip[], next: AgentChip[], now: number, keep
 export const STRIP_MAX = 2
 
 /**
- * The strip's chips and the ones behind its +N. Up to STRIP_MAX: all, as given. More: the one waiting for permission
- * first (never hidden), then the newest; the rest newest first.
+ * The strip's chips and the ones behind its +N. Up to STRIP_MAX: all, as given. More: the two shown are the one waiting
+ * for permission (never hidden) and the newest, drawn in the list's own order (presence's: nothing trades places under
+ * the pointer as chips come and go); the rest newest first.
  */
 export function stripView(list: ShownChip[], waiting: string | null): { shown: ShownChip[]; more: ShownChip[] } {
   if (list.length <= STRIP_MAX) return { shown: list, more: [] }
   const order = [...list].sort((a, b) => Number(b.id === waiting) - Number(a.id === waiting) || b.since - a.since)
-  return { shown: order.slice(0, STRIP_MAX), more: order.slice(STRIP_MAX) }
+  const picked = new Set(order.slice(0, STRIP_MAX).map(c => c.id))
+  return { shown: list.filter(c => picked.has(c.id)), more: order.slice(STRIP_MAX) }
 }
 
 /** Whether two chip lists draw the same (a timer tick that changes nothing keeps the old list) */

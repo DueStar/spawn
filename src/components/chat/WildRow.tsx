@@ -59,7 +59,7 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
   const fresh = told && entry.kind === 'catch' && entry.newSpecies ? t('새로 등록') : null
   // met by the Pokémon helping a sub-agent: a small 보조 after the name
   const helper = entry.helper ? t('보조') : null
-  const sentence = [appeared, entry.helper ? t('보조 에이전트의 포켓몬') : null, shiny, tier, result, fresh].filter(Boolean).join(', ')
+  const sentence = [appeared, entry.helper ? t('보조 에이전트의 포켓몬이 만남') : null, shiny, tier, result, fresh].filter(Boolean).join(', ')
 
   return (
     <div className={`chat-wild${appear ? ' appear' : ''}`} role="note">

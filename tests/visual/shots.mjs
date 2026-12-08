@@ -2433,14 +2433,34 @@ const FLOWS = {
       await sleep(200)
       if (await list.count()) bad('Esc did not close the list')
       if (!(await more.evaluate(e => e === document.activeElement))) bad('Esc did not give the focus back to +2')
+      // the focus leaving the list closes it (Esc in the composer is the composer's again)
+      await more.click()
+      await page.locator('textarea.chat-input:not(.chat-input-twin)').first().focus()
+      await sleep(150)
+      if (await list.count()) bad('the focus left the list and it stayed open')
+      // an entry opens the panel; the focus is not dropped on the page, and Esc closes the panel
       await more.click()
       await page.locator('.chat-agent-entry:not(:disabled)').first().click()
       await page.waitForSelector('.chat-ag-panel', { timeout: 3000 }).catch(() => bad('an entry did not open the panel'))
       if (await list.count()) bad('opening an entry left the list open')
+      if (await page.evaluate(() => document.activeElement === document.body)) bad('opening an entry dropped the focus on the page')
+      await page.keyboard.press('Escape')
+      await sleep(400)
+      if (await page.locator('.chat-ag-panel').count()) bad('Esc after opening an entry did not close the panel')
+      if (await page.evaluate(() => document.activeElement === document.body)) bad('closing the panel dropped the focus on the page')
       await more.click()
       await page.mouse.click(10, 10)
       await sleep(200)
       if (await list.count()) bad('a click outside did not close the list')
+      // down to two while the focus is in the list: the list and +N go, the focus stays on the strip
+      await more.click()
+      await page.locator('.chat-agent-entry').first().focus()
+      const t1 = app.shot.terminals[0].id
+      const base = app.shot.chat[t1].ops[0].status
+      await page.evaluate(([id, s]) => window.__CHAT_PUSH__(id, [{ op: 'status', status: s }]), [t1, { ...base, agents: base.agents.slice(0, 2) }])
+      await sleep(2400)
+      if (await more.count()) bad('+N stayed with two sub-agents')
+      if (await page.evaluate(() => document.activeElement === document.body)) bad('the list going away dropped the focus on the page')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
     } finally {

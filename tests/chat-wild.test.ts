@@ -316,11 +316,11 @@ describe("a sub-agent's helper met it: 보조", async () => {
     const entry: WildEntry = { key: 'catch:5:19', at: 5, kind: 'catch', dex: 19, shiny: false, tier: 'common', level: 6, newSpecies: false, ball: 'poke-ball', partner: 25, partnerLevel: 9, helper: true }
     const h = renderToStaticMarkup(React.createElement(ChatContext.Provider, { value: base as any }, React.createElement(WildRow, { rowKey: 'wild:x', entry })))
     expect(h).toContain('나타났다</span><span class="chat-wild-tag">보조</span>')
-    expect(/<span class="chat-sr">([^<]*)<\/span>/.exec(h)?.[1]).toContain('보조 에이전트의 포켓몬')
+    expect(/<span class="chat-sr">([^<]*)<\/span>/.exec(h)?.[1]).toContain('보조 에이전트의 포켓몬이 만남')
     const plain = renderToStaticMarkup(React.createElement(ChatContext.Provider, { value: base as any }, React.createElement(WildRow, { rowKey: 'wild:y', entry: { ...entry, helper: false } })))
     expect(plain).not.toContain('>보조<')
   })
   it('the words in en and ja', () => {
-    for (const k of ['보조', '보조 에이전트의 포켓몬']) { expect(DICTS.en[k], k).toBeTruthy(); expect(DICTS.ja[k], k).toBeTruthy() }
+    for (const k of ['보조', '보조 에이전트의 포켓몬이 만남']) { expect(DICTS.en[k], k).toBeTruthy(); expect(DICTS.ja[k], k).toBeTruthy() }
   })
 })
