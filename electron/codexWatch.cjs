@@ -355,4 +355,4 @@ function createCodexWatch({ sessionId, cwd, startedAt, resumeThread: resumeAsked
   return { poll, stop, found: () => !!file, file: () => file, sure: () => !!file && sure }
 }
 
-module.exports = { createCodexWatch, codexTool, gameTool, normPath }
+module.exports = { createCodexWatch, codexTool, gameTool, normPath, INJECTED, textOf }
