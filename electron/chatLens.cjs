@@ -937,10 +937,16 @@ function createLens({
 
   /** The strip's part of the status: the first three (capped) and the count; absent when empty */
   function syncQueue(t) {
-    if (!t.queued.length) { delete t.status.queued; delete t.status.queuedCount; return }
-    t.status.queued = t.queued.slice(0, QUEUE_SENT).map(q => ({ text: q.text.slice(0, QUEUE_TEXT), truncated: q.text.length > QUEUE_TEXT }))
-    t.status.queuedCount = t.queued.length
+    // a background task's or a sub-agent's note is queued too, but is Claude's to read, not the user's
+    // message: it stays in the list (a dequeue takes the oldest) and never shows in the strip
+    const shown = t.queued.filter(q => !q.note)
+    if (!shown.length) { delete t.status.queued; delete t.status.queuedCount; return }
+    t.status.queued = shown.slice(0, QUEUE_SENT).map(q => ({ text: q.text.slice(0, QUEUE_TEXT), truncated: q.text.length > QUEUE_TEXT }))
+    t.status.queuedCount = shown.length
   }
+
+  /** What the harness queues for Claude itself (a task's end, a sub-agent's report), not typed by the user */
+  const MACHINE_NOTE = /^\s*<(task-notification|agent-message)[\s>]/
 
   /** A queue-operation line: enqueue adds; remove / dequeue take the entry with its text (or the first); anything else clears */
   function onQueueOp(t, obj) {
@@ -948,7 +954,7 @@ function createLens({
     if (op === 'enqueue') {
       t.queuedBlocked = false
       if (text !== null && text.trim()) {
-        t.queued.push({ text, at: now() })
+        t.queued.push({ text, at: now(), ...(MACHINE_NOTE.test(text) ? { note: true } : {}) })
         if (t.queued.length > QUEUE_KEEP) t.queued.shift()
       }
     } else if (op === 'remove' || op === 'dequeue') {

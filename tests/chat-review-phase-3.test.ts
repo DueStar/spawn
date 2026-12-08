@@ -82,3 +82,15 @@ describe('m2 and m11: the composer', () => {
     expect(composer).toMatch(/chat\.stranded\(id\)\.then\(r => \{ if \(live && r\?\.stranded\) say\(/)
   })
 })
+
+describe('a sent picture\'s marker (2026-12-08)', () => {
+  const ctx = { id: 'T', onTerminal() {}, onLink() {}, onPath() {}, loadAgent: async () => ({ ok: false }), waitingAgents: [] }
+  const html = (text: string, images: number) => renderToStaticMarkup(React.createElement(ChatContext.Provider, { value: ctx }, React.createElement(UserMessage, { item: { id: 'u1', order: 1, at: 0, kind: 'user' as const, text, images }, time: null })))
+  it('the bubble never shows Claude Code\'s [Image #n]: the picture shows above it', () => {
+    expect(html('what is this? [Image #1]', 1)).not.toContain('[Image #')
+    expect(html('what is this? [Image #1]', 1)).toContain('what is this?')
+    expect(html('[Image #1] [Image #2]', 2)).not.toContain('chat-bubble')
+    // typed by hand with no picture sent: the words stay as typed
+    expect(html('see [Image #1] in the doc', 0)).toContain('[Image #1]')
+  })
+})

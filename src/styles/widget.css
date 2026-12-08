@@ -360,4 +360,3 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 @media (prefers-reduced-motion: reduce) { .w-acct-name { transition: none; } }
 .w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
-.w-row-acct { flex: none; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-micro); color: var(--ink-3); padding: 0 5px; border-radius: var(--r-s); border: 1px solid var(--line); }

@@ -121,6 +121,21 @@ describe('the queue strip\'s source', () => {
     expect(s.status().queuedCount).toBeUndefined()
   })
 
+  it('a background task\'s or a sub-agent\'s note never shows in the strip, and a dequeue still takes it, not the user\'s', async () => {
+    const s = await opened()
+    await add(s, op('enqueue', '<task-notification>\n<task-id>a1</task-id>'), op('enqueue', '<agent-message from="a1">done</agent-message>'), op('enqueue', 'mine, typed while it works'))
+    expect(s.status().queuedCount).toBe(1)
+    expect(s.status().queued.map((q: any) => q.text)).toEqual(['mine, typed while it works'])
+    // Claude Code takes the oldest (the task's note) first: the user's own stays
+    await add(s, op('dequeue'))
+    expect(s.status().queued.map((q: any) => q.text)).toEqual(['mine, typed while it works'])
+    await add(s, op('remove', '<agent-message from="a1">done</agent-message>'))
+    expect(s.status().queuedCount).toBe(1)
+    const only = await opened()
+    await add(only, op('enqueue', '<task-notification>\n<task-id>a2</task-id>'))
+    expect(only.status().queuedCount).toBeUndefined()
+  })
+
   it('at most 3 texts sent (capped at 200), the count of all; at most 10 kept', async () => {
     const s = await opened()
     await add(s, op('enqueue', 'y'.repeat(300)), ...Array.from({ length: 11 }, (_, i) => op('enqueue', `q${i}`)))

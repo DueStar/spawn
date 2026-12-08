@@ -32,7 +32,9 @@ export const UserMessage: React.FC<{ item: UserItem; time: string | null }> = ({
   const { thumbs, openImages, loadUserImage } = useChatContext()
   const pics = thumbs?.(item.id) ?? []
   // the files the composer's badges sent (`@path` first): pills over the bubble, as pictures are, not in its text
-  const { refs, body } = leadingRefs(item.text)
+  const { refs, body: raw } = leadingRefs(item.text)
+  // Claude Code writes a pasted picture as `[Image #n]` in the text: the picture shows above, the marker never
+  const body = item.images > 0 ? raw.replace(/[ \t]*\[Image #\d+\][ \t]*/g, ' ').replace(/ {2,}/g, ' ').trim() : raw
   return (
     <div className={`chat-user${item.pending ? ` pending ${item.pending}` : ''}`}>
       {pics.length > 0

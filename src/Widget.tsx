@@ -1868,8 +1868,6 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                     <span className="w-row-meta">
                       {parts.label && <span className="w-row-project">{parts.label}</span>}
                       {r.terminal?.tool && r.terminal.tool !== 'claude' && <span className="w-row-tool" title={t('이 세션에서 도는 AI 도구')}>{r.terminal.toolName}</span>}
-                      {/* several accounts: the account it runs under, quiet, as the header's chip */}
-                      {multiAccounts && r.terminal && (!r.terminal.tool || r.terminal.tool === 'claude') && <span className="w-row-acct" title={t('{name} 계정으로 열린 세션', { name: accountLabel(accountInfo, r.terminal.account ?? 'main', t('기본 계정')) })}>{accountLabel(accountInfo, r.terminal.account ?? 'main', t('기본 계정'))}</span>}
                       {r.branch && <span className="w-row-branch" title={t('git 브랜치')}>{r.branch}</span>}
                     </span>
                     {(r.terminal || monOf(r.sessionId)) && (

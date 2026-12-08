@@ -1995,8 +1995,8 @@ const FLOWS = {
         await shot('flow-accounts-ask.png')
         if (!(await page.locator('.w-acsw-ask').count())) bad('picking another account did not ask')
       }
-      const rowChips = await page.locator('.w-row-acct').count()
-      if (!rowChips) bad('no account on the list rows')
+      // (2026-12-08: the list rows carry no account name; the chip over the chat says it)
+      if (await page.locator('.w-row-acct').count()) bad('an account name on the list rows')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
     } finally {
