@@ -91,6 +91,10 @@ import { t, josa, nameOf, locale, lang } from './i18n'
 import { appShortcut, wheelFontStep } from './keys'
 import { nextWaiting } from './quickJump'
 import { QuickJump, type JumpEntry } from './components/QuickJump'
+import { ReadOnlyFoot } from './components/chat/ReadOnlyFoot'
+
+/** A chat read only: a session that is not Claude Code's (a Codex CLI tab, electron/codexLens.cjs) */
+const readOnlyChat = (term: { tool?: string } | undefined) => !!term && (term.tool ?? 'claude') !== 'claude'
 import { isMac, modCombo, platformWord } from './platform'
 import { termDim, termText } from './termMetrics'
 import { promptRow, renameReady } from './chat/promptRow'
@@ -2160,10 +2164,11 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                         project={r.project}
                         branch={r.branch ?? null}
                         onTerminal={onTerm}
-                        onStop={() => ref.current?.stop()}
+                        onStop={readOnlyChat(r.terminal) ? undefined : () => ref.current?.stop()}
                         workMode={workMode}
                         onHelp={openChatHelp}
-                        footer={<Suspense fallback={null}><Composer key={r.terminal.id} term={r.terminal} who={paneWho} onTerminal={onTerm} control={sid === shown?.sessionId ? chatControl : controlOf(r)} focusRef={ref} /></Suspense>}
+                        footer={readOnlyChat(r.terminal) ? <ReadOnlyFoot tool={r.terminal.toolName ?? 'Codex'} onTerminal={onTerm} />
+                          : <Suspense fallback={null}><Composer key={r.terminal.id} term={r.terminal} who={paneWho} onTerminal={onTerm} control={sid === shown?.sessionId ? chatControl : controlOf(r)} focusRef={ref} /></Suspense>}
                       />
                     </Suspense>
                   </ChatBoundary>
@@ -2186,11 +2191,12 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                       project={shown.project}
                       branch={shown.branch ?? null}
                       onTerminal={toTerminal}
-                      onStop={stopChat}
-                      onChanges={changesRoom ? openChangesAt : undefined}
+                      onStop={readOnlyChat(shown.terminal) ? undefined : stopChat}
+                      onChanges={changesRoom && !readOnlyChat(shown.terminal) ? openChangesAt : undefined}
                       workMode={workMode}
                       onHelp={openChatHelp}
-                      footer={<Suspense fallback={null}><Composer key={shown.terminal.id} term={shown.terminal} who={who} onTerminal={toTerminal} control={chatControl} focusRef={composerRef} /></Suspense>}
+                      footer={readOnlyChat(shown.terminal) ? <ReadOnlyFoot tool={shown.terminal.toolName ?? 'Codex'} onTerminal={toTerminal} />
+                        : <Suspense fallback={null}><Composer key={shown.terminal.id} term={shown.terminal} who={who} onTerminal={toTerminal} control={chatControl} focusRef={composerRef} /></Suspense>}
                     />
                   </Suspense>
                 </ChatBoundary>

@@ -220,7 +220,8 @@ function match() {
       if (!tab) continue
       claimed.add(log.f)
       waiting.delete(tab)
-      tab.take(log.f)
+      // sure: no other tab waiting in that folder could have taken it (the chat view reads only a sure pairing)
+      tab.take(log.f, fits.length === 1)
     }
   }
 }
@@ -234,13 +235,15 @@ function createCodexWatch({ sessionId, cwd, startedAt, resumeThread: resumeAsked
   let stopped = false
   let polls = 0
   let resumeThread = resumeAsked
+  /** The log is certainly this tab's: its own thread (resumed), or the only tab in its folder that fitted */
+  let sure = false
 
   const me = {
     root: sessionsDir,
     cwd: normPath(cwd, platform),
     platform,
     startedAt,
-    take(f) { file = f; offset = 0 },
+    take(f, only = false) { file = f; offset = 0; sure = only === true },
   }
   if (!resumeThread) waiting.add(me)
 
@@ -250,6 +253,7 @@ function createCodexWatch({ sessionId, cwd, startedAt, resumeThread: resumeAsked
     retired.delete(f)
     claimed.add(f)
     file = f
+    sure = true
     // Resuming: the past is the old turns; only what Codex adds from now on is told
     try { offset = fs.statSync(f).size } catch { offset = 0 }
     onThread(resumeThread)
@@ -347,7 +351,8 @@ function createCodexWatch({ sessionId, cwd, startedAt, resumeThread: resumeAsked
     if (file) { claimed.delete(file); retired.add(file) }
   }
 
-  return { poll, stop, found: () => !!file }
+  // (file / sure: the chat view reads the log a tab follows, only when it is certainly that tab's; chatHost.cjs)
+  return { poll, stop, found: () => !!file, file: () => file, sure: () => !!file && sure }
 }
 
 module.exports = { createCodexWatch, codexTool, gameTool, normPath }

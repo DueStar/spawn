@@ -683,3 +683,8 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-shot-none { font-size: var(--t-meta); color: var(--ink-3); }
 /* a message sent while Claude works, waiting in Claude Code's queue: drawn as sent, faded */
 .chat-user.pending.queued .chat-bubble, .chat-user.pending.queued .chat-user-thumbs, .chat-user.pending.queued .chat-user-files { opacity: 0.55; }
+
+/* A chat read only (a Codex CLI tab, src/components/chat/ReadOnlyFoot.tsx): a quiet line where the composer would be */
+.chat-readonly { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 14px; padding: 10px 14px; width: min(var(--read-w, 760px), calc(100% - 48px)); box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-l); color: var(--ink-3); font-size: var(--t-meta); }
+.chat-readonly-go { flex: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+.chat-readonly-go:hover { color: var(--ink); background: var(--hover); }

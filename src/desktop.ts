@@ -31,7 +31,7 @@ export interface TerminalInfo {
    * the session was launched with its hooks; otherwise why not ('unarmed': opened before it was
    * turned on; 'version': a Claude Code version not checked; 'starting': getting ready)
    */
-  chat?: 'armed' | 'unarmed' | 'version' | 'starting' | 'failed'
+  chat?: 'armed' | 'unarmed' | 'version' | 'starting' | 'failed' | 'codex-waiting'
 }
 
 /** Another AI tool a session can run (설정 › 세션 › AI 도구) */

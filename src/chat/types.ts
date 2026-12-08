@@ -67,6 +67,7 @@ export interface LensStatus {
   version: string | null
   hasOlder: boolean                    // older items exist before the first one sent
   empty: boolean                       // no transcript yet (a new session)
+  source?: 'codex'                     // read from a Codex CLI session log (electron/codexLens.cjs); absent: Claude Code's
   waitingAgent?: string                // waiting on a sub-agent's permission: that sub-agent's id (absent: the main thread's own)
   queued?: QueuedPrompt[]              // what Claude Code queued, oldest first (at most 3 sent; absent when none)
   queuedCount?: number                 // all of them

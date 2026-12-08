@@ -15,7 +15,7 @@ export type LensMode = 'chat' | 'terminal'
  * (the feature on, a Claude Code session) and never in the widget. It works when the session was
  * launched with its hooks ('armed'); otherwise the reason it does not ('unarmed', 'version', 'starting').
  */
-export function lensAvailability(term: TerminalInfo | undefined, mode: WidgetMode): { show: boolean; enabled: boolean; reason: null | 'unarmed' | 'version' | 'starting' | 'failed' } {
+export function lensAvailability(term: TerminalInfo | undefined, mode: WidgetMode): { show: boolean; enabled: boolean; reason: null | 'unarmed' | 'version' | 'starting' | 'failed' | 'codex-waiting' } {
   const chat = term?.chat
   if (chat === undefined || mode === 'widget') return { show: false, enabled: false, reason: null }
   if (chat === 'armed') return { show: true, enabled: true, reason: null }

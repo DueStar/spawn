@@ -38,6 +38,8 @@ export const LENS_REASON: Record<string, string> = {
   starting: '채팅 보기를 준비하는 중이에요',
   // (the hooks' endpoint could not listen: turning the setting off and on tries again)
   failed: '채팅 보기를 준비하지 못했어요',
+  // (a Codex CLI tab: its session log is not found yet, or two tabs in one folder could not be told apart)
+  'codex-waiting': 'Codex가 첫 대화를 시작하면 채팅으로 볼 수 있어요',
 }
 
 const ChatGlyph = () => (

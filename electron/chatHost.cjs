@@ -150,10 +150,14 @@ function createChatHost({
 
   // ---- the worker ----------------------------------------------------------
 
-  /** The Claude Code terminals as the lens needs them */
+  /** A Codex CLI tab (terminals.cjs info gives a non-Claude tab a `chat` key only when it is Codex) */
+  const isCodexTab = (t) => !!t && t.tool !== 'claude' && typeof t.chat === 'string'
+  /** The Claude Code terminals as the lens needs them, and the Codex tabs with the log each reads (codexLens.cjs) */
   function lensList(list = safeList()) {
     // (createdAt: a tab launched again under the same id is a new session for the lens)
-    return list.filter(t => t && t.tool === 'claude').map(t => ({ id: t.id, cwd: t.cwd, armed: t.chat === 'armed', status: t.status, createdAt: t.createdAt }))
+    const claude = list.filter(t => t && t.tool === 'claude').map(t => ({ id: t.id, cwd: t.cwd, armed: t.chat === 'armed', status: t.status, createdAt: t.createdAt }))
+    const codex = list.filter(isCodexTab).map(t => ({ id: t.id, kind: 'codex', cwd: t.cwd, status: t.status, createdAt: t.createdAt, file: t.chat === 'armed' ? (terminals.codexFile?.(t.id) ?? null) : null }))
+    return [...claude, ...codex]
   }
   function safeList() { try { return terminals.list() } catch { return [] } }
 
@@ -214,7 +218,8 @@ function createChatHost({
   function needsWorker() {
     if (!st.on) return false
     if (st.hooks) return true
-    try { return terminals.armedCount() > 0 } catch { return false }
+    // (a Codex tab read as chat needs the worker too)
+    try { return terminals.armedCount() > 0 || safeList().some(t => isCodexTab(t) && t.chat === 'armed' && t.status !== 'exited') } catch { return false }
   }
 
   /** A crash: the open views say so; a restart a second later, twice a run at most */
@@ -662,7 +667,9 @@ function createChatHost({
       for (const t of all) if (t && t.status === 'exited' && images.has(t.id)) images.dropSession(t.id).catch(() => {})
       for (const id of [...imageIds]) if (!all.some(t => t && t.id === id && t.status !== 'exited')) { imageIds.delete(id); images.dropSession(id).catch(() => {}) }
     }
-    post({ t: 'terminals', list: lensList(all) })
+    // (a Codex tab read as chat with no worker yet — Claude Code's version not armed, say — starts one)
+    if (st.on && !worker && restarts < maxRestarts && needsWorker()) startWorker(st.version ?? null)
+    else post({ t: 'terminals', list: lensList(all) })
     checkDrain()
   }
 
@@ -1066,7 +1073,7 @@ function createChatHost({
     const term = safeList().find(t => t && t.id === id)
     // (a refused open, in spawn.log: an empty right side after a session came back is traced from here; 1.10.14)
     const no = (why) => { const status = term ? (term.status === 'exited' ? 'exited' : 'running') : 'none'; log('info', `chat open refused (${why}, ${status})`); return { ok: false, reason: why } }
-    if (!term || term.tool !== 'claude') return no('not-claude')
+    if (!term || (term.tool !== 'claude' && !isCodexTab(term))) return no('not-claude')
     if (term.chat === 'version') return no('version')
     if (term.chat !== 'armed') return no('unarmed')
     openIds.add(id)

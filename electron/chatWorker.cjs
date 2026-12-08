@@ -36,10 +36,14 @@ const { parentPort } = require('worker_threads')
 const os = require('os')
 const path = require('path')
 const { createLens } = require('./chatLens.cjs')
+const { createCodexLens } = require('./codexLens.cjs')
 const { errWord } = require('./chatLog.cjs')
 const { callKey } = require('../hooks/spawn-hook.cjs')
 
 let lens = null
+// Codex CLI tabs (codexLens.cjs): read from their session logs; every request for one of them goes there
+let codex = null
+const isCodex = (id) => !!codex && typeof id === 'string' && codex.has(id)
 
 function post(m, transfer) {
   try { if (transfer) parentPort.postMessage(m, transfer); else parentPort.postMessage(m) } catch { /* main is gone */ }
@@ -112,6 +116,8 @@ parentPort.on('message', async (m) => {
   switch (m.t) {
     case 'init':
       if (lens) lens.dispose()
+      if (codex) codex.dispose()
+      codex = createCodexLens({ emit: (update) => post({ t: 'update', update }), log: (level, msg) => post({ t: 'log', level, msg: String(msg) }) })
       lens = createLens({
         claudeDir: (typeof m.claudeDir === 'string' && m.claudeDir) || process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
         claudeDirs: Array.isArray(m.claudeDirs) ? m.claudeDirs.filter(d => typeof d === 'string') : null,
@@ -134,7 +140,13 @@ parentPort.on('message', async (m) => {
       previewPolicy = { allowLoopback: m.preview?.allowLoopback === true, on: false }
       setPreviews(m.preview?.on === true)
       return
-    case 'terminals': lens?.setTerminals(m.list); return
+    case 'terminals': {
+      // (Codex tabs come marked kind: 'codex', chatHost.cjs lensList; the rest are Claude Code's)
+      const list = Array.isArray(m.list) ? m.list : []
+      lens?.setTerminals(list.filter(t => t?.kind !== 'codex'))
+      codex?.setTerminals(list.filter(t => t?.kind === 'codex'))
+      return
+    }
     // (Claude Code's binary changed while the worker runs: the open views' note follows; chatHost.cjs apply)
     case 'version': lens?.setVersion(typeof m.version === 'string' ? m.version : null); return
     // the extra accounts' config dirs (electron/accounts.cjs): their transcripts may be read too
@@ -150,20 +162,20 @@ parentPort.on('message', async (m) => {
       return
     }
     case 'hold-state': lens?.holdState(m.holdId, m.state, m.choice); return
-    case 'open': lens?.open(m.id); return
+    case 'open': if (isCodex(m.id)) codex.open(m.id); else lens?.open(m.id); return
     // (a view closed: the previews only it wanted stop at once, their sockets destroyed)
-    case 'close': lens?.close(m.id); try { previews?.release(m.id) } catch { /* (its fault: nothing to stop) */ } return
-    case 'older': reply(m, lens ? await lens.older(m.id) : { ok: false, loaded: 0 }); return
-    case 'reload': reply(m, lens ? await lens.reload(m.id) : { ok: false }); return
-    case 'resync': reply(m, lens ? await lens.resync(m.id) : { ok: false }); return
-    case 'agent': reply(m, lens ? await lens.agent(m.id, m.toolId) : { ok: false }); return
+    case 'close': if (isCodex(m.id)) codex.close(m.id); else lens?.close(m.id); try { previews?.release(m.id) } catch { /* (its fault: nothing to stop) */ } return
+    case 'older': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.older(m.id) : { ok: false, loaded: 0 }); return
+    case 'reload': reply(m, isCodex(m.id) ? await codex.resync(m.id) : lens ? await lens.reload(m.id) : { ok: false }); return
+    case 'resync': reply(m, isCodex(m.id) ? await codex.resync(m.id) : lens ? await lens.resync(m.id) : { ok: false }); return
+    case 'agent': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.agent(m.id, m.toolId) : { ok: false }); return
     // the change index (counts and offsets; a file's edits read again from the transcript)
-    case 'changes': reply(m, lens ? await lens.changes(m.id) : { ok: false }); return
-    case 'change-file': reply(m, lens ? await lens.changeFile(m.id, m.file, m.before) : { ok: false, reason: 'gone' }); return
+    case 'changes': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.changes(m.id) : { ok: false }); return
+    case 'change-file': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.changeFile(m.id, m.file, m.before) : { ok: false, reason: 'gone' }); return
     // "전체 보기": one item read again whole
-    case 'full': reply(m, lens ? await lens.full(m.id, m.itemId) : { ok: false, reason: 'gone' }); return
-    case 'picture': reply(m, lens ? await lens.picture(m.id, m.path) : { ok: false, reason: 'gone' }); return
-    case 'user-image': reply(m, lens ? await lens.userImage(m.id, m.itemId, m.index) : { ok: false, reason: 'gone' }); return
+    case 'full': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.full(m.id, m.itemId) : { ok: false, reason: 'gone' }); return
+    case 'picture': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.picture(m.id, m.path) : { ok: false, reason: 'gone' }); return
+    case 'user-image': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.userImage(m.id, m.itemId, m.index) : { ok: false, reason: 'gone' }); return
     // link previews (only while main says they are on)
     case 'preview': await preview(m); return
     case 'previews': setPreviews(m.on === true); return

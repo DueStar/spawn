@@ -370,6 +370,8 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     // The chat view (on only): whether this Claude Code session was launched with the chat hooks
     const state = chatState()
     if (state.on && t.adapter.id === 'claude') out.chat = t.chatArmed ? 'armed' : (state.reason ?? 'unarmed')
+    // Codex CLI: read from its session log (chatHost.cjs, codexLens.cjs) once that log is certainly this tab's
+    else if (state.on && t.adapter.kind === 'codex') out.chat = t.codex?.sure() ? 'armed' : 'codex-waiting'
     return out
   }
 
@@ -379,6 +381,12 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
    */
   function refreshSettings() {
     send('terminals:list', list())
+  }
+
+  /** The Codex log a Codex tab follows, when it is certainly that tab's (codexWatch.cjs sure); null otherwise */
+  function codexFile(id) {
+    const t = terms.get(id)
+    return t && t.adapter.kind === 'codex' && t.codex?.sure() ? t.codex.file() : null
   }
 
   /** Running sessions launched with the chat hooks (the endpoint must keep answering them) */
@@ -517,6 +525,8 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
         onThread: (thread) => {
           t.activity?.mute()
           try { fs.writeFileSync(linkFile(userDataDir, sessionId), String(thread)) } catch { /* reopening starts anew */ }
+          // (its log found: the chat view may read it now, terminals:list says so)
+          broadcastList()
         },
       })
     }
@@ -877,7 +887,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { exited: running.length - stuck, stuck }
   }
 
-  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, recentlyClosed, openConversations }
+  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, codexFile, recentlyClosed, openConversations }
 }
 
 module.exports = { GOODBYE, createTerminalManager, killTreeNow, writeSessionSettings, sessionSettingsJson, gameHookEntries, cleanEnv, readOpenSessions, hasTranscript, linkedConversation, gitBranch, HOOK_EVENTS }

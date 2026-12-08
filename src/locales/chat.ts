@@ -91,6 +91,8 @@ const en: Record<string, string> = {
   '이 세션은 채팅 보기를 켜기 전에 열렸어요. 다시 열면 채팅으로 볼 수 있어요': 'This session was opened before the chat view was on. Reopen it to see it as chat.',
   '이 Claude Code 버전에서는 아직 채팅 보기를 쓸 수 없어요': "The chat view isn't available for this Claude Code version yet.",
   '채팅 보기를 준비하지 못했어요': "Couldn't get the chat view ready",
+  'Codex가 첫 대화를 시작하면 채팅으로 볼 수 있어요': 'You can read it as chat once Codex starts its first exchange',
+  '{tool} 세션은 채팅에서 읽기만 할 수 있어요. 입력은 터미널에서 해요': '{tool} sessions are read-only in chat. Type in the terminal',
   '채팅 보기를 준비하는 중이에요': 'Getting the chat view ready…',
   // review fixes: waits while scrolled up, announcements, Tab past the mounted rows, copy an answer, a failed call, a sub-agent's result, a pane that could not draw
   '{name}{iga} 허락을 기다려요': '{name} is waiting for permission',
@@ -444,6 +446,8 @@ const ja: Record<string, string> = {
   '이 세션은 채팅 보기를 켜기 전에 열렸어요. 다시 열면 채팅으로 볼 수 있어요': 'このセッションはチャット表示をオンにする前に開かれました。開き直すとチャットで見られます。',
   '이 Claude Code 버전에서는 아직 채팅 보기를 쓸 수 없어요': 'この Claude Code のバージョンではまだチャット表示を使えません。',
   '채팅 보기를 준비하지 못했어요': 'チャット表示を準備できませんでした',
+  'Codex가 첫 대화를 시작하면 채팅으로 볼 수 있어요': 'Codex が最初のやり取りを始めるとチャットで読めます',
+  '{tool} 세션은 채팅에서 읽기만 할 수 있어요. 입력은 터미널에서 해요': '{tool} セッションはチャットでは読むだけです。入力はターミナルで',
   '채팅 보기를 준비하는 중이에요': 'チャット表示を準備中…',
   '{name}{iga} 허락을 기다려요': '{name}が許可を待っています',
   '{name}{iga} 답을 기다려요': '{name}が回答を待っています',
