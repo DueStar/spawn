@@ -21,6 +21,7 @@ import { BookOpenIcon as BookOpen } from '@phosphor-icons/react/dist/csr/BookOpe
 import { CalendarBlankIcon as CalendarBlank } from '@phosphor-icons/react/dist/csr/CalendarBlank'
 import { ListChecksIcon as ListChecks } from '@phosphor-icons/react/dist/csr/ListChecks'
 import { CursorClickIcon as CursorClick } from '@phosphor-icons/react/dist/csr/CursorClick'
+import { GitBranchIcon as GitBranch } from '@phosphor-icons/react/dist/csr/GitBranch'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { CornersOutIcon as CornersOut } from '@phosphor-icons/react/dist/csr/CornersOut'
 import { FolderIcon as Folder } from '@phosphor-icons/react/dist/csr/Folder'
@@ -93,6 +94,8 @@ export const TodayIcon = ph(CalendarBlank)
 export const ChecklistIcon = ph(ListChecks)
 /** 디자인 모드 (src/components/DesignButton.tsx) */
 export const DesignIcon = ph(CursorClick)
+/** 작업 폴더 나눠서 새 세션 (git worktree) */
+export const BranchIcon = ph(GitBranch)
 /** A trophy: 랭킹 */
 export const RankIcon = ph(Trophy)
 /** A line: minimize the window (as Windows draws it) */

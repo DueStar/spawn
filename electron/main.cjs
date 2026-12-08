@@ -1301,6 +1301,12 @@ function registerTerminalIpc() {
   const todayRead = () => { try { return JSON.parse(fs.readFileSync(todayFile(), 'utf8')) } catch { return null } }
   let todayRun = null
   const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  // 작업 폴더 나눠서 새 세션 (electron/worktree.cjs): a worktree of the picked repo on a new branch, beside it
+  ipcMain.handle('worktree:create', guard(async ({ cwd } = {}) => {
+    if (typeof cwd !== 'string' || !cwd) return { ok: false, reason: 'not-git' }
+    try { if (!fs.statSync(cwd).isDirectory()) return { ok: false, reason: 'not-git' } } catch { return { ok: false, reason: 'not-git' } }
+    return require('./worktree.cjs').createWorktree({ cwd, run: runQuiet, git: process.platform === 'win32' ? 'git.exe' : 'git' })
+  }))
   // 디자인 모드: open the page for a terminal; a pick from that window only, checked, to the widget for that terminal
   ipcMain.handle('design:open', guard(({ url, terminalId } = {}) => {
     const D = require('./designPick.cjs')

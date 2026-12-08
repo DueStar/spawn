@@ -54,7 +54,7 @@ import type { ComposerControl, ComposerHandle } from './components/chat/Composer
 import { ChatBoundary } from './components/ChatBoundary'
 import { TodayBoard } from './components/TodayBoard'
 import { DesignButton } from './components/DesignButton'
-import { ChecklistIcon, BoxIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
+import { BranchIcon, ChecklistIcon, BoxIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
 // The views and the terminal (xterm) are their own chunks: the widget's first
 // paint needs none of them. They are fetched right after it (preloadViews), so
 // opening one later does not wait.
@@ -1339,6 +1339,18 @@ const Widget: React.FC = () => {
     sendOut({ cwd })
   }
 
+  /** 작업 폴더 나눠서 새 세션: a repo picked, its worktree on a new branch made beside it, the session opened there */
+  const launchWorktree = async () => {
+    if (!bridge?.worktree) return
+    if (missing.length) { setNote(t('먼저 위의 준비 카드에서 필요한 프로그램을 설치해주세요.')); return }
+    const repo = await bridge.terminals.pickFolder()
+    if (!repo) return
+    const r = await bridge.worktree.create(repo)
+    if (!r.ok) { setNote(r.reason === 'not-git' ? t('git 저장소 폴더를 골라 주세요') : t('작업 폴더를 만들지 못했어요. 커밋이 하나도 없거나 같은 이름의 브랜치가 있는지 확인해 주세요')); return }
+    setNote(t('{branch} 브랜치의 새 작업 폴더에서 시작해요', { branch: r.branch }))
+    sendOut({ cwd: r.path })
+  }
+
   /**
    * Who goes with a new or resumed session: the trainer picks (ThrowPicker), or in 업무 모드
    * the app picks as a restored session does, with no Pokémon on screen (src/workMode.ts).
@@ -1719,6 +1731,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <PlusIcon size={15} /><span className="w-launch-label">{t('새로운 세션 시작하기')}</span>
             </button>
             <button className="w-launch-alt" onClick={() => launch(true)} title={t('다른 폴더에서 새 세션')} aria-label={t('다른 폴더에서 새 세션')}><FolderIcon /></button>
+            {bridge?.worktree && <button className="w-launch-alt" onClick={() => void launchWorktree()} title={t('작업 폴더 나눠서 새 세션: 고른 저장소에 새 브랜치의 git worktree를 만들어 거기서 시작해요. 다른 세션과 파일이 겹치지 않아요')} aria-label={t('작업 폴더 나눠서 새 세션')}><BranchIcon /></button>}
             <button className="w-launch-alt" onClick={() => setPicking(true)} title={t('예전 세션 골라서 이어하기')} aria-label={t('예전 세션 이어하기')}><SessionsIcon /></button>
           </section>
 

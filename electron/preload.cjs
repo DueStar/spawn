@@ -137,6 +137,10 @@ contextBridge.exposeInMainWorld('spawn', {
     onChange: (fn) => { const h = () => fn(); ipcRenderer.on('accounts:changed', h); return () => ipcRenderer.removeListener('accounts:changed', h) },
   },
   // 설정 › 계정 › 연동된 앱 (electron/connections.cjs): names and states only, read from the tools' own lists
+  // 작업 폴더 나눠서 새 세션 (electron/worktree.cjs)
+  worktree: {
+    create: (cwd) => ipcRenderer.invoke('worktree:create', { cwd: String(cwd) }),
+  },
   // 디자인 모드 (electron/designPick.cjs): open a page for a terminal; its picks come back as text for that terminal
   design: {
     open: (url, terminalId) => ipcRenderer.invoke('design:open', { url: String(url), terminalId: String(terminalId) }),

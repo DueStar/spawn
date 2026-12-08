@@ -179,6 +179,10 @@ interface spawnBridge {
     act(a: import('./accounts').AccountAction): Promise<{ ok: boolean; reason?: string; id?: string }>
     onChange(fn: () => void): () => void
   }
+  /** 작업 폴더 나눠서 새 세션 (electron/worktree.cjs): a git worktree of the picked repo on a new branch */
+  worktree?: {
+    create(cwd: string): Promise<{ ok: true; path: string; branch: string } | { ok: false; reason: 'not-git' | 'git' }>
+  }
   /** 디자인 모드 (electron/designPick.cjs): a page for a terminal; its picks come back as text for that terminal */
   design?: {
     open(url: string, terminalId: string): Promise<{ ok: boolean; url?: string; reason?: string }>

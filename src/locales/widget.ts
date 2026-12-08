@@ -329,6 +329,12 @@ const en: Record<string, string> = {
   "열 페이지 (개발 서버 주소)": "Page to open (your dev server)",
   "http:// 또는 https:// 주소만 열 수 있어요": "Only http:// or https:// addresses open",
   "요소를 클릭하면 이 세션에 붙어요. 보내기 전에 바꿀 내용을 적어 주세요": "Click an element and it goes into this session. Write the change before sending",
+  // 작업 폴더 나눠서 새 세션 (electron/worktree.cjs)
+  "git 저장소 폴더를 골라 주세요": "Pick a folder that is a git repository",
+  "작업 폴더를 만들지 못했어요. 커밋이 하나도 없거나 같은 이름의 브랜치가 있는지 확인해 주세요": "Couldn't make the work folder. Check that the repo has a commit and no branch of that name",
+  "{branch} 브랜치의 새 작업 폴더에서 시작해요": "Starting in a new work folder on {branch}",
+  "작업 폴더 나눠서 새 세션": "New session in its own work folder",
+  "작업 폴더 나눠서 새 세션: 고른 저장소에 새 브랜치의 git worktree를 만들어 거기서 시작해요. 다른 세션과 파일이 겹치지 않아요": "New session in its own work folder: makes a git worktree on a new branch of the repo you pick and starts there, so it never edits the same files as another session",
 }
 
 const ja: Record<string, string> = {
@@ -659,6 +665,11 @@ const ja: Record<string, string> = {
   "열 페이지 (개발 서버 주소)": "開くページ（開発サーバーのアドレス）",
   "http:// 또는 https:// 주소만 열 수 있어요": "http:// または https:// のアドレスだけ開けます",
   "요소를 클릭하면 이 세션에 붙어요. 보내기 전에 바꿀 내용을 적어 주세요": "要素をクリックするとこのセッションに貼られます。送る前に変えたい内容を書いてください",
+  "git 저장소 폴더를 골라 주세요": "git リポジトリのフォルダを選んでください",
+  "작업 폴더를 만들지 못했어요. 커밋이 하나도 없거나 같은 이름의 브랜치가 있는지 확인해 주세요": "作業フォルダを作れませんでした。コミットがあるか、同じ名前のブランチがないか確認してください",
+  "{branch} 브랜치의 새 작업 폴더에서 시작해요": "{branch} ブランチの新しい作業フォルダで始めます",
+  "작업 폴더 나눠서 새 세션": "作業フォルダを分けて新しいセッション",
+  "작업 폴더 나눠서 새 세션: 고른 저장소에 새 브랜치의 git worktree를 만들어 거기서 시작해요. 다른 세션과 파일이 겹치지 않아요": "作業フォルダを分けて新しいセッション: 選んだリポジトリに新しいブランチの git worktree を作ってそこで始めます。他のセッションとファイルが重なりません",
 }
 
 export default { en, ja }

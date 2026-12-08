@@ -272,6 +272,10 @@
       act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
       onChange: () => () => {},
     },
+    // 작업 폴더 나눠서 새 세션: a create is recorded; it answers a worktree beside the folder
+    worktree: {
+      create: (cwd) => { record('worktree.create', [cwd]); return Promise.resolve({ ok: true, path: `${cwd}.worktrees\spawn-261208-0905-a1b2`, branch: 'spawn/spawn-261208-0905-a1b2' }) },
+    },
     // 디자인 모드: an open is recorded; window.__designPick(p) plays a pick from the window
     design: {
       open: (url, terminalId) => { record('design.open', [url, terminalId]); return Promise.resolve(/^https?:|^[a-z0-9.-]+:\d+/i.test(url) ? { ok: true, url } : { ok: false, reason: 'url' }) },
