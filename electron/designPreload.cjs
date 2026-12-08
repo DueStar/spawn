@@ -120,7 +120,7 @@ if (typeof module === 'object' && module && module.exports) module.exports = { i
 
 if (typeof process === 'object' && process.type === 'renderer') {
   const { ipcRenderer } = require('electron')
-  const lang = (process.argv.find(a => a.startsWith('--spawn-lang=')) || '').slice('--spawn-lang='.length)
+  const lang = ((Array.isArray(process.argv) ? process.argv : []).find(a => String(a).startsWith('--spawn-lang=')) || '').slice('--spawn-lang='.length)
   const start = () => installPicker((pick) => ipcRenderer.send('design:picked', pick), document, window, lang)
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start, { once: true })
   else start()
