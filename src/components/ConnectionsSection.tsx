@@ -34,6 +34,7 @@ export const ConnectionsSection: React.FC = () => {
   const [info, setInfo] = useState<ConnectionsInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [showIdle, setShowIdle] = useState(false)
   const load = async (fresh: boolean) => {
     if (!bridge?.connections) return
     setBusy(true); setFailed(false)
@@ -44,6 +45,11 @@ export const ConnectionsSection: React.FC = () => {
   const cols = info?.columns ?? []
   const name = (c: ConnectionsInfo['columns'][number]) => c.tool === 'codex' ? 'Codex' : c.label || (c.id === 'main' ? t('기본 계정') : t('이름 없는 계정'))
   const kindWord = { connector: t('claude.ai 커넥터'), plugin: t('플러그인'), local: t('MCP 서버') }
+  // an app no column uses (only 인증 필요, 확인 안 됨 or absent: claude.ai lists every connector it offers) folds away
+  const used = (cells: (ConnectionState | null)[]) => cells.some(c => c === 'connected' || c === 'configured' || c === 'failed' || c === 'pending' || c === 'off')
+  const live = info?.table.filter(r => used(r.cells)) ?? []
+  const idle = info?.table.filter(r => !used(r.cells)) ?? []
+  const rows = showIdle ? [...live, ...idle] : live
   return (
     <>
       <h3 className="conn-title">{t('연동된 앱')}</h3>
@@ -59,7 +65,7 @@ export const ConnectionsSection: React.FC = () => {
           <Button size="md" variant="ghost" onClick={() => void bridge?.connections?.openSettings()}>{t('claude.ai에서 연결하기')}</Button>
         </span>
       </div>
-      {info && (info.table.length === 0
+      {info && (rows.length === 0 && idle.length === 0
         ? <div className="set-row"><span className="set-text"><small>{t('연결된 앱이 없어요')}</small></span></div>
         : (
           <div className="conn-wrap">
@@ -71,7 +77,7 @@ export const ConnectionsSection: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {info.table.map(row => (
+                {rows.map(row => (
                   <tr key={`${row.kind}:${row.name}`}>
                     <th scope="row"><b>{row.name}</b><small>{kindWord[row.kind]}</small></th>
                     {row.cells.map((cell, i) => {
@@ -86,6 +92,11 @@ export const ConnectionsSection: React.FC = () => {
                 ))}
               </tbody>
             </table>
+            {idle.length > 0 && (
+              <button type="button" className="conn-more" aria-expanded={showIdle} onClick={() => setShowIdle(v => !v)}>
+                {showIdle ? t('연결 안 된 앱 접기') : t('연결 안 된 앱 {n}개 보기', { n: idle.length })}
+              </button>
+            )}
           </div>
         ))}
     </>

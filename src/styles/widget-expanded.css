@@ -793,3 +793,5 @@
 .conn-bad { color: var(--danger); }
 .conn-quiet { color: var(--ink-3); }
 .conn-none .conn-dash { color: var(--ink-3); opacity: 0.5; }
+.conn-more { display: block; width: 100%; padding: 9px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink-3); font: inherit; font-size: var(--t-meta); text-align: left; cursor: pointer; }
+.conn-more:hover { color: var(--ink); background: var(--hover); }

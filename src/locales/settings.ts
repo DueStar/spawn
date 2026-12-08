@@ -178,6 +178,8 @@ const en: Record<string, string> = {
   '알 수 없음': 'Unknown',
   '꺼짐': 'Off',
   '연결 안 됨': 'Not connected',
+  '연결 안 된 앱 {n}개 보기': 'Show {n} unconnected {n|app|apps}',
+  '연결 안 된 앱 접기': 'Hide unconnected apps',
 }
 const ja: Record<string, string> = {
   // sections
@@ -358,5 +360,7 @@ const ja: Record<string, string> = {
   '알 수 없음': '不明',
   '꺼짐': 'オフ',
   '연결 안 됨': '未接続',
+  '연결 안 된 앱 {n}개 보기': '未接続のアプリを表示（{n}件）',
+  '연결 안 된 앱 접기': '未接続のアプリを隠す',
 }
 export default { en, ja }
