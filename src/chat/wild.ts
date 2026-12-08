@@ -29,6 +29,8 @@ export interface WildEntry {
   /** The session's Pokémon that met it, and its level then: the battle scene's (null: not known, no scene) */
   partner?: number | null
   partnerLevel?: number | null
+  /** The Pokémon that met it was helping a sub-agent (server/pokedex.js `helper: true`): the row says 보조 */
+  helper?: boolean
 }
 
 /** At most this many entries, the newest (the game's log holds a few hundred events) */
@@ -64,6 +66,7 @@ export function wildEntries(events: DexEvent[], sessionId: string, { from, to }:
       ball: e.kind === 'catch' && typeof e.ball === 'string' ? e.ball : null,
       partner: finite(e.partner) ? e.partner : null,
       partnerLevel: finite(e.partnerLevel) ? e.partnerLevel : null,
+      helper: e.helper === true,
     })
   }
   const out = [...byKey.values()].sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
@@ -73,5 +76,5 @@ export function wildEntries(events: DexEvent[], sessionId: string, { from, to }:
 /** Two lists of entries that draw the same (the game's state is sent whole on every event: most change nothing here) */
 export function sameEntries(a: WildEntry[], b: WildEntry[]): boolean {
   return a.length === b.length && a.every((e, i) => e.key === b[i].key && e.shiny === b[i].shiny && e.tier === b[i].tier &&
-    e.level === b[i].level && e.newSpecies === b[i].newSpecies && e.ball === b[i].ball && e.partner === b[i].partner && e.partnerLevel === b[i].partnerLevel)
+    e.level === b[i].level && e.newSpecies === b[i].newSpecies && e.ball === b[i].ball && e.partner === b[i].partner && e.partnerLevel === b[i].partnerLevel && !!e.helper === !!b[i].helper)
 }

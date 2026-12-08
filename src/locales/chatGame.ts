@@ -31,6 +31,8 @@ const en: Record<string, string> = {
   '{name}{iga} 도망쳤다!': 'The wild {name} fled!',
   '{name}{eul} 던졌다!': 'Threw a {name}!',
   '전투 보기': 'Show the battle',
+  '보조': 'Sub-agent',
+  '보조 에이전트의 포켓몬': "a sub-agent's Pokémon",
 }
 
 const ja: Record<string, string> = {
@@ -57,6 +59,8 @@ const ja: Record<string, string> = {
   '{name}{iga} 도망쳤다!': '野生の{name}は にげだした!',
   '{name}{eul} 던졌다!': '{name}を なげた!',
   '전투 보기': 'バトルを見る',
+  '보조': 'サブ',
+  '보조 에이전트의 포켓몬': 'サブエージェントのポケモン',
 }
 
 export default { en, ja }

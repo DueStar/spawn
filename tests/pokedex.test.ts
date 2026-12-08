@@ -1144,6 +1144,25 @@ describe('a session with no Pokémon', () => {
     expect(wild(st, 'a')).toEqual([])
   })
 
+  it("a meeting made by a subagent's helper says helper: true; the partner's own meeting has no helper key", () => {
+    // every roll 0: every step meets (spaced out so each is met at once)
+    const { dex, st, start, advance } = twoMons(0, { box: 2, stepSpacingMs: 1000 })
+    st.attendedOn = '2026-11-06'
+    start('a')
+    const partnerDex = st.mons[st.assign.a].dex
+    dex.noteEvent(work('a', 'Bash'), {})
+    advance(2000)
+    dex.noteEvent({ ...work('a', 'Bash'), agentId: 'ag1' }, {})
+    const helperUid = dex.publicState().helpers.a?.[0]
+    expect(helperUid).toBeTruthy()
+    const met = wild(st, 'a')
+    expect(met).toHaveLength(2)
+    expect(met[0].partner).toBe(partnerDex)
+    expect('helper' in met[0]).toBe(false)
+    expect(met[1].helper).toBe(true)
+    expect(met[1].partner).toBe(st.mons[helperUid].dex)
+  })
+
   it("an ended session's waiting steps are still met, with the Pokémon each was taken with", () => {
     // every roll 0: every step meets and catches
     const { dex, st, start, end, advance } = twoMons(0, { stepSpacingMs: 8000 })

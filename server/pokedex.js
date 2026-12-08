@@ -814,7 +814,8 @@ ${agentId}`
     return null
   }
 
-  function encounter(sessionId, mon, tool, attendance = false, via = null) {
+  /** `helper`: the Pokémon that met it was helping a subagent (the event says helper: true, the chat tags it) */
+  function encounter(sessionId, mon, tool, attendance = false, via = null, helper = false) {
     const project = state.projects[sessionId] ?? ''
     const terrain = terrainFor(tool)
     const hour = new Date(now()).getHours()
@@ -872,7 +873,7 @@ ${agentId}`
       }
     }
     const fresh = uid ? state.mons[uid] : null
-    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, pity, attendance, uid, toProfessor, at: now() }
+    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, pity, attendance, uid, toProfessor, ...(helper ? { helper: true } : {}), at: now() }
     pushLog(event)
     return event
   }
@@ -930,7 +931,7 @@ ${agentId}`
     if (!mon) return null
     // A helper session meets as often as any: encounters follow the work done (steps), not the session count
     if (random() >= ENCOUNTER_PER_STEP) return null
-    return encounter(sessionId, mon, step.tool, false, step.via)
+    return encounter(sessionId, mon, step.tool, false, step.via, step.helper === true)
   }
 
   /**
@@ -1094,7 +1095,7 @@ ${agentId}`
       if (grown) { if (event) publish(event); event = grown }
       // The step waits its turn: a burst of tool calls is met one step at a time.
       // A session with no Pokémon takes no steps (its subagents' neither)
-      if (has) queueStep(sessionId, { tool: ev.tool, via: catchSource(ev, session), uid: help.uid ?? uid })
+      if (has) queueStep(sessionId, { tool: ev.tool, via: catchSource(ev, session), uid: help.uid ?? uid, ...(help.uid ? { helper: true } : {}) })
       const met = drainStep(sessionId)
       if (met) { if (event) publish(event); event = met }
     }

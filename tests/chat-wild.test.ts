@@ -14,7 +14,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { buildRows, unreadAfter, type Row } from '../src/chat/rows'
-import { WILD_MAX, wildEntries, wildWindow, type WildEntry } from '../src/chat/wild'
+import { WILD_MAX, sameEntries, wildEntries, wildWindow, type WildEntry } from '../src/chat/wild'
 import type { ChatItem, ToolItem } from '../src/chat/types'
 import type { DexEvent } from '../src/pokedexStore'
 import { linesOf } from './chat-helpers'
@@ -79,7 +79,7 @@ describe('wildEntries: this session\'s catches and flees inside the conversation
       key: `catch:${at('2026-11-14T03:10:04.000Z')}:16`, at: at('2026-11-14T03:10:04.000Z'), kind: 'catch', dex: 16,
       shiny: false, tier: 'common', level: 6, newSpecies: true, ball: 'great-ball',
       // (the fixture's events say which Pokémon met them but not its level: from before the battle scene)
-      partner: 1, partnerLevel: null,
+      partner: 1, partnerLevel: null, helper: false,
     } satisfies WildEntry)
     expect(got[1]).toMatchObject({ kind: 'flee', dex: 147, tier: 'rare', shiny: false, newSpecies: false, ball: null })
     const text = JSON.stringify(got)
@@ -294,5 +294,33 @@ describe('the view: wild rows only outside 업무 모드, from the page\'s own g
     expect(game).not.toMatch(/--accent/)
     const chatCss = read('src', 'styles', 'chat.css')
     expect(chatCss).not.toMatch(/chat-wild/)
+  })
+})
+
+describe("a sub-agent's helper met it: 보조", async () => {
+  const { WildRow } = await import('../src/components/chat/WildRow')
+  const { ChatContext } = await import('../src/components/chat/context')
+  const DICTS = (await import('../src/locales')).default
+  const ev = (over: Record<string, unknown> = {}) => ({ kind: 'catch', id: 19, sessionId: 's-1', at: 5, tier: 'common', level: 6, ball: 'poke-ball', partner: 25, ...over }) as any
+  it('wildEntries: helper true only from helper: true', () => {
+    expect(wildEntries([ev({ helper: true })], 's-1', { from: 0, to: 10 })[0].helper).toBe(true)
+    expect(wildEntries([ev()], 's-1', { from: 0, to: 10 })[0].helper).toBe(false)
+    expect(wildEntries([ev({ helper: 'yes' })], 's-1', { from: 0, to: 10 })[0].helper).toBe(false)
+  })
+  it('sameEntries tells them apart', () => {
+    const [a] = wildEntries([ev()], 's-1', { from: 0, to: 10 })
+    expect(sameEntries([a], [{ ...a, helper: true }])).toBe(false)
+  })
+  it('the row: a 보조 tag after the name, and the sentence says so', () => {
+    const base = { id: 't1', onTerminal() {}, onLink() {}, onPath() {}, loadAgent: () => Promise.resolve({ ok: true }), waitingAgents: [] }
+    const entry: WildEntry = { key: 'catch:5:19', at: 5, kind: 'catch', dex: 19, shiny: false, tier: 'common', level: 6, newSpecies: false, ball: 'poke-ball', partner: 25, partnerLevel: 9, helper: true }
+    const h = renderToStaticMarkup(React.createElement(ChatContext.Provider, { value: base as any }, React.createElement(WildRow, { rowKey: 'wild:x', entry })))
+    expect(h).toContain('나타났다</span><span class="chat-wild-tag">보조</span>')
+    expect(/<span class="chat-sr">([^<]*)<\/span>/.exec(h)?.[1]).toContain('보조 에이전트의 포켓몬')
+    const plain = renderToStaticMarkup(React.createElement(ChatContext.Provider, { value: base as any }, React.createElement(WildRow, { rowKey: 'wild:y', entry: { ...entry, helper: false } })))
+    expect(plain).not.toContain('>보조<')
+  })
+  it('the words in en and ja', () => {
+    for (const k of ['보조', '보조 에이전트의 포켓몬']) { expect(DICTS.en[k], k).toBeTruthy(); expect(DICTS.ja[k], k).toBeTruthy() }
   })
 })

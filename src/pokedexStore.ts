@@ -106,6 +106,8 @@ export interface DexEvent {
   /** The Pokémon of the session that met it (a wild meeting), and its level then: the chat's battle scene */
   partner?: number
   partnerLevel?: number
+  /** met by a Pokémon helping a subagent (server/pokedex.js) */
+  helper?: boolean
   from?: number
   fromName?: string
   uid?: string

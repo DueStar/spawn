@@ -57,7 +57,9 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
   const told = !(hasScene && open && data && !failed)
   const result = !told ? null : entry.kind === 'catch' ? `${t('잡았다')}${entry.level !== null ? ` · Lv.${entry.level}` : ''}` : t('놓쳤다')
   const fresh = told && entry.kind === 'catch' && entry.newSpecies ? t('새로 등록') : null
-  const sentence = [appeared, shiny, tier, result, fresh].filter(Boolean).join(', ')
+  // met by the Pokémon helping a sub-agent: a small 보조 after the name
+  const helper = entry.helper ? t('보조') : null
+  const sentence = [appeared, entry.helper ? t('보조 에이전트의 포켓몬') : null, shiny, tier, result, fresh].filter(Boolean).join(', ')
 
   return (
     <div className={`chat-wild${appear ? ' appear' : ''}`} role="note">
@@ -66,6 +68,7 @@ export const WildRow: React.FC<{ rowKey: string; entry: WildEntry }> = ({ rowKey
         {/* the Scarlet/Violet box icon, small (the games have no shiny icon: a shiny one says so in its tag) */}
         <img className="chat-wild-mon" src={iconUrl(entry.dex)} alt="" draggable={false} />
         <span>{before}<b>{name}</b>{after}</span>
+        {helper && <span className="chat-wild-tag">{helper}</span>}
         {shiny && <span className="chat-wild-tag">{shiny}</span>}
         {tier && <span className={`chat-wild-tier tier-${entry.tier}`}><i className="tdot" aria-hidden="true" />{tier}</span>}
         {told && <span className="chat-wild-arrow">→</span>}
