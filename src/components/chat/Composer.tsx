@@ -25,7 +25,7 @@ import { footerMode, promptRow, suggestionOf, type FooterMode } from '../../chat
 import { parseDialog } from '../../chat/dialog'
 import { switchMode } from '../../chat/modeSwitch'
 import { clearPromptRow, ownLeftover } from '../../chat/clearRow'
-import { sortFiles } from '../../chat/attach'
+import { IMAGE_TYPES, readableNow, sortFiles } from '../../chat/attach'
 import { createImeTracker, keyAction, mentionAt } from '../../chat/composerKeys'
 import { onChatForget, takeChatFocus, type ChatWho } from '../../chat/lensMode'
 import { baselineOf, outboxFor } from '../../chat/outbox'
@@ -587,10 +587,14 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
     if (ended || !chat) { say({ key: '세션이 끝나서 보낼 수 없어요', terminal: true }); return }
     // a picture is read to a chip; any other file (a PDF …) is not copied: its path becomes a badge, sent as `@path`
     const pathOf = deps?.pathForFile ?? ((f: File) => bridge?.terminals?.pathForFile?.(f) ?? '')
-    const { images, paths, missing } = sortFiles(files, pathOf)
+    // a file Claude Code cannot read as it is (Office, hwp, an archive …) is left out, and named
+    const fine = await Promise.all(files.map(f => (IMAGE_TYPES.has(f.type) ? true : readableNow(f))))
+    const refused = files.filter((_, i) => !fine[i]).map(f => f.name)
+    const { images, paths, missing } = sortFiles(files.filter((_, i) => fine[i]), pathOf)
     if (paths.length && shell) { say({ key: '셸에는 파일을 붙일 수 없어요' }); return }
     if (paths.length) setRefList([...(refsOf.get(id) ?? []), ...paths.filter(p => !(refsOf.get(id) ?? []).includes(p))])
     if (missing) say({ key: '파일의 위치를 알 수 없어서 붙이지 못했어요' })
+    if (refused.length) say({ key: 'Claude가 바로 읽을 수 없는 파일이라 붙이지 않았어요: {names}', vars: { names: refused.join(', ') } })
     if (!images.length) return
     for (const f of images) {
       if ((chipsOf.get(id) ?? []).length >= MAX_IMAGES) { say({ key: '이미지는 한 번에 {n}장까지 보낼 수 있어요', vars: { n: MAX_IMAGES } }); break }

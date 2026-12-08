@@ -25,3 +25,28 @@ export function sortFiles(files: File[], pathOf: (file: File) => string): Sorted
   }
   return out
 }
+
+/** Read as they are by Claude Code's Read tool though binary */
+const READ_BINARY = new Set(['pdf', 'ipynb'])
+/** Never readable as they are (Office, hwp, archives, media, programs): no need to look inside */
+const NOT_READABLE = new Set([
+  'doc', 'docx', 'xls', 'xlsx', 'xlsm', 'ppt', 'pptx', 'hwp', 'hwpx', 'odt', 'ods', 'odp', 'pages', 'numbers', 'key',
+  'zip', '7z', 'rar', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'exe', 'dll', 'msi', 'dmg', 'iso', 'bin',
+  'mp3', 'wav', 'flac', 'm4a', 'ogg', 'mp4', 'mov', 'avi', 'mkv', 'webm', 'heic', 'tif', 'tiff', 'bmp', 'psd', 'ai', 'sketch', 'fig',
+])
+const SNIFF = 8192
+
+/**
+ * Whether Claude Code reads this file as it is (text, code, a PDF, a notebook): a known extension decides, else a
+ * NUL byte in its first 8 KB says binary. A folder (no bytes to read) comes in: Claude Code lists it.
+ */
+export async function readableNow(file: File): Promise<boolean> {
+  const name = String(file.name ?? '')
+  const dot = name.lastIndexOf('.')
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+  if (READ_BINARY.has(ext)) return true
+  if (NOT_READABLE.has(ext)) return false
+  let head: Uint8Array
+  try { head = new Uint8Array(await file.slice(0, SNIFF).arrayBuffer()) } catch { return true }
+  return !head.includes(0)
+}

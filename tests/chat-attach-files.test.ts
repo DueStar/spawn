@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { sortFiles } from '../src/chat/attach'
+import { readableNow, sortFiles } from '../src/chat/attach'
 import DICTS from '../src/locales'
 
 const ROOT = join(__dirname, '..')
@@ -56,5 +56,33 @@ describe('the composer', () => {
       expect(DICTS.en[k] ?? null, `en: ${k}`).not.toBeNull()
       expect(DICTS.ja[k] ?? null, `ja: ${k}`).not.toBeNull()
     }
+  })
+})
+
+describe('readableNow: only what Claude Code reads as it is (2026-12-08)', () => {
+  const blob = (name: string, bytes: number[] | string) => {
+    const b = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : new Uint8Array(bytes)
+    return Object.assign(new Blob([b]), { name }) as unknown as File
+  }
+  it('text, code, PDF and notebooks come in; Office, hwp, archives and other binaries do not', async () => {
+    expect(await readableNow(blob('notes.md', '# hi\n'))).toBe(true)
+    expect(await readableNow(blob('Makefile', 'all:\n\techo hi\n'))).toBe(true)
+    expect(await readableNow(blob('한글 메모.txt', '안녕하세요'))).toBe(true)
+    expect(await readableNow(blob('plan.pdf', [0x25, 0x50, 0x44, 0x46, 0, 1, 2]))).toBe(true)
+    expect(await readableNow(blob('a.ipynb', '{"cells":[]}'))).toBe(true)
+    for (const n of ['report.docx', 'sheet.xlsx', 'deck.pptx', 'old.doc', '문서.hwp', 'a.hwpx', 'a.zip']) expect(await readableNow(blob(n, 'PK\u0003\u0004'))).toBe(false)
+    // an extension it does not know: a NUL byte in its head says binary
+    expect(await readableNow(blob('data.bin', [1, 2, 0, 3]))).toBe(false)
+    expect(await readableNow(blob('data.weird', 'plain words'))).toBe(true)
+  })
+  it('a dropped folder (it cannot be read as bytes) comes in: Claude Code lists it', async () => {
+    const folder = { name: 'src', size: 0, slice: () => ({ arrayBuffer: () => Promise.reject(new Error('dir')) }) } as unknown as File
+    expect(await readableNow(folder)).toBe(true)
+  })
+  it('the composer checks before it adds a badge, and says which it left out', () => {
+    const src = readFileSync(join(ROOT, 'src/components/chat/Composer.tsx'), 'utf8')
+    expect(src).toMatch(/readableNow\(/)
+    expect(src).toContain('Claude가 바로 읽을 수 없는 파일이라 붙이지 않았어요: {names}')
+    for (const lang of ['en', 'ja'] as const) expect(DICTS[lang]['Claude가 바로 읽을 수 없는 파일이라 붙이지 않았어요: {names}']).toBeTruthy()
   })
 })
