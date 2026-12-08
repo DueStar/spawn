@@ -151,6 +151,8 @@ const en: Record<string, string> = {
   '불러오는 중…': 'Loading…',
   '아직 참여한 트레이너가 없어요. 첫 기록을 남겨 보세요': 'No trainers yet. Yours could be the first record',
   '나': 'You',
+  // 박스's detail card: a new session with this Pokémon (BoxView.tsx BoxActions)
+  '이 포켓몬과 새 세션': 'New session with it',
 }
 const ja: Record<string, string> = {
   '‘{prompt}’ 요청 중 {label}{ro}': '「{prompt}」の作業中に{label}で',
@@ -297,5 +299,6 @@ const ja: Record<string, string> = {
   '불러오는 중…': '読み込み中…',
   '아직 참여한 트레이너가 없어요. 첫 기록을 남겨 보세요': 'まだ参加しているトレーナーはいません。最初の記録を残しましょう',
   '나': 'あなた',
+  '이 포켓몬과 새 세션': 'このポケモンと新しいセッション',
 }
 export default { en, ja }

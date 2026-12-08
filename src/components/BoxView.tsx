@@ -37,10 +37,14 @@ function tierOf(dex: number): Tier {
   return ((pokemonById(dex) as { tier?: Tier } | undefined)?.tier ?? 'common') as Tier
 }
 
-/** The detail card's buttons: release (asked twice) for one that is not working; a working one has none */
-export const BoxActions: React.FC<{ working: boolean; releasing: boolean; onRelease: () => void; onCancel: () => void }> = ({ working, releasing, onRelease, onCancel }) =>
+/**
+ * The detail card's buttons, for one that is not working: a new session with it (`onStart`; the window opens it,
+ * Widget.tsx spawn:start-with), and release (asked twice). A working one has none
+ */
+export const BoxActions: React.FC<{ working: boolean; releasing: boolean; onRelease: () => void; onCancel: () => void; onStart?: () => void }> = ({ working, releasing, onRelease, onCancel, onStart }) =>
   working ? null : (
     <div className="box-actions">
+      {onStart && <button className="box-act primary" onClick={onStart}>{t('이 포켓몬과 새 세션')}</button>}
       <button className={`box-act danger${releasing ? ' confirm' : ''}`} onClick={onRelease} onMouseLeave={onCancel}>
         {releasing ? t('정말 놓아주기') : t('놓아주기')}
       </button>
@@ -217,7 +221,8 @@ const BoxView: React.FC = () => {
                 <div className="wide"><span>{t('잡은 날')}</span><b>{new Date(picked.at).toLocaleDateString(locale())}</b></div>
               </div>
 
-              <BoxActions working={isWorking} releasing={releasing} onRelease={release} onCancel={() => setReleasing(false)} />
+              <BoxActions working={isWorking} releasing={releasing} onRelease={release} onCancel={() => setReleasing(false)}
+                onStart={() => window.dispatchEvent(new CustomEvent('spawn:start-with', { detail: picked.uid }))} />
               {note && <p className="dex-fine">{note}</p>}
             </div>
         </aside>

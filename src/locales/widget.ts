@@ -322,6 +322,7 @@ const en: Record<string, string> = {
   '↑↓ 이동 · Enter 열기 · Esc 닫기': '↑↓ move · Enter open · Esc close',
   '다음 확인 필요 {key}': 'Next that needs you {key}',
   '지금 확인이 필요한 세션이 없어요': 'No session needs you right now',
+  '그 포켓몬은 지금 일하는 중이에요': 'That Pokémon is working right now',
 }
 
 const ja: Record<string, string> = {
@@ -646,6 +647,7 @@ const ja: Record<string, string> = {
   '↑↓ 이동 · Enter 열기 · Esc 닫기': '↑↓ 移動 · Enter 開く · Esc 閉じる',
   '다음 확인 필요 {key}': '次の要確認 {key}',
   '지금 확인이 필요한 세션이 없어요': '今、確認が必要なセッションはありません',
+  '그 포켓몬은 지금 일하는 중이에요': 'そのポケモンは今働いています',
 }
 
 export default { en, ja }

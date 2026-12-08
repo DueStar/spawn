@@ -593,3 +593,6 @@ html.qa-mode #root { min-height: 100vh; }
 .w-row-tool { flex: none; font-size: var(--t-micro); color: var(--ink-3); padding: 1px 6px; border-radius: var(--r-s); border: 1px solid var(--line); margin-left: 6px; white-space: nowrap; }
 /* A plain shell row: a prompt mark where the Pokémon would be */
 .w-row-shell { display: inline-grid; place-items: center; box-sizing: border-box; font: 500 10px/1 'Monaspace Neon Var', Consolas, monospace; font-weight: var(--w-mono); color: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-s); background: none; }
+/* 이 포켓몬과 새 세션: the card's first, filled action (release stays the quiet one) */
+.box-act.primary { background: var(--ink); border-color: transparent; color: var(--accent-ink); }
+.box-act.primary:hover { background: var(--ink); filter: brightness(1.08); }

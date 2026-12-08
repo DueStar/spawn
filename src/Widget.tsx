@@ -1323,6 +1323,23 @@ const Widget: React.FC = () => {
    * the app picks as a restored session does, with no Pokémon on screen (src/workMode.ts).
    * With nobody resting the session opens without one, and the server sends it the next to rest
    */
+  // 박스's 이 포켓몬과 새 세션 (BoxView.tsx): a new session in the default folder, that Pokémon going with it (the
+  // picker skipped: it was chosen there). Only one resting can go; the sessions view opens on it
+  const startWithRef = useRef<(uid: string) => void>(() => {})
+  startWithRef.current = (uid: string) => {
+    if (!bridge) return
+    if (missing.length) { setNote(t('먼저 위의 준비 카드에서 필요한 프로그램을 설치해주세요.')); return }
+    if (!dex || !restingOf(dex).includes(uid)) { setNote(t('그 포켓몬은 지금 일하는 중이에요')); return }
+    const tool = sessionTools(settings.session).defaultTool
+    void openSession(tool && tool !== 'claude' ? { tool } : {}, uid)
+    setView('terminal'); setExpanded(true)
+  }
+  useEffect(() => {
+    const on = (e: Event) => { const uid = (e as CustomEvent).detail; if (typeof uid === 'string' && uid) startWithRef.current(uid) }
+    window.addEventListener('spawn:start-with', on)
+    return () => window.removeEventListener('spawn:start-with', on)
+  }, [])
+
   const sendOut = (where: { cwd?: string; resume?: PastSession }) => {
     // (no picker to choose the AI tool: a new session takes the default one, a resumed one its own)
     const tool = where.resume ? undefined : sessionTools(settings.session).defaultTool

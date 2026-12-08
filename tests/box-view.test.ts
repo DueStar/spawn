@@ -50,6 +50,24 @@ describe('BoxView: one box', () => {
     expect(confirm).toContain('정말 놓아주기')
   })
 
+  it('a resting Pokémon can start a new session with it (first, before release); a working one cannot', () => {
+    const resting = renderToStaticMarkup(React.createElement(BoxActions, { working: false, releasing: false, onRelease() {}, onCancel() {}, onStart() {} }))
+    expect(resting).toContain('이 포켓몬과 새 세션')
+    expect(resting.indexOf('이 포켓몬과 새 세션')).toBeLessThan(resting.indexOf('놓아주기'))
+    const working = renderToStaticMarkup(React.createElement(BoxActions, { working: true, releasing: false, onRelease() {}, onCancel() {}, onStart() {} }))
+    expect(working).not.toContain('이 포켓몬과 새 세션')
+    // no onStart (the page cannot open one): no button
+    const none = renderToStaticMarkup(React.createElement(BoxActions, { working: false, releasing: false, onRelease() {}, onCancel() {} }))
+    expect(none).not.toContain('이 포켓몬과 새 세션')
+  })
+
+  it('the start asks the window to open a session with that Pokémon (spawn:start-with), which Widget hears', () => {
+    const box = code(readFileSync(join(ROOT, 'src/components/BoxView.tsx'), 'utf8'))
+    expect(box).toMatch(/new CustomEvent\('spawn:start-with', \{ detail: /)
+    const widget = code(readFileSync(join(ROOT, 'src/Widget.tsx'), 'utf8'))
+    expect(widget).toMatch(/addEventListener\('spawn:start-with'/)
+  })
+
   it('BoxView has no exchange, no resting prop and no party choice', () => {
     const src = code(readFileSync(join(ROOT, 'src/components/BoxView.tsx'), 'utf8'))
     expect(src).not.toMatch(/exchange/)
