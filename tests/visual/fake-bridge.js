@@ -272,6 +272,11 @@
       act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
       onChange: () => () => {},
     },
+    // 디자인 모드: an open is recorded; window.__designPick(p) plays a pick from the window
+    design: {
+      open: (url, terminalId) => { record('design.open', [url, terminalId]); return Promise.resolve(/^https?:|^[a-z0-9.-]+:\d+/i.test(url) ? { ok: true, url } : { ok: false, reason: 'url' }) },
+      onPick: (fn) => { window.__designPick = fn; return () => { if (window.__designPick === fn) window.__designPick = null } },
+    },
     // 오늘 할 일: shot.today ({ last, date }); a run is recorded and gives shot.today.next (or the last again)
     today: {
       get: () => Promise.resolve({ last: shot.today?.last ?? null, running: false, date: shot.today?.date ?? '2026-12-08' }),

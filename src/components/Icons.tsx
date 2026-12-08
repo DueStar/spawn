@@ -20,6 +20,7 @@ import { ArrowsLeftRightIcon as ArrowsLeftRight } from '@phosphor-icons/react/di
 import { BookOpenIcon as BookOpen } from '@phosphor-icons/react/dist/csr/BookOpen'
 import { CalendarBlankIcon as CalendarBlank } from '@phosphor-icons/react/dist/csr/CalendarBlank'
 import { ListChecksIcon as ListChecks } from '@phosphor-icons/react/dist/csr/ListChecks'
+import { CursorClickIcon as CursorClick } from '@phosphor-icons/react/dist/csr/CursorClick'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { CornersOutIcon as CornersOut } from '@phosphor-icons/react/dist/csr/CornersOut'
 import { FolderIcon as Folder } from '@phosphor-icons/react/dist/csr/Folder'
@@ -90,6 +91,8 @@ export const FullscreenIcon = ph(CornersOut)
 export const TodayIcon = ph(CalendarBlank)
 /** 오늘 할 일 (src/components/TodayBoard.tsx) */
 export const ChecklistIcon = ph(ListChecks)
+/** 디자인 모드 (src/components/DesignButton.tsx) */
+export const DesignIcon = ph(CursorClick)
 /** A trophy: 랭킹 */
 export const RankIcon = ph(Trophy)
 /** A line: minimize the window (as Windows draws it) */

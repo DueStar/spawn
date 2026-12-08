@@ -290,7 +290,8 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // release 1.4.0's (cff52ac) keys, and the chat view's three
     // (+ spawn-pane-fracs: the split view's dragged pane widths, Widget.tsx — not the chat view's)
     // (+ spawn-list-order / spawn-list-used: the left list's 직접 order and last-used times, src/sessionOrder.ts)
-    const OLD = ['spawn-box-sort', 'spawn-carry', 'spawn-dex-viewed', 'spawn-list-mode', 'spawn-list-order', 'spawn-list-used', 'spawn-pane-fracs', 'spawn-rank-npc', 'spawn-seen-version', 'spawn-session-cast', 'spawn-session-cast-steps', 'spawn-side-hidden', 'spawn-side-w', 'spawn-term-font', 'spawn-text-size']
+    // (+ spawn-design-url: 디자인 모드's last page, src/components/DesignButton.tsx)
+    const OLD = ['spawn-box-sort', 'spawn-carry', 'spawn-design-url', 'spawn-dex-viewed', 'spawn-list-mode', 'spawn-list-order', 'spawn-list-used', 'spawn-pane-fracs', 'spawn-rank-npc', 'spawn-seen-version', 'spawn-session-cast', 'spawn-session-cast-steps', 'spawn-side-hidden', 'spawn-side-w', 'spawn-term-font', 'spawn-text-size']
     const NEW = ['spawn-changes-open', 'spawn-changes-w', 'spawn-chat-density']
     expect(all).toEqual([...OLD, ...NEW].sort())
     // the chat view's files: only the three, each written in one place through its constant (a word or a number)

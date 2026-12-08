@@ -3222,6 +3222,74 @@ const FLOWS = {
   },
 
   // the quick jump over a working chat: Esc closes the window only (no chat.interrupt) and the composer has the focus back
+  // 디자인 모드, the picker (electron/designPreload.cjs) in a real page: hover outlines, a click picks without the
+  // page's own click, Esc turns it off and on, the picker's own badge is never picked
+  'design-picker': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let ctx
+    try {
+      ctx = await browser.newContext({ viewport: { width: 1000, height: 640 } })
+      const page = await ctx.newPage()
+      await page.setContent(`<!doctype html><html><body style="font-family:sans-serif;margin:0">
+        <main><section class="hero" style="padding:40px"><h1 class="title" style="font-size:48px;font-weight:600;margin:0">Simple pricing</h1>
+        <button id="buy" onclick="window.__clicked=(window.__clicked||0)+1">Buy</button></section>
+        <ul><li>a</li><li>b</li></ul></main></body></html>`)
+      const src = readFileSync(join(ROOT, 'electron', 'designPreload.cjs'), 'utf8')
+      const fn = src.slice(src.indexOf('const BADGE'), src.indexOf("if (typeof module === 'object'"))
+      await page.evaluate(`${fn}; window.__picks = []; installPicker(p => window.__picks.push(p), document, window, 'ko')`)
+      const h1 = page.locator('h1.title')
+      await h1.hover()
+      await sleep(150)
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-design-picker.png') })
+      await h1.click()
+      await page.locator('#buy').click()
+      const picks = await page.evaluate(() => window.__picks)
+      if (picks.length !== 2) bad(`${picks.length} picks, want 2`)
+      if (picks[0]?.selector !== 'main > section.hero > h1.title') bad(`selector ${picks[0]?.selector}`)
+      if (picks[0]?.styles?.['font-size'] !== '48px') bad('no font-size in the styles')
+      if (!/^<h1 class="title"/.test(picks[0]?.html ?? '')) bad('the html is not the element')
+      if (picks[1]?.selector !== '#buy') bad(`an id is the selector: ${picks[1]?.selector}`)
+      if (await page.evaluate(() => window.__clicked)) bad("the page's own click happened while picking")
+      await page.keyboard.press('Escape')
+      await page.locator('#buy').click()
+      if ((await page.evaluate(() => window.__clicked)) !== 1) bad('with picking off the page is not itself')
+      if ((await page.evaluate(() => window.__picks.length)) !== 2) bad('picked while off')
+      const li = await page.evaluate(() => { const r = window.__picks; return r })
+      void li
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (ctx) await ctx.close().catch(() => {}) }
+    return problems
+  },
+
+  // 디자인 모드 in the app: the button asks for the page and opens it for the shown terminal; a pick lands in the
+  // chat's composer (not sent), and in the terminal (pasted, no Enter) when the session shows its terminal
+  'design-mode': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat' })
+      const { page } = app
+      const id = await firstTerm(page)
+      await page.waitForSelector('.chat-composer textarea.chat-input:not(.chat-input-twin)', { timeout: 15_000 })
+      await page.locator('.w-design-btn').click()
+      await page.locator('#w-design-url').fill('localhost:5173')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-design-mode-pop.png') })
+      await page.locator('.w-design-pop button[type=submit]').click()
+      const opened = await callsOf(page, 'design.open')
+      if (!opened.length || opened[0].args[0] !== 'localhost:5173' || opened[0].args[1] !== id) bad(`open: ${JSON.stringify(opened)}`)
+      if (await page.locator('.w-design-pop').count()) bad('the popover stayed open')
+      await page.evaluate(t => window.__designPick({ terminalId: t, text: '[디자인 모드] http://localhost:5173/\nElement: h1.title\n\n' }), id)
+      await sleep(300)
+      const v = await composerField(page).inputValue()
+      if (!v.includes('Element: h1.title')) bad(`the composer holds ${JSON.stringify(v)}`)
+      if ((await callsOf(page, 'chat.send')).length) bad('a pick was sent')
+      if ((await callsOf(page, 'write')).some(c => String(c.args[1]).includes('h1.title'))) bad('pasted into the terminal as well')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-design-mode-composer.png') })
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close().catch(() => {}) }
+    return problems
+  },
+
   'quick-jump-chat': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)

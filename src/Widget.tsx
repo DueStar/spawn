@@ -53,6 +53,7 @@ import { noteMount, useWarm, warmNeeded } from './chat/termWarm'
 import type { ComposerControl, ComposerHandle } from './components/chat/Composer'
 import { ChatBoundary } from './components/ChatBoundary'
 import { TodayBoard } from './components/TodayBoard'
+import { DesignButton } from './components/DesignButton'
 import { ChecklistIcon, BoxIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
 // The views and the terminal (xterm) are their own chunks: the widget's first
 // paint needs none of them. They are fetched right after it (preloadViews), so
@@ -875,6 +876,21 @@ const Widget: React.FC = () => {
   const [tabNote, setTabNote] = useState<string | null>(null)
   // the quick jump's window (Ctrl+Shift+K, ⌘K)
   const [jumpOpen, setJumpOpen] = useState(false)
+  // 디자인 모드 (src/components/DesignButton.tsx): a picked element for a terminal: its session comes up, and the block
+  // goes into its chat's composer once drawn (Composer takes it), else pasted into its terminal (never with Enter)
+  const designPick = useRef<(p: { terminalId: string; text: string }) => void>(() => {})
+  designPick.current = (p) => {
+    const row = withTerminal.find(r => r.terminal?.id === p.terminalId)
+    if (!row) return
+    setTarget(row.sessionId)
+    setView('terminal'); setExpanded(true)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const detail = { terminalId: p.terminalId, text: p.text, taken: false }
+      window.dispatchEvent(new CustomEvent('spawn:design-pick', { detail }))
+      if (!detail.taken) bridge?.terminals.write(p.terminalId, `\x1b[200~${p.text.replace(/\s+$/, '')}\x1b[201~`)
+    }))
+  }
+  useEffect(() => bridge?.design?.onPick(p => designPick.current(p)), [])
   const openFromJump = (sid: string) => {
     setJumpOpen(false)
     setTarget(sid)
@@ -1998,6 +2014,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 <LensSwitch lens={{ mode: lensMode, enabled: lens.enabled, reason: lens.reason, onMode: setLens }} />
               </div>
             )}
+            {/* 디자인 모드: the shown session's page picker (not for a shell) */}
+            {view === 'terminal' && shown?.terminal && shown.terminal.tool !== 'shell' && shown.terminal.tool !== 'login' && <DesignButton terminalId={shown.terminal.id} />}
             {updateButton}
             {/* The widget on and off: here it turns the widget on (the widget's ⇤ turns it off again); left of the text size.
                 The last thing to give way in a narrow window (the tray reaches the widget too) */}

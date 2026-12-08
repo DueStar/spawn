@@ -645,6 +645,23 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
   handle.current.focus = () => { const el = ta.current; if (!el) return false; el.focus({ preventScroll: true }); return true }
   handle.current.stop = () => { void stop() }
   handle.current.insertText = insertText
+  // 디자인 모드 (electron/designPick.cjs): a picked element for this terminal goes into the draft, to write the
+  // request under; `taken` tells the page not to paste it into the terminal as well (src/Widget.tsx)
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ terminalId: string; text: string; taken?: boolean }>).detail
+      if (!d || d.terminalId !== id || d.taken) return
+      d.taken = true
+      const el = ta.current
+      if (!el) return
+      const cur = el.value
+      el.focus({ preventScroll: true })
+      el.setSelectionRange(cur.length, cur.length)
+      insertText(cur && !cur.endsWith('\n') ? `\n${d.text}` : d.text)
+    }
+    window.addEventListener('spawn:design-pick', on)
+    return () => window.removeEventListener('spawn:design-pick', on)
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!focusRef) return
     const h = handle.current

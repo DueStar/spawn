@@ -323,6 +323,12 @@ const en: Record<string, string> = {
   '다음 확인 필요 {key}': 'Next that needs you {key}',
   '지금 확인이 필요한 세션이 없어요': 'No session needs you right now',
   '그 포켓몬은 지금 일하는 중이에요': 'That Pokémon is working right now',
+  // 디자인 모드 (src/components/DesignButton.tsx)
+  "디자인 모드": "Design mode",
+  "디자인 모드: 내 페이지에서 요소를 골라 이 세션에 붙여요": "Design mode: pick an element on your page and put it in this session",
+  "열 페이지 (개발 서버 주소)": "Page to open (your dev server)",
+  "http:// 또는 https:// 주소만 열 수 있어요": "Only http:// or https:// addresses open",
+  "요소를 클릭하면 이 세션에 붙어요. 보내기 전에 바꿀 내용을 적어 주세요": "Click an element and it goes into this session. Write the change before sending",
 }
 
 const ja: Record<string, string> = {
@@ -648,6 +654,11 @@ const ja: Record<string, string> = {
   '다음 확인 필요 {key}': '次の要確認 {key}',
   '지금 확인이 필요한 세션이 없어요': '今、確認が必要なセッションはありません',
   '그 포켓몬은 지금 일하는 중이에요': 'そのポケモンは今働いています',
+  "디자인 모드": "デザインモード",
+  "디자인 모드: 내 페이지에서 요소를 골라 이 세션에 붙여요": "デザインモード: 自分のページで要素を選んでこのセッションに貼ります",
+  "열 페이지 (개발 서버 주소)": "開くページ（開発サーバーのアドレス）",
+  "http:// 또는 https:// 주소만 열 수 있어요": "http:// または https:// のアドレスだけ開けます",
+  "요소를 클릭하면 이 세션에 붙어요. 보내기 전에 바꿀 내용을 적어 주세요": "要素をクリックするとこのセッションに貼られます。送る前に変えたい内容を書いてください",
 }
 
 export default { en, ja }

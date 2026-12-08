@@ -179,6 +179,11 @@ interface spawnBridge {
     act(a: import('./accounts').AccountAction): Promise<{ ok: boolean; reason?: string; id?: string }>
     onChange(fn: () => void): () => void
   }
+  /** 디자인 모드 (electron/designPick.cjs): a page for a terminal; its picks come back as text for that terminal */
+  design?: {
+    open(url: string, terminalId: string): Promise<{ ok: boolean; url?: string; reason?: string }>
+    onPick(fn: (p: { terminalId: string; text: string }) => void): () => void
+  }
   /** 오늘 할 일 (electron/today.cjs): the last result, a run (only with the setting on), a link of the result */
   today?: {
     get(): Promise<{ last: import('./today').TodayResult | null; running: boolean; date: string }>

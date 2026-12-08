@@ -795,3 +795,14 @@
 .conn-none .conn-dash { color: var(--ink-3); opacity: 0.5; }
 .conn-more { display: block; width: 100%; padding: 9px 12px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink-3); font: inherit; font-size: var(--t-meta); text-align: left; cursor: pointer; }
 .conn-more:hover { color: var(--ink); background: var(--hover); }
+
+/* 디자인 모드 (src/components/DesignButton.tsx): the page to open, under its button */
+.w-design { position: relative; display: inline-flex; }
+.w-design-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; width: 320px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.w-design-pop label { display: block; margin-bottom: 6px; font-size: var(--t-meta); color: var(--ink-3); }
+.w-design-row { display: flex; gap: 6px; }
+.w-design-row .set-input { flex: 1; min-width: 0; }
+.w-design-hint { margin: 8px 0 0; font-size: var(--t-micro); color: var(--ink-3); }
+.w-design-hint.bad { color: var(--amber); }
+.w-design-btn { -webkit-app-region: no-drag; flex: none; width: 30px; height: 28px; border-radius: var(--r-s); background: transparent; color: var(--ink-3); margin-left: 4px; }
+.w-design-btn:hover, .w-design-btn.on { background: var(--hover); color: var(--ink); }

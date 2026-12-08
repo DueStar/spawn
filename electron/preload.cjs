@@ -137,6 +137,15 @@ contextBridge.exposeInMainWorld('spawn', {
     onChange: (fn) => { const h = () => fn(); ipcRenderer.on('accounts:changed', h); return () => ipcRenderer.removeListener('accounts:changed', h) },
   },
   // 설정 › 계정 › 연동된 앱 (electron/connections.cjs): names and states only, read from the tools' own lists
+  // 디자인 모드 (electron/designPick.cjs): open a page for a terminal; its picks come back as text for that terminal
+  design: {
+    open: (url, terminalId) => ipcRenderer.invoke('design:open', { url: String(url), terminalId: String(terminalId) }),
+    onPick: (fn) => {
+      const h = (_e, p) => fn(p)
+      ipcRenderer.on('widget:design-pick', h)
+      return () => ipcRenderer.removeListener('widget:design-pick', h)
+    },
+  },
   // 오늘 할 일 (electron/today.cjs): the last result, and a run (only with the setting on)
   today: {
     get: () => ipcRenderer.invoke('today:get'),

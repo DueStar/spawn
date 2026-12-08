@@ -168,6 +168,9 @@ let toastWin = null  // catch notifications (?toast)
 let toastReady = false
 let toastPending = []
 let qaWin = null     // the design QA page (?qa)
+let designWin = null // 디자인 모드: the user's page with the picker (electron/designPreload.cjs)
+let designTarget = null // the terminal its picks go to
+const DESIGN_PRELOAD = path.join(__dirname, 'designPreload.cjs')
 let accountStore = null
 let terminals = null
 let chatHost = null // the chat view's host (electron/chatHost.cjs): only while features.json chatView is on
@@ -1024,6 +1027,26 @@ async function showToast(event) {
   revealToast(w)
 }
 
+/**
+ * 디자인 모드 (electron/designPick.cjs): the user's page (their dev server) in its own window with the picker; a
+ * pick goes to the terminal it was opened for. The page is the user's, so the window is sandboxed and isolated with
+ * no node, opens no other windows, and its preload exposes nothing to the page.
+ */
+function openDesign(url, terminalId) {
+  designTarget = terminalId
+  if (designWin && !designWin.isDestroyed()) { designWin.loadURL(url); designWin.show(); designWin.focus(); return }
+  designWin = new BrowserWindow({
+    width: 1280, height: 860, icon: APP_ICON, title: t('디자인 모드'), backgroundColor: '#ffffff', autoHideMenuBar: true,
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: DESIGN_PRELOAD, additionalArguments: [`--spawn-lang=${cardLang(appSettings().app.language, app.getLocale())}`] },
+  })
+  designWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  // only web pages: a link to a file or another scheme does not open here
+  designWin.webContents.on('will-navigate', (event, to) => { if (!/^https?:\/\//i.test(to)) event.preventDefault() })
+  designWin.webContents.on('page-title-updated', (event, title) => { event.preventDefault(); designWin?.setTitle(`${t('디자인 모드')} · ${title}`) })
+  designWin.on('closed', () => { designWin = null; designTarget = null })
+  designWin.loadURL(url)
+}
+
 // The design QA page (?qa): every moment-only design at once, from the tray menu
 function openQa() {
   if (qaWin && !qaWin.isDestroyed()) { qaWin.show(); qaWin.focus(); return }
@@ -1278,6 +1301,21 @@ function registerTerminalIpc() {
   const todayRead = () => { try { return JSON.parse(fs.readFileSync(todayFile(), 'utf8')) } catch { return null } }
   let todayRun = null
   const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  // 디자인 모드: open the page for a terminal; a pick from that window only, checked, to the widget for that terminal
+  ipcMain.handle('design:open', guard(({ url, terminalId } = {}) => {
+    const D = require('./designPick.cjs')
+    const page = D.designUrl(url)
+    if (!page || typeof terminalId !== 'string' || !terminalId) return { ok: false, reason: 'url' }
+    openDesign(page, terminalId)
+    return { ok: true, url: page }
+  }))
+  ipcMain.on('design:picked', (event, raw) => {
+    if (!designWin || designWin.isDestroyed() || event.sender !== designWin.webContents) return
+    const D = require('./designPick.cjs')
+    const pick = D.sanitizePick(raw)
+    if (!pick || !designTarget) return
+    if (widgetWin && !widgetWin.isDestroyed()) widgetWin.webContents.send('widget:design-pick', { terminalId: designTarget, text: D.pickText(pick, cardLang(appSettings().app.language, app.getLocale())) })
+  })
   ipcMain.handle('today:get', guard(() => ({ last: todayRead(), running: !!todayRun, date: localDate() })))
   // a link of the last result only (never an address the page makes up), in the browser
   ipcMain.handle('today:open', guard((url) => {

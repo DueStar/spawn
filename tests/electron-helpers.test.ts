@@ -355,8 +355,11 @@ describe('app lifecycle', () => {
 
   it('the app window is the only page window: no hidden window loads the page without a query', () => {
     const main = readFileSync(join(ROOT, 'electron/main.cjs'), 'utf8')
-    const loads = [...main.matchAll(/\.loadURL\(([^)]*)\)/g)].map(m => m[1])
+    // (디자인 모드's window loads the user's page, never the app's: its address is checked by designUrl, design:open)
+    const loads = [...main.matchAll(/(\w+)\.loadURL\(([^)]*)\)/g)].filter(m => m[1] !== 'designWin').map(m => m[2])
     expect(loads).toEqual(['url', 'url', 'url'])
+    expect([...main.matchAll(/designWin\.loadURL\(([^)]*)\)/g)].map(m => m[1])).toEqual(['url', 'url'])
+    expect(main).toMatch(/const page = D\.designUrl\(url\)[\s\S]{0,200}openDesign\(page, terminalId\)/)
     // (&smoke only in the Mac CI's smoke run: smoke is null on every other start, Windows always)
     expect(main).toContain("pageWith(`widget&mode=${mode}${smoke ? '&smoke' : ''}`)")
     expect(main).toContain("pageWith('toast')")
