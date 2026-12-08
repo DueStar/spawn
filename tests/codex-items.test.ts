@@ -123,6 +123,24 @@ describe('createCodexItemBuilder', () => {
     expect(items[2]).toMatchObject({ tool: 'Edit', input: { files: ['b.ts'] } })
   })
 
+  it('a patch passed by a variable is still an Edit row with its files', () => {
+    const { items } = feed([execCall('v1', 'const patch = "*** Begin Patch\\n*** Update File: src\\\\x.ts\\n@@\\n-a\\n+b\\n*** End Patch";\nawait tools.apply_patch(patch);\n')])
+    expect(items[0]).toMatchObject({ tool: 'Edit', input: { file: 'src/x.ts', files: ['src/x.ts'] } })
+    expect(items[0].diff).toBeUndefined()
+  })
+
+  it('a direct apply_patch whose JSON output carries a non-zero exit code fails', () => {
+    const { items } = feed([
+      ri({ type: 'custom_tool_call', name: 'apply_patch', call_id: 'd1', input: '*** Begin Patch\n*** Update File: b.ts\n@@\n-1\n+2\n*** End Patch' }),
+      ri({ type: 'custom_tool_call_output', call_id: 'd1', output: JSON.stringify({ output: 'patch rejected', metadata: { exit_code: 1, duration_seconds: 0 } }) }),
+      ri({ type: 'function_call', name: 'apply_patch', call_id: 'd2', arguments: JSON.stringify({ input: '*** Begin Patch\n*** Add File: c.ts\n+x\n*** End Patch' }) }),
+      ri({ type: 'function_call_output', call_id: 'd2', output: JSON.stringify({ output: 'Success. Updated the following files:\nA c.ts\n', metadata: { exit_code: 0 } }) }),
+    ])
+    expect(items[0]).toMatchObject({ tool: 'Edit', state: 'failed', output: { text: 'patch rejected', error: true } })
+    expect(items[1]).toMatchObject({ tool: 'Edit', input: { files: ['c.ts'] }, state: 'done' })
+    expect(items[1].diff).toMatchObject({ kind: 'create', added: 1 })
+  })
+
   it('update_plan counts its steps; other tools keep their names', () => {
     const { items } = feed([
       ri({ type: 'function_call', name: 'update_plan', call_id: 'u1', arguments: JSON.stringify({ plan: [{ step: 'a', status: 'completed' }, { step: 'b', status: 'in_progress' }, { step: 'c', status: 'pending' }] }) }),

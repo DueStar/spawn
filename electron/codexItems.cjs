@@ -156,6 +156,12 @@ function callOf(p, cwd) {
     if (p.name === 'exec') {
       const patches = scriptArgs(input, 'apply_patch', null)
       if (patches.length) return edit(patches, cwd)
+      // a patch passed by a variable: still an Edit, its files read from the headers written in the script
+      // (each name ends at a real or an escaped newline, or a quote)
+      if (/\btools\.apply_patch\s*\(/.test(input)) {
+        const named = [...input.matchAll(/\*\*\* (?:Add|Update|Delete) File: (.+?)(?=\\n|\\r|\r|\n|["'`]|$)/g)].map(m => m[1].replace(/\\\\/g, '\\'))
+        return { ...edit([named.map(f => `*** Update File: ${f}`).join('\n')], cwd), diff: undefined }
+      }
       const cmds = scriptArgs(input, 'exec_command', 'cmd')
       if (cmds.length) return bash(cmds)
       return { tool: 'exec', input: clean({ command: cut(input, CAPS.command) || undefined }) }
@@ -183,12 +189,18 @@ function callOf(p, cwd) {
 const SCRIPT_HEAD = /^Script (completed|failed)\b[^\n]*(?:\n[^\n]*)*?\nOutput:\n?$/
 const EXIT_LINE = /^(?:Exit code:|Process exited with code)\s*(-?\d+)/m
 
-/** An exec_command result written as JSON by the script: its output, and whether its exit code says it failed */
-function execResult(text) {
-  if (!/^\s*\{/.test(text)) return null
-  const o = parseJson(text)
-  if (!isObj(o) || typeof o.exit_code !== 'number') return null
-  return { text: typeof o.output === 'string' ? o.output : '', error: o.exit_code !== 0 }
+/**
+ * A tool result written as JSON (a function_call_output's `{ output, metadata: { exit_code } }`, or an
+ * exec_command result `{ exit_code, output }` a script printed): its text and whether it failed; null when the
+ * value is not such a result (no exit code, no success flag).
+ */
+function jsonResult(v, raw) {
+  const o = typeof v === 'string' ? (/^\s*\{/.test(v) ? parseJson(v) : undefined) : v
+  if (!isObj(o)) return null
+  const code = isObj(o.metadata) && typeof o.metadata.exit_code === 'number' ? o.metadata.exit_code : o.exit_code
+  if (typeof code !== 'number' && typeof o.success !== 'boolean') return null
+  const text = typeof o.output === 'string' ? o.output : typeof o.content === 'string' ? o.content : typeof raw === 'string' ? raw : ''
+  return { text, error: (typeof code === 'number' && code !== 0) || o.success === false }
 }
 
 /** An output line's { text, error } (before capping) */
@@ -202,20 +214,16 @@ function outputOf(p) {
       const head = i === 0 ? SCRIPT_HEAD.exec(t) : null
       if (head) { if (head[1] === 'failed') error = true; return }
       if (/^Script error:/.test(t)) error = true
-      const r = execResult(t)
+      const r = jsonResult(t)
       if (r) { if (r.error) error = true; texts.push(r.text.replace(/\r?\n$/, '')); return }
       texts.push(t.replace(/\r?\n$/, ''))
     })
     return { text: texts.filter(Boolean).join('\n'), error }
   }
   // function_call_output / local_shell_call_output: a string, maybe JSON { output, metadata: { exit_code } }
-  const o = typeof raw === 'string' ? parseJson(raw) : raw
-  if (isObj(o)) {
-    const code = o.metadata?.exit_code ?? o.exit_code
-    const text = typeof o.output === 'string' ? o.output : typeof o.content === 'string' ? o.content : typeof raw === 'string' ? raw : ''
-    return { text, error: (typeof code === 'number' && code !== 0) || o.success === false }
-  }
-  const text = typeof raw === 'string' ? raw : ''
+  const r = jsonResult(raw, raw)
+  if (r) return r
+  const text = typeof raw === 'string' ? raw : isObj(raw) && typeof raw.output === 'string' ? raw.output : ''
   const m = EXIT_LINE.exec(text.slice(0, 400))
   return { text, error: !!m && Number(m[1]) !== 0 }
 }
