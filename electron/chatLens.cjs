@@ -955,7 +955,8 @@ function createLens({
       t.queuedBlocked = false
       if (text !== null && text.trim()) {
         t.queued.push({ text, at: now(), ...(MACHINE_NOTE.test(text) ? { note: true } : {}) })
-        if (t.queued.length > QUEUE_KEEP) t.queued.shift()
+        // past the cap the oldest note goes first: a burst of them never pushes the user's own message out
+        if (t.queued.length > QUEUE_KEEP) { const n = t.queued.findIndex(q => q.note); t.queued.splice(n >= 0 ? n : 0, 1) }
       }
     } else if (op === 'remove' || op === 'dequeue') {
       if (t.queuedBlocked) return

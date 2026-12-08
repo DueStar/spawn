@@ -71,10 +71,12 @@ const normDir = (p: string) => p.replace(/[\\/]+/g, '/').replace(/\/$/, '').toLo
 /** The account a folder goes to by the rules (the longest rule holding it), or null (electron/accounts.cjs resolveAccount) */
 export function ruleFor(folders: { path: string; accountId: string }[], cwd: string): string | null {
   const dir = normDir(cwd)
+  // a spawn worktree (<repo>.worktrees/spawn-…, electron/worktree.cjs) goes as its repo's folder
+  const alt = dir.replace(/^(.*)\.worktrees\/spawn-[^/]+/, '$1')
   let best: { len: number; id: string } | null = null
   for (const f of folders) {
     const p = normDir(f.path)
-    if (!p || (dir !== p && !dir.startsWith(`${p}/`))) continue
+    if (!p || ![dir, alt].some(d => d === p || d.startsWith(`${p}/`))) continue
     if (!best || p.length > best.len) best = { len: p.length, id: f.accountId }
   }
   return best?.id ?? null

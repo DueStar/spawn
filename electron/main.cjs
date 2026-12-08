@@ -1034,7 +1034,7 @@ async function showToast(event) {
  */
 function openDesign(url, terminalId) {
   designTarget = terminalId
-  if (designWin && !designWin.isDestroyed()) { designWin.loadURL(url); designWin.show(); designWin.focus(); return }
+  if (designWin && !designWin.isDestroyed()) { designWin.loadURL(url).catch(() => {}); designWin.show(); designWin.focus(); return }
   designWin = new BrowserWindow({
     width: 1280, height: 860, icon: APP_ICON, title: t('디자인 모드'), backgroundColor: '#ffffff', autoHideMenuBar: true,
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: DESIGN_PRELOAD, additionalArguments: [`--spawn-lang=${cardLang(appSettings().app.language, app.getLocale())}`] },
@@ -1043,8 +1043,16 @@ function openDesign(url, terminalId) {
   // only web pages: a link to a file or another scheme does not open here
   designWin.webContents.on('will-navigate', (event, to) => { if (!/^https?:\/\//i.test(to)) event.preventDefault() })
   designWin.webContents.on('page-title-updated', (event, title) => { event.preventDefault(); designWin?.setTitle(`${t('디자인 모드')} · ${title}`) })
+  // nothing at that address (the dev server not running): say so instead of a blank window
+  designWin.webContents.on('did-fail-load', (_e, code, _desc, failedUrl, isMainFrame) => {
+    if (!isMainFrame || code === -3 || !designWin || designWin.isDestroyed()) return
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+    const html = `<!doctype html><meta charset="utf-8"><body style="font:14px system-ui,sans-serif;color:#333;padding:40px"><h2 style="font-weight:600">${esc(t('페이지를 열지 못했어요'))}</h2><p>${esc(failedUrl)}</p><p>${esc(t('개발 서버가 켜져 있는지 확인하고, 디자인 모드 버튼에서 주소를 다시 열어 주세요'))}</p></body>`
+    designWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`).catch(() => {})
+  })
   designWin.on('closed', () => { designWin = null; designTarget = null })
-  designWin.loadURL(url)
+  // (a page that fails to load rejects here; did-fail-load above shows why)
+  designWin.loadURL(url).catch(() => {})
 }
 
 // The design QA page (?qa): every moment-only design at once, from the tray menu

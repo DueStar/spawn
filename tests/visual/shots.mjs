@@ -3286,6 +3286,14 @@ const FLOWS = {
       if ((await callsOf(page, 'chat.send')).length) bad('a pick was sent')
       if ((await callsOf(page, 'write')).some(c => String(c.args[1]).includes('h1.title'))) bad('pasted into the terminal as well')
       if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-design-mode-composer.png') })
+      // the session showing its terminal: the block is pasted there (bracketed, no Enter after it)
+      await page.locator('.w-lens button', { hasText: '터미널' }).first().click()
+      await sleep(300)
+      await page.evaluate(t => window.__designPick({ terminalId: t, text: '[디자인 모드] http://localhost:5173/\nElement: h2.sub\n\n' }), id)
+      await sleep(300)
+      const wrote = (await callsOf(page, 'write')).filter(c => String(c.args[1]).includes('h2.sub'))
+      if (wrote.length !== 1) bad(`${wrote.length} writes of the pick into the terminal`)
+      else if (!/^\x1b\[200~[\s\S]*h2\.sub\x1b\[201~$/.test(wrote[0].args[1])) bad(`the paste is ${JSON.stringify(wrote[0].args[1])}`)
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close().catch(() => {}) }
     return problems
   },

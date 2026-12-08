@@ -131,6 +131,10 @@ describe('the queue strip\'s source', () => {
     expect(s.status().queued.map((q: any) => q.text)).toEqual(['mine, typed while it works'])
     await add(s, op('remove', '<agent-message from="a1">done</agent-message>'))
     expect(s.status().queuedCount).toBe(1)
+    // a burst of notes past the list's cap goes before the user's own message does
+    const burst = await opened()
+    await add(burst, op('enqueue', 'my own message'), ...Array.from({ length: 12 }, (_, i) => op('enqueue', `<agent-message from="a${i}">r</agent-message>`)))
+    expect(burst.status().queued.map((q: any) => q.text)).toEqual(['my own message'])
     const only = await opened()
     await add(only, op('enqueue', '<task-notification>\n<task-id>a2</task-id>'))
     expect(only.status().queuedCount).toBeUndefined()

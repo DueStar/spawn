@@ -120,11 +120,13 @@ function resolveAccount({ chosen, cwd, folders = [], defaultId = 'main', known =
   const ok = (id) => typeof id === 'string' && known.includes(id)
   if (ok(chosen)) return chosen
   const dir = norm(cwd)
+  // a spawn worktree (<repo>.worktrees/spawn-…, electron/worktree.cjs) goes as its repo's folder
+  const alt = dir.replace(/^(.*)\.worktrees\/spawn-[^/]+/, '$1')
   let best = null
   for (const f of folders) {
     const p = norm(f?.path)
     if (!p || !ok(f.accountId)) continue
-    if (dir !== p && !dir.startsWith(`${p}/`)) continue
+    if (![dir, alt].some(d => d === p || d.startsWith(`${p}/`))) continue
     if (!best || p.length > best.p.length) best = { p, id: f.accountId }
   }
   if (best) return best.id

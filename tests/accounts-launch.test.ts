@@ -157,3 +157,18 @@ describe('terminals.create under an account', () => {
     expect(pty.spawned[0].env).not.toHaveProperty('SPAWN_ACCOUNT_ID')
   })
 })
+
+describe('a spawn worktree (electron/worktree.cjs) goes by its repo\'s folder rule (2026-12-08)', () => {
+  const { resolveAccount: resolve } = require('../electron/accounts.cjs')
+  const folders = [{ path: 'C:/work/shop-web', accountId: 'a1b2c3d4' }]
+  const known = ['main', 'a1b2c3d4']
+  it('main and the page both send <repo>.worktrees/spawn-… to the repo\'s account', async () => {
+    const { ruleFor } = await import('../src/accounts')
+    const wt = 'C:/work/shop-web.worktrees/spawn-261208-0905-a1b2/src'
+    expect(resolve({ cwd: wt, folders, known })).toBe('a1b2c3d4')
+    expect(ruleFor(folders, wt)).toBe('a1b2c3d4')
+    // only spawn's own worktrees: another folder that merely starts the same does not
+    expect(resolve({ cwd: 'C:/work/shop-web.worktrees/other', folders, known })).toBe('main')
+    expect(resolve({ cwd: 'C:/work/shop-web-old', folders, known })).toBe('main')
+  })
+})
