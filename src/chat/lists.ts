@@ -22,3 +22,17 @@ export function continueList(value: string, caret: number): ListEdit | null {
   const next = num !== undefined ? `${Number(num) + 1}${sep}` : bullet
   return { start: caret, end: caret, insert: `\n${indent}${next} ` }
 }
+
+/**
+ * Ctrl+Enter: leave the list. On an item with words, a new line with no mark; on an item with nothing after its mark,
+ * the mark goes (the line left empty); elsewhere a plain new line at the caret. Never anything else of the draft.
+ */
+export function leaveList(value: string, caret: number): ListEdit {
+  const lineStart = value.lastIndexOf('\n', caret - 1) + 1
+  const nl = value.indexOf('\n', caret)
+  const lineEnd = nl < 0 ? value.length : nl
+  const line = value.slice(lineStart, lineEnd)
+  const m = ITEM.exec(line)
+  if (m && caret - lineStart >= m[0].length && !line.slice(m[0].length).trim()) return { start: lineStart, end: lineEnd, insert: '' }
+  return { start: caret, end: caret, insert: '\n' }
+}

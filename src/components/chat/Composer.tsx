@@ -37,7 +37,7 @@ import { ControlRow, effortLabel, type ComposerControl } from './ControlRow'
 import { ImageChips, type Chip } from './ImageChips'
 import { FileChips } from './FileChips'
 import { withRefs } from '../../chat/mentions'
-import { continueList } from '../../chat/lists'
+import { continueList, leaveList } from '../../chat/lists'
 import { QueueStrip } from './QueueStrip'
 import { AtIcon, PlusIcon, SendUpIcon } from './ChatIcons'
 import { MENU_ROWS, MentionMenu } from './MentionMenu'
@@ -264,6 +264,9 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
     setMention(null)
   }
   const menuClosedAt = useRef(-Infinity)
+  // Ctrl+Enter pressed mid-composition: when its line break was queued (the Korean IME passes the key on again after
+  // committing the syllable; that second keydown is the same press)
+  const imeBreakAt = useRef(0)
   const closeMenu = () => {
     if (mention) dismissed.current = mention.start
     setMention(null)
@@ -771,6 +774,24 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
                 const el = e.currentTarget
                 const edit = el.selectionStart === el.selectionEnd ? continueList(el.value, el.selectionStart ?? el.value.length) : null
                 if (edit) { e.preventDefault(); replaceRange(el, edit.start, edit.end, edit.insert); return }
+              }
+              // Ctrl+Enter: leave the list (src/chat/lists.ts leaveList), never the browser's own handling of the key.
+              // Mid-composition the syllable is committed first, then the line break comes after it
+              if ((e.key === 'Enter' || (e.keyCode === 229 && (e.code === 'Enter' || e.code === 'NumpadEnter'))) && e.ctrlKey && !e.shiftKey && !e.metaKey && !e.altKey && !menuOpen) {
+                const el = e.currentTarget
+                const apply = () => { const c = el.selectionStart ?? el.value.length; const edit = el.selectionStart === el.selectionEnd ? leaveList(el.value, c) : { start: c, end: el.selectionEnd ?? c, insert: '\n' }; replaceRange(el, edit.start, edit.end, edit.insert) }
+                if (ime.composing() || e.nativeEvent.isComposing || e.keyCode === 229) {
+                  imeBreakAt.current = Date.now()
+                  let done = false
+                  const once = () => { if (!done) { done = true; apply() } }
+                  el.addEventListener('compositionend', () => setTimeout(once, 10), { once: true })
+                  setTimeout(once, 300)
+                  return
+                }
+                e.preventDefault()
+                if (Date.now() - imeBreakAt.current < 150) { imeBreakAt.current = 0; return }
+                apply()
+                return
               }
               // the suggestion taken into the draft: Tab or →, plain, on an empty draft
               if (suggestion && !text && !menuOpen && !ime.composing() && !e.nativeEvent.isComposing && (e.key === 'Tab' || e.key === 'ArrowRight') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {

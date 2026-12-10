@@ -3852,6 +3852,59 @@ const FLOWS = {
   },
 
   /**
+   * (2026-12-10) A numbered list typed with Shift+Enter, then Ctrl+Enter pressed twice to leave the list: the draft
+   * must stay (nothing sent, nothing wiped).
+   */
+  'composer-ctrl-enter': async ({ browser }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat' })
+      const { page } = app
+      await page.waitForSelector('.chat-composer textarea.chat-input:not(.chat-input-twin)', { timeout: 15_000 })
+      const field = composerField(page)
+      await field.click()
+      // no IME: at once, and the browser's own handling never runs
+      await page.keyboard.type('1. a')
+      await page.keyboard.press('Control+Enter')
+      if ((await field.inputValue()) !== '1. a\n') bad(`plain Ctrl+Enter: ${JSON.stringify(await field.inputValue())}`)
+      await page.keyboard.type('2. ')
+      await page.keyboard.press('Control+Enter')
+      if ((await field.inputValue()) !== '1. a\n') bad(`plain Ctrl+Enter on an empty item: ${JSON.stringify(await field.inputValue())}`)
+      await field.fill('')
+      await page.keyboard.type('할 일')
+      await page.keyboard.press('Shift+Enter')
+      await page.keyboard.type('1. 하나')
+      await page.keyboard.press('Shift+Enter')
+      await page.keyboard.type('둘')
+      await page.keyboard.press('Shift+Enter')
+      // the next item typed with the IME, its last syllable still composing when Ctrl+Enter comes
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.imeSetComposition', { text: '셋', selectionStart: 1, selectionEnd: 1 })
+      const before = await field.inputValue()
+      await page.keyboard.press('Control+Enter')
+      await sleep(450)
+      const once = await field.inputValue()
+      await page.keyboard.press('Control+Enter')
+      await sleep(450)
+      const after = await field.inputValue()
+      const sends = (await callsOf(page, 'chat.send')).length
+      if (sends) bad(`Ctrl+Enter sent the draft (${sends} chat.send)`)
+      // the syllable committed, then a line with no mark; the second Ctrl+Enter one more empty line
+      if (once !== before + '\n') bad(`after one Ctrl+Enter: ${JSON.stringify(once)}`)
+      if (after !== before + '\n\n') bad(`after two: ${JSON.stringify(after)}`)
+      // on an empty item the mark goes, the list above stays
+      await page.keyboard.type('4. ')
+      await page.keyboard.press('Control+Enter')
+      await sleep(450)
+      const cleared = await field.inputValue()
+      if (cleared !== after) bad(`Ctrl+Enter on an empty item: ${JSON.stringify(cleared)}`)
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+
+  /**
    * 그림 복사: a picture an answer shows has a copy button on its corner while the pointer is on it; a
    * click puts it on the clipboard as image/png. The viewer has 그림 복사 too, and Ctrl+C there copies.
    */
