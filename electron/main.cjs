@@ -1358,6 +1358,16 @@ function registerTerminalIpc() {
     if (!pick || !designTarget) return
     if (widgetWin && !widgetWin.isDestroyed()) widgetWin.webContents.send('widget:design-pick', { terminalId: designTarget, text: D.pickText(pick, cardLang(appSettings().app.language, app.getLocale())) })
   })
+  // the usage modal's per-model weeks (Current week (Fable) …): Claude Code's own /usage read off a hidden terminal
+  // (electron/usageProbe.cjs: hooks off, no prompt sent, no token read), one at a time per account, kept a minute
+  let usageProber = null
+  ipcMain.handle('usage:probe', guard((id) => {
+    const account = accountStore && typeof id === 'string' && accountStore.known().includes(id) ? id : 'main'
+    usageProber ??= require('./usageProbe.cjs').createUsageProber({ spawnPty: (...a) => require('node-pty').spawn(...a), command: claudeCommand(), dirRoot: app.getPath('userData') })
+    const env = { ...require('./connections.cjs').baseEnv(process.env), ...accountsApi.accountEnv(account, app.getPath('userData')) }
+    delete env.SPAWN_ACCOUNT_ID
+    return usageProber(account, env)
+  }))
   ipcMain.handle('today:get', guard(() => ({ last: todayRead(), running: !!todayRun, date: localDate() })))
   // a link of the last result only (never an address the page makes up), in the browser
   ipcMain.handle('today:open', guard((url) => {

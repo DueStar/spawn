@@ -188,6 +188,8 @@ interface spawnBridge {
     open(url: string, terminalId: string): Promise<{ ok: boolean; url?: string; reason?: string }>
     onPick(fn: (p: { terminalId: string; text: string }) => void): () => void
   }
+  /** The usage modal's per-model weeks, read from Claude Code's own /usage (electron/usageProbe.cjs) */
+  usage?: { probe(account: string): Promise<UsageProbe> }
   /** 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send for this page to run; the server's state, pairing, devices */
   remote?: {
     onSend(fn: (p: { reqId: string; id: string; text: string }) => void): () => void
@@ -268,6 +270,9 @@ interface spawnBridge {
 export interface RemoteState { on: boolean; listening: boolean; port: number; url: string | null; reason?: string; devices: { id: string; name: string; addedAt: number; lastSeen: number | null }[] }
 
 export type TailscaleState = { installed: false } | { installed: true; running: false } | { installed: true; running: true; https: boolean; served: boolean; url: string }
+
+/** /usage's rows: Current session, Current week (all models), Current week (<model>) */
+export type UsageProbe = { ok: true; rows: { key: 'session' | 'week' | 'model'; label: string; model?: string; pct: number; resets?: string }[] } | { ok: false; reason: string }
 
 export interface FeedbackNote {
   text: string

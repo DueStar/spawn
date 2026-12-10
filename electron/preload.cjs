@@ -150,6 +150,10 @@ contextBridge.exposeInMainWorld('spawn', {
       return () => ipcRenderer.removeListener('widget:design-pick', h)
     },
   },
+  // the usage modal's per-model weeks (electron/usageProbe.cjs)
+  usage: {
+    probe: (account) => ipcRenderer.invoke('usage:probe', String(account)),
+  },
   // 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send, run by this page as the composer sends (src/remoteRelay.ts)
   remote: {
     onSend: (fn) => {

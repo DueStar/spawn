@@ -24,7 +24,8 @@ import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatReset
 import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
-import { AccountLimits, Limit } from './components/AccountLimits'
+import { AccountLimits, Limit, usageOpener } from './components/AccountLimits'
+import { UsageModal } from './components/UsageModal'
 import { AccountSwitch } from './components/AccountSwitch'
 import { accountAct, accountLabel, limitsFor, reloadCost, useAccounts } from './accounts'
 import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
@@ -1337,6 +1338,8 @@ const Widget: React.FC = () => {
     }
   }
   const chatControl = useMemo<ComposerControl>(() => controlOf(shown), [shown?.meter, shown?.session?.model, shown?.title, shown?.name, shown?.project, workMode, fiveHour, sevenDay, extra, fiveReset, sevenReset, extraReset, multiAccounts, meters.limitsByAccount, shown?.terminal?.account, lang()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [usageModal, setUsageModal] = useState(false)
+  const openUsage = usageOpener(() => setUsageModal(true))
   const showClaudeLimits = typeof fiveHour === 'number' || typeof sevenDay === 'number' || claudeOpen
   // Codex CLI's windows, labelled by their length (5 hours, a week on today's plans)
   // (none while other AI tools are switched off, src/features.ts: Claude's rows only)
@@ -1743,10 +1746,10 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             </section>
           ) : (
             multiAccounts ? <>
-              <AccountLimits info={accountInfo!} meters={meters} />
+              <AccountLimits info={accountInfo!} meters={meters} open={openUsage} />
               {/* Codex's limits are not an account's: a section of their own after the accounts */}
-              {codexRows.length > 0 && <section className="w-card w-limits w-limits-accts">{codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}</section>}
-            </> : <section className="w-card w-limits">
+              {codexRows.length > 0 && <section className="w-card w-limits w-limits-accts" {...openUsage}>{codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}</section>}
+            </> : <section className="w-card w-limits" {...openUsage}>
               {showClaudeLimits && <>
                 <Limit label={t('5시간')} value={fiveHour} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={sevenDay} reset={sevenReset ? resetText(sevenReset) : null} resetAt={sevenReset} />
@@ -1754,6 +1757,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               {codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}
             </section>
           )}
+
+          {usageModal && <UsageModal info={accountInfo} meters={meters} codexRows={codexRows} onClose={() => setUsageModal(false)} />}
 
           <section className="w-card w-launch">
             <button className="w-launch-main" onClick={() => launch(false)} title={t('문서 폴더에서 새 Claude 세션')}>

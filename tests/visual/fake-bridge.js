@@ -272,6 +272,10 @@
       act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
       onChange: () => () => {},
     },
+    // the usage modal: /usage's rows, after a moment (the hidden Claude Code)
+    usage: {
+      probe: (account) => { record('usage.probe', [account]); return new Promise(r => setTimeout(() => r({ ok: true, rows: [{ key: 'session', label: 'Current session', pct: 46, resets: '4:20pm (Asia/Seoul)' }, { key: 'week', label: 'Current week (all models)', pct: 82, resets: 'Dec 13, 5pm (Asia/Seoul)' }, { key: 'model', label: 'Current week (Fable)', model: 'Fable', pct: 100, resets: 'Dec 13, 5pm (Asia/Seoul)' }] }), 400)) },
+    },
     // 작업 폴더 나눠서 새 세션: a create is recorded; it answers a worktree beside the folder
     worktree: {
       create: (cwd) => { record('worktree.create', [cwd]); return Promise.resolve({ ok: true, path: `${cwd}.worktrees\spawn-261208-0905-a1b2`, branch: 'spawn/spawn-261208-0905-a1b2' }) },

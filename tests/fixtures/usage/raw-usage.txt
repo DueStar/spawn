@@ -1,0 +1,56 @@
+[?9001h[?1004h[?25l[2J[m[H]0;claude[?25h[?2004h[?2031h[?1004h]0;Claude Code[?1049h[2J[?1000h[?1002h[?1003h[?1006h[?25l[K[38;2;215;119;87m
+ ▐[48;2;0;0;0m▛███▛█[m   [1mClaude Code[22m [38;2;153;153;153mv2.1.341[K[38;2;215;119;87m
+▝▜[48;2;0;0;0m█████[49m█▀  [38;2;153;153;153mOpus 5.5 with medium effort · Claude Team[K[38;2;215;119;87m
+ ▝▝   ▝▝   [38;2;153;153;153m~\project · [38;2;255;193;7m/rc connecting…[K[m
+[K[38;2;215;119;87m
+▎ [mBuild your own apps and agents on the Claude API. Get started at ]8;id=u-6744pv%4515397008288413639;https://clau.de/api-start\https://clau.de/api-start]8;;\[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[K
+[100X[38;2;153;153;153m[100C◐ medium · /effort  [38;2;136;136;136m
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[m❯ [2mTry "fix lint errors"[22m[K[38;2;136;136;136m
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[m  [38;2;255;193;7m⏵⏵ auto mode on[K[48;3H[?25h[m]0;✳ Claude Code[>0q[?u]7501;?[?25l[38;2;153;153;153m[50;18H (shift+tab to cycle) · ← 1 agent[48;3H[?25h[?25l[m[38;2;177;185;249m[42;3H❯ /[1musage[22m                                          Show session cost, plan [1musage[22m, and activity stats[38;2;153;153;153m[43;3H  /[m[1musage[38;2;153;153;153m[22m-credits                                  Configure [m[1musage[38;2;153;153;153m[22m credits or request them from your admin when you[44;53Hhit a limit[45;3H  /s[m[1mu[38;2;153;153;153m[22mperpower[m[1ms[38;2;153;153;153m[22m:sub[m[1mage[38;2;153;153;153m[22mnt-driven-development        (superpowers) Use when executing implementation plans with[46;53Hindependent tasks in the current session[m[8C[K[38;2;177;185;249m[48;3H/usage[K[m[50;39H[K[48;9H[?25h[?25l[38;2;215;119;87m[2;1H▎ [mBuild your own apps and agents[1Con[1Cthe[1CClaude[1CAPI.[1CGet[1Cstarted[1Cat]8;id=u-6744pv%4515397008288413639;https://clau.de/api-start\[1Chttps://clau.de/api-start]8;;\
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  [1mSettings[22m[1C Status   Config  [38;2;0;0;0m[48;2;177;185;249m[1m Usage [m  Stats[K[6;1H [1m[1CCurrent session[22m[K[38;2;177;185;249m[48;2;80;83;112m[7;3H██▌[47X[m[48C5%[1Cused[38;2;153;153;153m[8;3HResets 8:40pm (Asia/Seoul)[m[1m[10;3HCurrent week (all models)[38;2;177;185;249m[48;2;80;83;112m[22m[11;3H█████████████████████████████████████████▌        [m[1C83%[1Cused[38;2;153;153;153m[12;3HResets Dec 11, 5pm (Asia/Seoul)[m[1m[14;3HWhat's contributing to your usage?[38;2;153;153;153m[22m[15;3HApproximate · sessions on this computer only[38;2;255;255;255m[17;3H✻[m[1CScanning[1Clocal[1Csessions…[38;2;153;153;153m[19;3HRefreshing usage…[m[1m[21;3HSession[22;3HEstimated cost:[22m[9C$0.0000[1m[23;3HTotal duration (API):[22m[3C0s[1m[24;3HTotal duration (wall):[22m[2C1s[1m[25;3HTotal code changes:[22m[5C0[1Clines[1Cadded,[1C0[1Clines[1Cremoved[1m[26;3HUsage:[22m[18C0[1Cinput,[1C0[1Coutput,[1C0[1Ccache[1Cread,[1C0[1Ccache[1Cwrite[38;2;153;153;153m[28;3H←/→ to switch · esc to close[m[42;3H[K
+[K[44;53H[K[45;3H[K[46;53H[K
+                                                                                                                        
+[K
+                                                                                                                        [50;3H[K[118C[38;2;255;255;255m[17;3H✶[m[38;2;255;255;255m*[m[1m[14;3HCurrent week (Fable)[22m[K[38;2;177;185;249m[48;2;80;83;112m[15;3H██████████████████████████████████████████████████[m[1C100%[1Cused[38;2;153;153;153m[16;3HResets Dec 11, 5pm (Asia/Seoul)[m[17;3H[K[1m
+What's contributing to your usage?[38;2;153;153;153m[22m[19;3HApp[1Coximate · s[1Cssions on this computer only[38;2;255;255;255m[21;3H* [mScanning[1Clocal[1Csessions…[22;3H[K[1m
+Session[22m[K[1m[24;3HEs[1Cimated cost:[22m       [2C$0.0000[1m[25;9Hduration (API):[22m[4Cs[K[1m[26;3HTotal duration (wall):[22m[2C1s[K[1m[27;3HTotal code changes:[22m[5C0[1Clines[1Cadded,[1C0[1Clines[1Cremoved[1m[28;3HUsage:[22m                  0 input,[1C0[1Coutput,[1C0[1Ccache[1Cread,[1C0[1Ccache[1Cwrite[38;2;153;153;153m[30;3H←/→ to switch · esc to close[m[38;2;255;255;255m[21;3H✢[m[38;2;255;255;255m·[m[38;2;255;255;255m✢[m[38;2;255;255;255m*[m[38;2;255;255;255m✻[m[38;2;255;255;255m✽[m[38;2;255;255;255m✻[m[38;2;255;255;255m✶[m[38;2;255;255;255m*[m[38;2;255;255;255m✢[m[38;2;255;255;255m·[m[38;2;255;255;255m✢[m[38;2;255;255;255m*[m[38;2;255;255;255m✶[m[38;2;255;255;255m✻[m[38;2;255;255;255m✽[m[38;2;255;255;255m✶[m[38;2;255;255;255m*[m[38;2;255;255;255m✢[m[38;2;255;255;255m·[m[38;2;255;255;255m✢[m[38;2;255;255;255m*[m[38;2;255;255;255m✶[m[38;2;255;255;255m✻[m[38;2;255;255;255m✽[m[38;2;255;255;255m✻[m[38;2;255;255;255m✶[m[38;2;153;153;153mLast 24h · shares overlap[K[m[23;3H71%  Start[1Cfresh[1Cwhen[1Cyou[1Cswitch[1Ctasks [38;2;153;153;153m· run /clear[m[24;3H60%  Run fewer sessions[1Cat once [38;2;153;153;153m· up to 18 at once[m[25;3H29%  Check which model[1C"general-purpose"[1Csubagents[1Cuse[26;3H19%  Turn off MCP servers you[1Cdon't[1Cuse [38;2;153;153;153m· 18k tokens per request[m[27;3H[K
+Skills[38;2;153;153;153m[18C% of usage[m[1C[K[38;2;153;153;153m[29;3H/figma:figma-generate-design[4C3%[30;3H/caveman-commit[13X[17C2%[m[32;3HSubagents[38;2;153;153;153m[15C% of usage[33;3Hgeneral-purpose[16C29%[34;3Hfork[28C1%[m[36;3HPlugins[38;2;153;153;153m[17C% of usage[37;3Hfigma[27C3%[m[39;3HMCP[1Cservers[38;2;153;153;153m[13C% of usage[40;3Hfigma[27C3%[41;3Hclaude-artifacts[16C3%[m[1m[43;3HSession[44;3HEstimated cost:[22m[9C$0.0000[1m[45;3HTotal duration (API):[22m[3C0s[1m[46;3HTotal duration (wall):[22m[2C1s[1m[47;3HTotal code changes:[22m[5C0[1Clines[1Cadded,[1C0[1Clines[1Cremoved[1m[48;3HUsage:[22m[18C0[1Cinput,[1C0[1Coutput,[1C0[1Ccache[1Cread,[1C0[1Ccache[1Cwrite[38;2;153;153;153m[50;3H←/→ to switch · f to fix 2 of 4 · d to show day · w to show week · esc to close[m

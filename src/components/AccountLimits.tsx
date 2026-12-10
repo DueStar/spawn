@@ -23,7 +23,17 @@ export const Limit: React.FC<{ label: string; value: number | null | undefined; 
   </div>
 )
 
-export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersState, 'limits' | 'limitsByAccount'>; now?: number }> = ({ info, meters, now = Date.now() }) => {
+/** The props that make a usage section open the usage modal (UsageModal.tsx): a click, Enter or Space */
+export function usageOpener(open: () => void) {
+  return {
+    role: 'button' as const, tabIndex: 0, 'data-opens': 'usage',
+    'aria-label': t('사용량 자세히 보기'),
+    onClick: open,
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } },
+  }
+}
+
+export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersState, 'limits' | 'limitsByAccount'>; now?: number; open?: ReturnType<typeof usageOpener> }> = ({ info, meters, now = Date.now(), open }) => {
   const all = [{ id: 'main', label: info.main.label || t('기본 계정') }, ...info.extra.map(a => ({ id: a.id, label: a.label || t('이름 없는 계정') }))]
   return (
     <>
@@ -36,7 +46,7 @@ export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersSt
         const heard = `${a.label} · ${lim?.at ? t('마지막으로 본 때 {time}', { time: formatClockTime(Math.floor(lim.at / 1000)) }) : t('아직 사용량이 없어요')}`
         return (
           // each account its own section, divided as the panel's other sections are; its name on top, quiet
-          <section className="w-card w-limits w-limits-accts w-acct" key={a.id} title={heard}>
+          <section className="w-card w-limits w-limits-accts w-acct" key={a.id} title={heard} {...open}>
             <span className="w-acct-name">{a.label}</span>
             <Limit label={t('5시간')} value={lim ? five : null} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
             <Limit label={t('주간')} value={lim ? week : null} reset={weekReset ? formatResetDay(weekReset) : null} resetAt={weekReset} />

@@ -360,3 +360,14 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 @media (prefers-reduced-motion: reduce) { .w-acct-name { transition: none; } }
 .w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
+
+/* ---------- Usage: a click on the limits opens the usage modal (UsageModal.tsx) ---------- */
+.w-limits[data-opens="usage"] { cursor: pointer; }
+.w-limits[data-opens="usage"]:hover { background: var(--hover); }
+.w-limits[data-opens="usage"]:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }
+.usage-modal { width: min(440px, 94vw); }
+.usage-body { display: flex; flex-direction: column; overflow-y: auto; }
+.usage-acct { padding: 12px 14px; row-gap: 9px; }
+.usage-acct + .usage-acct { border-top: 1px solid var(--line); }
+.usage-acct-name { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-2); opacity: 0.75; }
+.usage-note { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-2); opacity: 0.6; }

@@ -295,6 +295,7 @@ const SURFACES = {
   rank: { view: 'rank', ready: '.rank-name', local: { 'spawn-rank-npc': '0' } },
   settings: { view: 'terminal', settings: true },
   // The pickers and dialogs, opened by a click as a user would (window mode, the session view)
+  'usage-modal': { view: 'terminal', open: async page => { await page.locator('.w-side .w-limits[data-opens="usage"]').first().click() }, ready: '.usage-modal .w-limit:nth-of-type(3)' },
   resume: { view: 'terminal', open: async page => { await page.locator('.w-side .w-launch-alt').nth(1).click() }, ready: '.resume-item' },
   throw: { view: 'terminal', open: async page => { await page.locator('.w-side .w-launch-main').click() }, ready: '.w-swap-cell' },
   swap: {
