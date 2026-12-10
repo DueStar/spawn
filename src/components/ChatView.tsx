@@ -608,7 +608,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ term, who, whoAt, project, b
   // a card the user closed stays closed while the same dialog is read; gone from the screen, it may show again
   const [closedDialog, setClosedDialog] = useState<string | null>(null)
   useEffect(() => { if (!dialog) setClosedDialog(null) }, [dialog])
-  const dialogShown = dialog && dialogName(dialog) !== closedDialog ? dialog : null
+  const dialogShown = dialog && `${id}\n${dialogName(dialog)}` !== closedDialog ? dialog : null
   const waiting = wait && !asks.length ? { text: t(wait.kind === 'permission' ? '{name}{iga} 허락을 기다려요' : '{name}{iga} 답을 기다려요', nameVars(who.name)), key: wait.key } : null
   // the chat's one live region: there before any card, announcements one after another
   const [say, announce] = useAnnouncer()
@@ -680,7 +680,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ term, who, whoAt, project, b
         <AgentStrip chips={chips} waiting={status?.state === 'waiting' ? status.waitingAgent ?? null : null} shown={agentShown} onOpen={openAgent} />
         <div className="chat-sr" aria-live="assertive">{say}</div>
         {asks.length > 0 && !(termOnly && dialogShown) && <AnswerSurface id={id} asks={asks} who={who} answer={fixed ? qaAnswer : bridgeAnswer} onTerminal={onTerminal} announce={announce} />}
-        {(!asks.length || termOnly) && dialogShown && dialogKey && <DialogCard id={id} dialog={dialogShown} dialogKey={dialogKey} onDismiss={() => setClosedDialog(dialogName(dialogShown))} />}
+        {(!asks.length || termOnly) && dialogShown && dialogKey && <DialogCard id={id} dialog={dialogShown} dialogKey={dialogKey} onDismiss={() => setClosedDialog(`${id}\n${dialogName(dialogShown)}`)} />}
         {footer}
         {shown && <Lightbox images={shown.images} start={shown.index} onClose={closeImage} />}
         {full && <FullView state={full} onClose={() => setFull(null)} />}

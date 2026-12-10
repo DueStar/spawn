@@ -212,8 +212,8 @@ export const sameDialog = (a: Dialog | null, b: Dialog | null) =>
   !!a && !!b && a.options.length === b.options.length && a.options.every((o, i) => o.label === b.options[i].label)
 
 /** Everything a card shows of a reading: two readings with one signature are the same card */
-/** One dialog however its hints tick (a working line's seconds): its title and options, for a card the user closed */
-export const dialogName = (d: Dialog) => JSON.stringify([d.title, d.options.map(o => o.label)])
+/** One dialog however its hints tick (a working line's seconds) or its mark moves: its title, body and options, for a card the user closed */
+export const dialogName = (d: Dialog) => JSON.stringify([d.title, d.body, d.options.map(o => o.label)])
 export const dialogSig = (d: Dialog) => JSON.stringify([d.title, d.body, d.options.map(o => [o.label, o.desc]), d.selected, d.hints, d.links])
 
 export type DialogKey ='up' | 'down' | 'enter' | 'esc'

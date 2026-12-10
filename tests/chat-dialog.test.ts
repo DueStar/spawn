@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { answerDialog, parseDialog } from '../src/chat/dialog'
+import { answerDialog, parseDialog, dialogName } from '../src/chat/dialog'
 
 const screen = (name: string) => readFileSync(join(__dirname, 'fixtures', 'chat', 'screens', `${name}.txt`), 'utf8')
 
@@ -116,6 +116,11 @@ describe('parseDialog', () => {
     const d = parseDialog(['Pick one?', '', '❯ 1. Yes', '  2. No', '', '✻ Working… (3s · esc to interrupt)'].join('\n'))
     expect(d?.esc).toBe(false)
     expect(parseDialog(['Pick one?', '', '❯ 1. Yes', '  2. No', '', 'Enter to confirm · Esc to cancel'].join('\n'))?.esc).toBe(true)
+  })
+  it('dialogName: the same dialog while its hints tick; another body (the next permission) is another dialog', () => {
+    const one = (body: string, hint: string) => parseDialog(['Allow this command?', body, '', '❯ 1. Yes', '  2. No', '', hint].join('\n'))!
+    expect(dialogName(one('rm a.txt', 'Esc to cancel · 3s'))).toBe(dialogName(one('rm a.txt', 'Esc to cancel · 4s')))
+    expect(dialogName(one('rm a.txt', 'Esc to cancel'))).not.toBe(dialogName(one('rm b.txt', 'Esc to cancel')))
   })
   it('a dialog is still read with a prompt-box-like rule over its body', () => {
     expect(parseDialog(MODEL)!.options.length).toBe(2)
