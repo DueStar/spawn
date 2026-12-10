@@ -806,3 +806,12 @@
 .w-design-hint.bad { color: var(--amber); }
 .w-design-btn { -webkit-app-region: no-drag; flex: none; width: 30px; height: 28px; border-radius: var(--r-s); background: transparent; color: var(--ink-3); margin-left: 4px; }
 .w-design-btn:hover, .w-design-btn.on { background: var(--hover); color: var(--ink); }
+
+/* ---------- 설정 › 세션 › 작업 폴더 정리 (src/components/WorktreeSection.tsx) ---------- */
+.wt-row .set-text { min-width: 0; }
+.wt-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.wt-tag { font-size: var(--t-meta); line-height: 1; padding: 3px 6px; border-radius: var(--r-s); background: var(--hover); color: var(--ink-2); }
+.wt-tag.warn { color: var(--amber); }
+.wt-tag.ok { color: var(--ink); }
+.wt-note { color: var(--ink-2); margin-top: 4px; }

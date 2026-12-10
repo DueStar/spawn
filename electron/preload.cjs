@@ -140,6 +140,9 @@ contextBridge.exposeInMainWorld('spawn', {
   // 작업 폴더 나눠서 새 세션 (electron/worktree.cjs)
   worktree: {
     create: (cwd) => ipcRenderer.invoke('worktree:create', { cwd: String(cwd) }),
+    // 작업 폴더 정리: spawn's worktrees, and one removed (never forced)
+    list: () => ipcRenderer.invoke('worktree:list'),
+    remove: (p) => ipcRenderer.invoke('worktree:remove', String(p)),
   },
   // 디자인 모드 (electron/designPick.cjs): open a page for a terminal; its picks come back as text for that terminal
   design: {

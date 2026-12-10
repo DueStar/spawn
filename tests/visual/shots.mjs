@@ -454,6 +454,7 @@ const SURFACES = {
     await sleep(200)
   } },
   // 설정 › 세션 with the chat view on and 채팅 보기란? open: its five lines
+  'worktree-settings': { view: 'terminal', settings: true, sizes: [[1440, 900]], ready: '.set-modal', open: async page => { const lang = await page.evaluate(() => (navigator.language.startsWith('ja') ? 'ja' : navigator.language.startsWith('en') ? 'en' : null)); await page.locator('.set-nav button', { hasText: new RegExp(`^${shown('세션', lang)}$`) }).click(); const btn = page.locator('.set-modal button', { hasText: shown('찾아보기', lang) }); await btn.scrollIntoViewIfNeeded(); await btn.click(); await page.waitForSelector('.wt-row'); await page.locator('.wt-row').last().scrollIntoViewIfNeeded(); await sleep(300) } },
   'chat-help-settings': { view: 'terminal', chat: 'chat', appSettings: { session: { chatView: true } }, ready: '.set-modal', open: async page => {
     await sessionSettings(page)
     await page.locator('.set-help-toggle').click()

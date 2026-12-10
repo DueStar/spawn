@@ -1391,7 +1391,39 @@ function registerTerminalIpc() {
   ipcMain.handle('worktree:create', guard(async ({ cwd } = {}) => {
     if (typeof cwd !== 'string' || !cwd) return { ok: false, reason: 'not-git' }
     try { if (!fs.statSync(cwd).isDirectory()) return { ok: false, reason: 'not-git' } } catch { return { ok: false, reason: 'not-git' } }
-    return require('./worktree.cjs').createWorktree({ cwd, run: runQuiet, git: process.platform === 'win32' ? 'git.exe' : 'git' })
+    const r = await require('./worktree.cjs').createWorktree({ cwd, run: runQuiet, git: process.platform === 'win32' ? 'git.exe' : 'git' })
+    // the repo remembered for 작업 폴더 정리 (<repo>.worktrees/<name> → <repo>)
+    if (r.ok) { const box = path.dirname(r.path); wtRepos([path.join(path.dirname(box), path.basename(box).replace(/\.worktrees$/, ''))]) }
+    return r
+  }))
+  // 작업 폴더 정리: spawn's worktrees of the repos it made them in or the open sessions are in; one removed at a time
+  const wtFile = () => path.join(app.getPath('userData'), 'worktree-repos.json')
+  const wtRepos = (add = []) => {
+    let list = []
+    try { list = JSON.parse(fs.readFileSync(wtFile(), 'utf8')) } catch {}
+    list = [...new Set([...(Array.isArray(list) ? list.filter(x => typeof x === 'string') : []), ...add])].slice(-50)
+    if (add.length) { try { fs.writeFileSync(wtFile(), JSON.stringify(list)) } catch {} }
+    return list
+  }
+  const GIT = process.platform === 'win32' ? 'git.exe' : 'git'
+  let wtLast = []
+  const openCwds = () => (terminals ? terminals.list().filter(t => t.status === 'running').map(t => t.cwd) : [])
+  ipcMain.handle('worktree:list', guard(async () => {
+    const W = require('./worktree.cjs')
+    const dirs = [...wtRepos(), ...openCwds()].filter(d => { try { return fs.statSync(d).isDirectory() } catch { return false } })
+    wtLast = await W.listWorktrees({ dirs, run: runQuiet, git: GIT, openCwds: openCwds() })
+    return { ok: true, list: wtLast }
+  }))
+  ipcMain.handle('worktree:remove', guard(async (p) => {
+    const w = wtLast.find(x => typeof p === 'string' && x.path === p)
+    if (!w) return { ok: false, reason: 'gone' }
+    // (a session opened in it since the list: never under it)
+    const W = require('./worktree.cjs')
+    const now = await W.listWorktrees({ dirs: [w.root], run: runQuiet, git: GIT, openCwds: openCwds() })
+    const cur = now.find(x => x.path === w.path)
+    if (!cur) return { ok: false, reason: 'gone' }
+    if (cur.inUse) return { ok: false, reason: 'in-use' }
+    return W.removeWorktree({ root: cur.root, path: cur.path, branch: cur.branch, run: runQuiet, git: GIT })
   }))
   // 디자인 모드: open the page for a terminal; a pick from that window only, checked, to the widget for that terminal
   ipcMain.handle('design:open', guard(({ url, terminalId } = {}) => {

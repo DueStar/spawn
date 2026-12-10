@@ -16,6 +16,7 @@ import { isMac, modLabel, platformWord } from '../platform'
 import { termFontLabel } from '../termFont'
 import { setTextStep, textStepLabel, TEXT_STEPS, useTextStep, type TextStep } from '../textSize'
 import { CHAT_VIEW, settingsSections } from '../features'
+import { WorktreeSection } from './WorktreeSection'
 import { workModeKeyLabel } from '../workMode'
 import { AccountsSection } from './AccountsSection'
 import { ConnectionsSection } from './ConnectionsSection'
@@ -219,6 +220,8 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             <Toggle label={t('세션 닫기 전 확인')} hint={t('끄면 × 한 번으로 바로 닫혀요')} on={s.session.confirmClose} onChange={v => set('session', { confirmClose: v })} />
             <Toggle label={t('왼쪽 목록 자동 정렬')} hint={t('확인 필요 → 일하는 중 → 쉬는 중으로 묶고, 묶음마다 마지막으로 쓴 세션이 위로 와요. 끄면(직접) 목록에서 끌어 놓은 순서를 지켜요')} on={s.session.autoSort !== false} onChange={v => set('session', { autoSort: v })} />
             <Toggle label={t('시작할 때 세션 다시 열기')} hint={t('앱을 닫을 때 열려 있던 세션을 다음에 켤 때 이어서 열어요')} on={s.session.restoreOnStart} onChange={v => set('session', { restoreOnStart: v })} />
+            {/* 작업 폴더 정리 (electron/worktree.cjs): spawn's worktrees, removed one at a time, never forced */}
+            <WorktreeSection />
             {/* The chat view (a preview): only behind the features.json switch (src/features.ts) */}
             {CHAT_VIEW && <Toggle label={t('채팅으로 보기')} hint={t('Claude Code 세션을 대화처럼 볼 수 있어요. 터미널은 그대로 돌아가고, 세션 머리의 채팅 · 터미널로 바꿔 봐요. 켠 뒤에 여는 세션부터 돼요')} on={s.session.chatView} onChange={v => set('session', { chatView: v })} />}
             {CHAT_VIEW && <Toggle label={t('링크 미리보기 (채팅)')} hint={t('채팅에 나온 링크의 제목과 그림을 가져와 보여 줘요. 가져올 때 링크 주소 전체가 그 사이트로 가서, 누군가 그 링크를 열었다는 것도 알려져요. 물음표나 긴 값이 붙은 주소, 내 PC나 사내망 주소는 가져오지 않아요')} on={s.session.linkPreviews} disabled={!s.session.chatView} onChange={v => set('session', { linkPreviews: v })} />}

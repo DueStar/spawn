@@ -300,6 +300,12 @@
     },
     // 작업 폴더 나눠서 새 세션: a create is recorded; it answers a worktree beside the folder
     worktree: {
+      list: () => { record('worktree.list', []); return Promise.resolve({ ok: true, list: [
+        { root: 'C:\\work\\shop-web', path: 'C:\\work\\shop-web.worktrees\\spawn-261208-0905-a1b2', branch: 'spawn/spawn-261208-0905-a1b2', inUse: true, dirty: false, merged: false },
+        { root: 'C:\\work\\shop-web', path: 'C:\\work\\shop-web.worktrees\\spawn-261209-1410-k3x9', branch: 'spawn/spawn-261209-1410-k3x9', inUse: false, dirty: true, merged: false },
+        { root: 'C:\\work\\shop-web', path: 'C:\\work\\shop-web.worktrees\\spawn-261210-0930-p7q2', branch: 'spawn/spawn-261210-0930-p7q2', inUse: false, dirty: false, merged: true },
+      ] }) },
+      remove: (p) => { record('worktree.remove', [p]); return Promise.resolve({ ok: true, branchKept: false }) },
       create: (cwd) => { record('worktree.create', [cwd]); return Promise.resolve({ ok: true, path: `${cwd}.worktrees\spawn-261208-0905-a1b2`, branch: 'spawn/spawn-261208-0905-a1b2' }) },
     },
     // 디자인 모드: an open is recorded; window.__designPick(p) plays a pick from the window

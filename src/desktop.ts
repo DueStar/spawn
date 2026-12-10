@@ -182,6 +182,9 @@ interface spawnBridge {
   /** 작업 폴더 나눠서 새 세션 (electron/worktree.cjs): a git worktree of the picked repo on a new branch */
   worktree?: {
     create(cwd: string): Promise<{ ok: true; path: string; branch: string } | { ok: false; reason: 'not-git' | 'git' }>
+    /** 작업 폴더 정리 */
+    list(): Promise<{ ok: true; list: WorktreeInfo[] }>
+    remove(path: string): Promise<{ ok: true; branchKept: boolean } | { ok: false; reason: 'dirty' | 'in-use' | 'gone' | 'not-spawn' }>
   }
   /** 디자인 모드 (electron/designPick.cjs): a page for a terminal; its picks come back as text for that terminal */
   design?: {
@@ -285,6 +288,9 @@ interface spawnBridge {
 export interface RemoteState { on: boolean; listening: boolean; port: number; url: string | null; reason?: string; devices: { id: string; name: string; addedAt: number; lastSeen: number | null }[] }
 
 export type TailscaleState = { installed: false } | { installed: true; running: false } | { installed: true; running: true; https: boolean; served: boolean; url: string }
+
+/** A worktree spawn made (electron/worktree.cjs listWorktrees) */
+export interface WorktreeInfo { root: string; path: string; branch: string; inUse: boolean; dirty: boolean; merged: boolean }
 
 export type BoardLayout = 'auto' | '1' | '2' | '3'
 export interface BoardState { ids: string[]; layout: BoardLayout }
