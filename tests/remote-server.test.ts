@@ -241,6 +241,11 @@ describe('auth and body rules', () => {
     expect((await post(port, '/api/send', { id: 'a', text: 'b' }, { ...auth, Origin: `http://127.0.0.1:${port}` })).status).toBe(200)
     const ts = await post(port, '/api/send', { id: 'a', text: 'b' }, { ...auth, Host: 'pc.x.ts.net', Origin: 'https://pc.x.ts.net' })
     expect(ts.status).toBe(200)
+    // (tailscale serve on its own https port may pass the Host without that port: the same name counts, https only)
+    expect((await post(port, '/api/send', { id: 'a', text: 'b' }, { ...auth, Host: 'pc.x.ts.net', Origin: 'https://pc.x.ts.net:8443' })).status).toBe(200)
+    expect((await post(port, '/api/send', { id: 'a', text: 'b' }, { ...auth, Host: 'pc.x.ts.net:8443', Origin: 'https://pc.x.ts.net' })).status).toBe(200)
+    expect((await post(port, '/api/send', { id: 'a', text: 'b' }, { ...auth, Host: 'pc.x.ts.net', Origin: 'https://other.x.ts.net:8443' })).status).toBe(403)
+    expect((await post(port, '/api/send', { id: 'a', text: 'b' }, { ...auth, Host: 'pc.x.ts.net', Origin: 'http://pc.x.ts.net:8443' })).status).toBe(403)
   })
 
   it('unknown api routes are 404 JSON', async () => {

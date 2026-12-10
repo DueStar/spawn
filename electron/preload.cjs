@@ -161,6 +161,9 @@ contextBridge.exposeInMainWorld('spawn', {
     state: () => ipcRenderer.invoke('remote:state'),
     newCode: () => ipcRenderer.invoke('remote:new-code'),
     remove: (deviceId) => ipcRenderer.invoke('remote:remove', String(deviceId)),
+    tailscale: () => ipcRenderer.invoke('remote:tailscale'),
+    tailscaleOpen: () => ipcRenderer.invoke('remote:tailscale-open'),
+    tailscaleClose: () => ipcRenderer.invoke('remote:tailscale-close'),
   },
   // 오늘 할 일 (electron/today.cjs): the last result, and a run (only with the setting on)
   today: {

@@ -91,7 +91,11 @@ function createRemoteServer({ port, devices, pageDir, api, log = () => {}, now =
     if (origin === undefined) return true
     const host = String(req.headers.host).toLowerCase()
     const o = String(origin).toLowerCase()
-    return o === `http://${host}` || o === `https://${host}`
+    if (o === `http://${host}` || o === `https://${host}`) return true
+    // tailscale serve on its own https port (:8443) may pass the Host with or without that port: the same *.ts.net
+    // name over https counts, whatever the port
+    const name = (h) => h.replace(/:\d{1,5}$/, '')
+    return TS_NET.test(host) && o.startsWith('https://') && TS_NET.test(o.slice(8)) && name(o.slice(8)) === name(host)
   }
 
   function deviceOf(req) {

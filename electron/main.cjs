@@ -1346,6 +1346,11 @@ function registerTerminalIpc() {
   ipcMain.handle('remote:state', guard(() => remoteHost ? remoteHost.state() : { on: false, listening: false, port: 0, url: null, devices: [] }))
   ipcMain.handle('remote:new-code', guard(() => remoteHost ? remoteHost.newCode() : { ok: false, reason: 'off' }))
   ipcMain.handle('remote:remove', guard((id) => remoteHost ? remoteHost.remove(id) : false))
+  // its way in from the phone: tailscale serve on :8443 only, on the user's button (electron/remoteTailscale.cjs)
+  const tailscale = require('./remoteTailscale.cjs').createTailscale()
+  ipcMain.handle('remote:tailscale', guard(() => tailscale.state(appSettings().remote.port)))
+  ipcMain.handle('remote:tailscale-open', guard(() => (remoteHost?.state().listening ? tailscale.open(appSettings().remote.port) : { ok: false, reason: 'off' })))
+  ipcMain.handle('remote:tailscale-close', guard(() => tailscale.close()))
   ipcMain.on('design:picked', (event, raw) => {
     if (!designWin || designWin.isDestroyed() || event.sender !== designWin.webContents) return
     const D = require('./designPick.cjs')

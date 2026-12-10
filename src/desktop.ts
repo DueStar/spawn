@@ -195,6 +195,10 @@ interface spawnBridge {
     state(): Promise<RemoteState>
     newCode(): Promise<{ ok: true; code: string; expiresAt: number } | { ok: false; reason: string }>
     remove(deviceId: string): Promise<boolean>
+    /** tailscale serve on :8443 (electron/remoteTailscale.cjs): its state, and the user's 열기 / 닫기 */
+    tailscale(): Promise<TailscaleState>
+    tailscaleOpen(): Promise<{ ok: boolean; reason?: string }>
+    tailscaleClose(): Promise<{ ok: boolean; reason?: string }>
   }
   /** 오늘 할 일 (electron/today.cjs): the last result, a run (only with the setting on), a link of the result */
   today?: {
@@ -262,6 +266,8 @@ interface spawnBridge {
 
 /** 폰에서 쓰기: whether the server listens, where, and the phones that may use it */
 export interface RemoteState { on: boolean; listening: boolean; port: number; url: string | null; reason?: string; devices: { id: string; name: string; addedAt: number; lastSeen: number | null }[] }
+
+export type TailscaleState = { installed: false } | { installed: true; running: false } | { installed: true; running: true; https: boolean; served: boolean; url: string }
 
 export interface FeedbackNote {
   text: string

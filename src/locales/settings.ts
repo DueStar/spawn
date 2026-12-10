@@ -208,7 +208,6 @@ const en: Record<string, string> = {
   "폰에서 쓰기": "Use from your phone",
   "내 폰에서 세션 목록을 보고, 채팅을 읽고 보내고, 확인 카드에 답할 수 있어요. 이 PC 안에서만 열리고 연결한 폰만 들어와요. 터미널 입력·파일·설정은 폰에서 할 수 없어요": "See your sessions, read and send chat messages and answer cards from your phone. It opens only inside this PC and only phones you connected get in. Terminal input, files and settings are not available from the phone",
   "이 PC의 주소": "This PC's address",
-  "{url} · 이 PC 안에서만 열려요. 폰에서는 Tailscale로 들어와요: PC에서 tailscale serve --bg {port} 를 한 번 실행하면 https://PC이름.….ts.net 주소가 생겨요": "{url} · Open only inside this PC. Your phone gets in through Tailscale: run tailscale serve --bg {port} once on the PC to get an https://pc-name.….ts.net address",
   "{port}번 포트를 다른 프로그램이 쓰고 있어서 열지 못했어요": "Couldn't open: another program is using port {port}",
   "여는 중…": "Opening…",
   "폰 연결하기": "Connect a phone",
@@ -220,6 +219,16 @@ const en: Record<string, string> = {
   "마지막 접속 {when}": "Last seen {when}",
   "아직 안 들어옴": "not yet",
   "끊기": "Disconnect",
+  "{url} · 이 PC 안에서만 열려요. 폰에서는 아래 Tailscale 주소로 들어와요": "{url} · Open only inside this PC. Your phone gets in through the Tailscale address below",
+  "확인하는 중…": "Checking…",
+  "Tailscale이 설치돼 있지 않아요. PC와 폰에 설치하고 같은 계정으로 로그인해 주세요": "Tailscale isn't installed. Install it on the PC and the phone and sign in with the same account",
+  "Tailscale이 꺼져 있어요. 켜고 로그인해 주세요": "Tailscale is off. Turn it on and sign in",
+  "폰에서 {url} 을 열어 주세요 · 내 Tailscale 기기에서만 열려요": "Open {url} on your phone · only your Tailscale devices can reach it",
+  "Tailscale 관리 화면 › DNS에서 HTTPS를 켜 주세요": "Turn on HTTPS in the Tailscale admin console › DNS",
+  "열면 내 Tailscale 기기에서 {url} 로 들어올 수 있어요. 다른 주소의 Tailscale 설정은 건드리지 않아요": "Open it to reach spawn at {url} from your Tailscale devices. Your other Tailscale serve settings aren't touched",
+  "Tailscale 설정을 바꾸지 못했어요": "Couldn't change the Tailscale setting",
+  "Tailscale로 열기": "Open with Tailscale",
+  "Tailscale 닫기": "Close Tailscale",
 }
 const ja: Record<string, string> = {
   // sections
@@ -429,7 +438,6 @@ const ja: Record<string, string> = {
   "폰에서 쓰기": "スマホから使う",
   "내 폰에서 세션 목록을 보고, 채팅을 읽고 보내고, 확인 카드에 답할 수 있어요. 이 PC 안에서만 열리고 연결한 폰만 들어와요. 터미널 입력·파일·설정은 폰에서 할 수 없어요": "スマホでセッション一覧を見て、チャットを読んで送り、確認カードに答えられます。このPCの中だけで開き、接続したスマホだけが入れます。ターミナル入力・ファイル・設定はスマホからはできません",
   "이 PC의 주소": "このPCのアドレス",
-  "{url} · 이 PC 안에서만 열려요. 폰에서는 Tailscale로 들어와요: PC에서 tailscale serve --bg {port} 를 한 번 실행하면 https://PC이름.….ts.net 주소가 생겨요": "{url} · このPCの中だけで開きます。スマホからはTailscale経由で入ります: PCで tailscale serve --bg {port} を一度実行すると https://PC名.….ts.net のアドレスができます",
   "{port}번 포트를 다른 프로그램이 쓰고 있어서 열지 못했어요": "ポート{port}を別のプログラムが使っているため開けませんでした",
   "여는 중…": "開いています…",
   "폰 연결하기": "スマホを接続",
@@ -441,5 +449,15 @@ const ja: Record<string, string> = {
   "마지막 접속 {when}": "最終接続 {when}",
   "아직 안 들어옴": "まだ",
   "끊기": "切断",
+  "{url} · 이 PC 안에서만 열려요. 폰에서는 아래 Tailscale 주소로 들어와요": "{url} · このPCの中だけで開きます。スマホからは下のTailscaleのアドレスで入ります",
+  "확인하는 중…": "確認しています…",
+  "Tailscale이 설치돼 있지 않아요. PC와 폰에 설치하고 같은 계정으로 로그인해 주세요": "Tailscaleがインストールされていません。PCとスマホにインストールし、同じアカウントでログインしてください",
+  "Tailscale이 꺼져 있어요. 켜고 로그인해 주세요": "Tailscaleがオフです。オンにしてログインしてください",
+  "폰에서 {url} 을 열어 주세요 · 내 Tailscale 기기에서만 열려요": "スマホで {url} を開いてください · 自分のTailscale機器からだけ開けます",
+  "Tailscale 관리 화면 › DNS에서 HTTPS를 켜 주세요": "Tailscale管理画面 › DNSでHTTPSをオンにしてください",
+  "열면 내 Tailscale 기기에서 {url} 로 들어올 수 있어요. 다른 주소의 Tailscale 설정은 건드리지 않아요": "開くと自分のTailscale機器から {url} で入れます。ほかのアドレスのTailscale設定には触れません",
+  "Tailscale 설정을 바꾸지 못했어요": "Tailscaleの設定を変更できませんでした",
+  "Tailscale로 열기": "Tailscaleで開く",
+  "Tailscale 닫기": "Tailscaleを閉じる",
 }
 export default { en, ja }
