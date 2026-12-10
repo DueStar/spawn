@@ -8,6 +8,7 @@ const en: Record<string, string> = {
   'PC에서 답해 주세요': 'Answer it on the PC',
   'PC의 설정 › 폰에서 쓰기에서 연결 코드를 만들고, 그 6자리 숫자를 적어 주세요': 'On the PC, make a connect code in Settings › Use from your phone, then enter its 6 digits here',
   '열지 못했어요': 'Could not open it',
+  'PC의 세션 보드에 떠 있는 세션이에요. 보드에서 보내 주세요': 'This session floats on the PC’s session board. Send from the board',
   '이 세션을 다시 열어 주세요': 'Open this session again',
   'PC가 이 세션을 열어 주지 않았어요': 'The PC would not open this session',
   'PC의 입력 칸에 다른 글이 있어요': 'The PC’s input box has other text in it',
@@ -55,6 +56,7 @@ const en: Record<string, string> = {
 }
 
 const ja: Record<string, string> = {
+  'PC의 세션 보드에 떠 있는 세션이에요. 보드에서 보내 주세요': 'このセッションはPCのセッションボードに浮かんでいます。ボードから送ってください',
   '+{added} −{removed}줄': '+{added} −{removed}行',
   'Claude Code 세션이 아니에요': 'Claude Code のセッションではありません',
   'PC 화면이 답하지 않아요. 잠시 뒤에 다시 해 주세요': 'PC の画面が応答しません。少しあとでもう一度どうぞ',

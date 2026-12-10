@@ -405,7 +405,8 @@ const Widget: React.FC = () => {
       // a new one, Ctrl+Shift+W close the one in view (Ctrl+T and Ctrl+W stay Claude Code's)
       if (action === 'prevTab' || action === 'nextTab') {
         e.preventDefault(); e.stopPropagation()
-        const list = withTerminal.filter(r => r.terminal)
+        // (a session out on the session board is not among this window's: src/deck/)
+        const list = withTerminal.filter(r => r.terminal && !deckIdsRef.current.includes(r.terminal.id))
         if (!list.length) return
         const at = Math.max(0, list.findIndex(r => r.sessionId === shown?.sessionId))
         setTarget(list[(at + (action === 'prevTab' ? -1 : 1) + list.length) % list.length].sessionId)
@@ -711,6 +712,8 @@ const Widget: React.FC = () => {
   // the session board (src/deck/): a session out on it is shown there only, never in this window's panes
   const deck = useDeck()
   const onDeck = (r: Row | undefined) => !!r?.terminal && deck.ids.includes(r.terminal.id)
+  const deckIdsRef = useRef(deck.ids)
+  deckIdsRef.current = deck.ids
   const [target, setTarget] = useState<string | null>(() => readCarry().target ?? null)
   // Kept for the next window (a mode swap builds a new one) and the next start: the tab and
   // session, written at once, and flushed before a swap and when the page goes away
@@ -914,6 +917,8 @@ const Widget: React.FC = () => {
   useEffect(() => bridge?.remote?.onSend(p => {
     const chat = bridge?.chat
     if (!chat) { bridge?.remote?.reply(p.reqId, { ok: false, reason: 'off' }); return }
+    // out on the session board: this window's screen of it is put away (the board's is the live one)
+    if (deckIdsRef.current.includes(p.id)) { bridge?.remote?.reply(p.reqId, { ok: false, reason: 'deck' }); return }
     void relaySend({ id: p.id, text: p.text }, {
       show: id => remoteShow.current(id),
       readScreen: termText,
@@ -930,6 +935,8 @@ const Widget: React.FC = () => {
   }), [])
   const openFromJump = (sid: string) => {
     setJumpOpen(false)
+    // out on the session board: the board comes forward
+    if (onDeck(rowById.get(sid))) { bridge?.deck?.focus(); return }
     setTarget(sid)
     setView('terminal'); setExpanded(true)
     // the typing goes to the session opened (in a split view the other pane's would keep it): its chat's composer when
@@ -1294,7 +1301,7 @@ const Widget: React.FC = () => {
     if (cur?.at === 'header' && cur.id !== shown?.sessionId) { renamingRef.current = null; setRenaming(null) }
   }, [shown?.sessionId])
   // In widget mode, the first session waiting on a question (its own output, or the hooks' needs-you)
-  const askRow = expanded ? undefined : withTerminal.find(r => r.terminal?.status === 'running' && (r.terminal.asking || r.mood === 'needs-you'))
+  const askRow = expanded ? undefined : withTerminal.find(r => !onDeck(r) && r.terminal?.status === 'running' && (r.terminal.asking || r.mood === 'needs-you'))
 
   // A new terminal becomes the one in front (not one the start reopens: the last run's session in view stays)
   const lastCount = useRef(terminals.length)
@@ -1373,6 +1380,11 @@ const Widget: React.FC = () => {
     setView('terminal')
     setExpanded(true)
   }), [])
+  // a session gone out to the board leaves this window's tabs (it is no longer one of its panes)
+  useEffect(() => {
+    const left = tabs.filter(sid => !onDeck(rowById.get(sid)))
+    if (left.length !== tabs.length) setTabs(left)
+  }, [deck.ids.join(' ')]) // eslint-disable-line react-hooks/exhaustive-deps
   const [usageModal, setUsageModal] = useState(false)
   const openUsage = usageOpener(() => setUsageModal(true))
   const showClaudeLimits = typeof fiveHour === 'number' || typeof sevenDay === 'number' || claudeOpen
@@ -2266,7 +2278,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 // (first render only: whether its xterm fits before the replay arrives; only where this terminal
                 // offers the chat, so with the chat off nothing of termWarm runs)
                 if (lensAvailability(r.terminal, mode).show) noteMount(r.terminal.id, { active, visible: document.visibilityState === 'visible' })
-                return <TerminalView key={r.terminal.id} term={r.terminal} active={active} focus={warm || (split && r.sessionId !== shown?.sessionId) ? false : undefined} slot={pane >= 0 ? paneStyle(pane, paneSids.length, fracs) : undefined} />
+                return <TerminalView key={r.terminal.id} term={r.terminal} active={active} mute={out} focus={warm || (split && r.sessionId !== shown?.sessionId) ? false : undefined} slot={pane >= 0 ? paneStyle(pane, paneSids.length, fracs) : undefined} />
               })}
             </Suspense>
             {split && paneSids.map((sid, i) => {

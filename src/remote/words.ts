@@ -18,6 +18,7 @@ const REASONS: Record<string, string> = {
   waiting: '세션이 답을 기다리는 중이라 보낼 수 없어요',
   screen: 'PC의 입력 칸을 읽지 못했어요',
   'prompt-busy': 'PC의 입력 칸에 다른 글이 있어요',
+  deck: 'PC의 세션 보드에 떠 있는 세션이에요. 보드에서 보내 주세요',
   'prompt-unknown': 'PC의 입력 칸을 읽지 못했어요',
   empty: '보낼 글이 없어요',
   'too-long': '글이 너무 길어요 (20,000자까지)',

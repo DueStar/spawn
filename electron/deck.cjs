@@ -59,7 +59,7 @@ function createBoard({ load, save, makeWindow, mainBounds, workArea, send, now =
     const t = terms.find(x => x.id === id)
     if (!t) return { ok: false, reason: 'unknown' }
     if (entries.some(e => e.found && e.id === id)) {
-      try { win?.focus() } catch {}
+      try { if (win?.isMinimized?.()) win.restore(); win?.show?.(); win?.focus() } catch {}
       return { ok: true }
     }
     if (ids().length >= MAX_TILES) return { ok: false, reason: 'full' }
@@ -134,7 +134,7 @@ function createBoard({ load, save, makeWindow, mainBounds, workArea, send, now =
     tiles: () => lastTiles,
     quitting: () => { quitting = true },
     window: () => win,
-    focus: () => { try { win?.focus() } catch {} },
+    focus: () => { try { if (win?.isMinimized?.()) win.restore(); win?.show?.(); win?.focus() } catch {} },
   }
 }
 

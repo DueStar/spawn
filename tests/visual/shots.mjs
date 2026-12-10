@@ -3563,6 +3563,12 @@ const FLOWS = {
       const name1 = (await row1.locator('.w-row-name').innerText()).trim()
       if (head === name1) bad('the right side shows the session that is out on the board')
       if (opts?.out) await p2.screenshot({ path: join(opts.out, 'flow-deck-row.png'), animations: 'disabled', caret: 'hide' })
+      // Ctrl+Tab goes round this window's sessions only
+      for (let k = 0; k < 5; k++) {
+        await p2.keyboard.press('Control+Tab'); await sleep(120)
+        const h = (await p2.locator('.w-sess-head-name').first().innerText().catch(() => '')).trim()
+        if (h === name1) { bad('Ctrl+Tab showed the session that is out on the board'); break }
+      }
       await row1.locator('.w-row-name').click()
       await sleep(200)
       if (!(await p2.evaluate(() => window.__CALLS__.some(c => c.fn === 'deck.focus')))) bad('a click on its row did not bring the board forward')

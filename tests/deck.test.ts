@@ -21,7 +21,7 @@ function setup(saved: any = null, t0 = 0) {
     load: () => kept,
     save: (s: any) => { kept = s },
     makeWindow: (bounds: any) => {
-      const w = { bounds, closed: false, shown: 0, close() { this.closed = true; board.windowClosed(this) }, focus() { this.shown++ } }
+      const w = { bounds, closed: false, shown: 0, minimized: false, isMinimized() { return this.minimized }, restore() { this.minimized = false }, show() {}, close() { this.closed = true; board.windowClosed(this) }, focus() { this.shown++ } }
       wins.push(w)
       return w
     },
@@ -54,6 +54,16 @@ describe('the session board', () => {
     s.board.add('a', { x: 500, y: 500 })
     s.board.add('a', { x: 500, y: 500 })
     expect(s.board.state().ids).toEqual(['a'])
+    expect(s.wins[0].shown).toBe(1)
+  })
+
+  it('focus brings a minimised board back', () => {
+    const s = setup()
+    s.board.terminals([T('a')])
+    s.board.add('a', { x: 1500, y: 300 })
+    s.wins[0].minimized = true
+    s.board.focus()
+    expect(s.wins[0].minimized).toBe(false)
     expect(s.wins[0].shown).toBe(1)
   })
 

@@ -53,7 +53,11 @@ function remeasure(x: Terminal) {
 }
 
 /** slot: the split view's pane (src/splitPanes.ts paneStyle) the terminal is drawn in; absent: the whole area */
-export const TerminalView: React.FC<{ term: TerminalInfo; active: boolean; focus?: boolean; slot?: { left: string; width: string } }> = ({ term, active, focus = true, slot }) => {
+export const TerminalView: React.FC<{ term: TerminalInfo; active: boolean; focus?: boolean; slot?: { left: string; width: string }; mute?: boolean }> = ({ term, active, focus = true, slot, mute = false }) => {
+  // (muted: the session is out on the session board, whose terminal answers it; this one's replies to the
+  // program's queries — cursor reports and the like — would reach the session twice)
+  const muteRef = useRef(mute)
+  muteRef.current = mute
   const hostRef = useRef<HTMLDivElement>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const xtermRef = useRef<Terminal | null>(null)
@@ -212,7 +216,7 @@ export const TerminalView: React.FC<{ term: TerminalInfo; active: boolean; focus
     // (no reply at all — the main process refused the sender — counts as an empty replay)
     bridge.terminals.buffer(term.id).then((r) => { if (!disposed) gate.replay(r?.data ?? '', r?.seq ?? 0) }, () => { if (!disposed) gate.fail() })
     const offData = onTerminalData(term.id, (data, seq) => gate.live(data, seq))
-    const input = xterm.onData((data) => bridge!.terminals.write(term.id, data))
+    const input = xterm.onData((data) => { if (!muteRef.current) bridge!.terminals.write(term.id, data) })
     // When a Shift/Ctrl+Enter that ended an IME composition queued its newline
     let imeEnterAt = 0
     // Ctrl+V pastes, Ctrl+C copies when there is a selection (else it is ^C for Claude);

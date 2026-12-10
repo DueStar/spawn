@@ -87,6 +87,21 @@ describe('two app windows (main.cjs: the main window is page 1, the board page 2
     expect(closes()).toBe(1)
   })
 
+  it('a second window opening a view another window has open: the worker sends it again (it gets it too)', async () => {
+    const s = await setup()
+    s.call('chat:open', A, 1)
+    const before = s.worker().posted.filter(m => m.t === 'resync' || (m.t === 'req' && m.kind === 'resync')).length
+    s.call('chat:open', A, 2)
+    const posted = s.worker().posted.slice(-1)[0]
+    expect(JSON.stringify(posted)).toContain('resync')
+    expect(s.worker().posted.filter(m => m.t === 'open' && m.id === A).length).toBe(1)
+    // the same window again: nothing more
+    const n = s.worker().posted.length
+    s.call('chat:open', A, 2)
+    expect(s.worker().posted.length).toBe(n)
+    void before
+  })
+
   it('a question shown by the board stays while the main window is hidden; hidden board: it goes back', async () => {
     const s = await setup()
     s.call('chat:visible', { id: A }, 2)

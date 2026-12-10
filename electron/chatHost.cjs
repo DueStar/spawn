@@ -1104,8 +1104,10 @@ function createChatHost({
     if (term.chat === 'version') return no('version')
     if (term.chat !== 'armed') return no('unarmed')
     const already = viewOpen(id)
+    const mine = pageViews.get(id)?.has(from ?? 'page') === true
     openIds.add(id, from)
-    if (already) return { ok: true }
+    // (open already for another window: the worker sends the view again, so this window gets it too)
+    if (already) { if (!mine) void resync(id); return { ok: true } }
     if (!post({ t: 'open', id })) workerBanner(id) // the worker is gone for good this run
     return { ok: true }
   }
