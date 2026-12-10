@@ -103,6 +103,20 @@ describe('parseDialog', () => {
     // queued while Claude works: the message over the prompt box, the working line between
     expect(parseDialog(['● 확인하는 중이에요.', '', ...LIST, '', '✻ Working… (12s · esc to interrupt)', R, '❯ ', R, FOOT].join('\n'))).toBeNull()
   })
+  // (2026-12-10: a numbered list sent in a named session showed as a 선택 card again) a session with a name draws it in
+  // the prompt box's top rule ("──── Spawn ─"), which the whole-line rule did not take, so the box under the list was missed
+  it('a numbered list sent in a named session is no dialog (its prompt box rule carries the name)', () => {
+    const NAMED = '─'.repeat(90) + ' Spawn ─'
+    const ANSWERS = ['❯ 1. 네', '  2. 네', '  3. 네', '  4. ..', '  5. 네', '  6. 어느쪽도아님', '  7. 네', '  8. 어느쪽도아님', '  9. 어느쪽도아님', '  10. 아님']
+    expect(parseDialog(['● 설계대로 할까요?', '', ...ANSWERS, '', '● 원인부터 찾을게요.', '', NAMED, '❯ ', R, FOOT].join('\n'))).toBeNull()
+    expect(parseDialog(['● 설계대로 할까요?', '', ...ANSWERS, '', '✻ Working… (12s · esc to interrupt)', NAMED, '❯ ', R, FOOT].join('\n'))).toBeNull()
+    expect(parseDialog(['● 확인하는 중이에요.', '', NAMED, ...LIST, R, FOOT].join('\n'))).toBeNull()
+  })
+  it('"esc to interrupt" (Claude working) is no Esc of a dialog: 취소 must never interrupt the session', () => {
+    const d = parseDialog(['Pick one?', '', '❯ 1. Yes', '  2. No', '', '✻ Working… (3s · esc to interrupt)'].join('\n'))
+    expect(d?.esc).toBe(false)
+    expect(parseDialog(['Pick one?', '', '❯ 1. Yes', '  2. No', '', 'Enter to confirm · Esc to cancel'].join('\n'))?.esc).toBe(true)
+  })
   it('a dialog is still read with a prompt-box-like rule over its body', () => {
     expect(parseDialog(MODEL)!.options.length).toBe(2)
     expect(parseDialog(screen('dialog-trust'))!.options.length).toBe(2)

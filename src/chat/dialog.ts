@@ -23,6 +23,8 @@ const LOOK = 48
 const OPT = /^(\s*)(?:([❯>])[\s ]*)?(\d{1,2})\.\s+(.*\S)\s*$/
 /** a rule: one character, repeated (─ ━ ▔ ▁ …); ╌ only separates the body's parts */
 const RULE = /^\s*(\S)\1{9,}\s*$/
+/** the prompt box's top rule: a rule, or one that carries the session's name at its end (──── Spawn ─) */
+const BOX_RULE = /^\s*(\S)\1{9,}(?:\s+\S.*)?\s*$/
 /** the prompt box's input row: ❯ (or >) and the typed words, or nothing */
 const PROMPT = /^\s*[❯>](?:[\s ]|$)/
 const FREE = /\b(type something|tell claude|something else|other)\b/i
@@ -76,14 +78,14 @@ function numbered(lines: string[]): Dialog | null {
   if (selected < 0) return null
   // the user's own words, not a dialog (a dialog takes the prompt box's place): the list is in the prompt box (a rule
   // right over the marked row, the prompt's ❯ read as the mark) or the prompt box is under it (sent, or queued)
-  if (selected === 0 && idx[0] > 0 && RULE.test(lines[idx[0] - 1])) return null
-  for (let j = idx[idx.length - 1] + 1; j + 1 < lines.length; j++) if (RULE.test(lines[j]) && PROMPT.test(lines[j + 1])) return null
+  if (selected === 0 && idx[0] > 0 && BOX_RULE.test(lines[idx[0] - 1])) return null
+  for (let j = idx[idx.length - 1] + 1; j + 1 < lines.length; j++) if (BOX_RULE.test(lines[j]) && PROMPT.test(lines[j + 1])) return null
   // after the last option and its description: the hints
   const lastOpt = idx[idx.length - 1]
   const hints: string[] = []
   for (let j = lastOpt + 1 + options[options.length - 1].desc.length; j < lines.length; j++) if (lines[j].trim()) hints.push(lines[j].trim())
   const { title, body, links } = bodyAbove(lines, idx[0], 'last')
-  return { title, body, options, selected, hints, esc: hints.some(h => /\besc\b/i.test(h)), numbered: true, links }
+  return { title, body, options, selected, hints, esc: hints.some(h => /\besc\b/i.test(h) && !/\besc to interrupt\b/i.test(h)), numbered: true, links }
 }
 
 /**
@@ -202,7 +204,7 @@ function plainRows(lines: string[]): Dialog | null {
   if (!ruled || !count || !title) return null
   const options: DialogOption[] = rows.map((r, k) => ({ n: k + 1, label: r.label, desc: r.desc, free: false }))
   const selected = rows.findIndex(r => r.i === at)
-  return { title, body, options, selected, hints, esc: hints.some(h => /\besc\b/i.test(h)), numbered: false, links }
+  return { title, body, options, selected, hints, esc: hints.some(h => /\besc\b/i.test(h) && !/\besc to interrupt\b/i.test(h)), numbered: false, links }
 }
 
 /** Two readings are the same dialog (its options' labels) */
@@ -210,6 +212,8 @@ export const sameDialog = (a: Dialog | null, b: Dialog | null) =>
   !!a && !!b && a.options.length === b.options.length && a.options.every((o, i) => o.label === b.options[i].label)
 
 /** Everything a card shows of a reading: two readings with one signature are the same card */
+/** One dialog however its hints tick (a working line's seconds): its title and options, for a card the user closed */
+export const dialogName = (d: Dialog) => JSON.stringify([d.title, d.options.map(o => o.label)])
 export const dialogSig = (d: Dialog) => JSON.stringify([d.title, d.body, d.options.map(o => [o.label, o.desc]), d.selected, d.hints, d.links])
 
 export type DialogKey ='up' | 'down' | 'enter' | 'esc'

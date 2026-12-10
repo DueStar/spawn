@@ -157,7 +157,7 @@ describe('review M9: one live region, there before any card', () => {
   it('ChatView owns it outside the surface; the surface announces through it; 허용 is described by what it approves', () => {
     const view = code(read('src', 'components', 'ChatView.tsx'))
     // (a card answerable only in the terminal gives way to the dialog card: `!(termOnly && dialog)`)
-    expect(view).toMatch(/<div className="chat-sr" aria-live="assertive">\{say\}<\/div>\s*\{asks\.length > 0 && !\(termOnly && dialog\) && <AnswerSurface[^\n]*announce=\{announce\}/)
+    expect(view).toMatch(/<div className="chat-sr" aria-live="assertive">\{say\}<\/div>\s*\{asks\.length > 0 && !\(termOnly && dialogShown\) && <AnswerSurface[^\n]*announce=\{announce\}/)
     const surface = code(read('src', 'components', 'chat', 'AnswerSurface.tsx'))
     expect(surface).not.toMatch(/aria-live/)
     const perm = code(read('src', 'components', 'chat', 'PermissionCard.tsx'))

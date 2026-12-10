@@ -139,6 +139,12 @@ describe('a panel a command opened: its card', () => {
     expect(commandRecent('t-cmd', Date.now() + COMMAND_PANEL_MS + 1)).toBe(false)
     expect(card('t-cmd')).toContain('>취소<')
   })
+  // (2026-12-10: a card stayed over the chat after 취소) a card always has a way out: 닫기 where Esc is not offered
+  it('offers 닫기 where Esc is not offered, so a card never stays over the chat', () => {
+    const html = renderToStaticMarkup(React.createElement(DialogCard, { id: 't-close', dialog: parseDialog(rc)!, dialogKey: async () => ({ ok: true }), read: () => rc, onDismiss: () => {} }))
+    expect(html).toContain('>닫기<')
+    expect(html).not.toContain('>취소<')
+  })
   it('the composer: the "continue in the terminal" note only when no dialog is on the screen a moment later', () => {
     const src = read('src/components/chat/Composer.tsx')
     expect(src).toMatch(/if \(parseDialog\(readScreen\(id\)\)\) return/)

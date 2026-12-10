@@ -40,7 +40,8 @@ export function useTermDialog(id: string, on: boolean, read: (id: string) => str
   return dialog
 }
 
-export const DialogCard: React.FC<{ id: string; dialog: Dialog; dialogKey: KeyFn; read?: (id: string) => string | null }> = ({ id, dialog, dialogKey, read = termText }) => {
+/** `onDismiss`: the card goes (취소 after its Esc, or 닫기 where no Esc is offered) until another dialog shows */
+export const DialogCard: React.FC<{ id: string; dialog: Dialog; dialogKey: KeyFn; read?: (id: string) => string | null; onDismiss?: () => void }> = ({ id, dialog, dialogKey, read = termText, onDismiss }) => {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [words, setWords] = useState<{ index: number; text: string } | null>(null)
@@ -74,7 +75,7 @@ export const DialogCard: React.FC<{ id: string; dialog: Dialog; dialogKey: KeyFn
   const cancel = async () => {
     if (busy) return
     setBusy(true)
-    try { await deps.key('esc') } finally { setBusy(false) }
+    try { await deps.key('esc') } finally { setBusy(false); onDismiss?.() }
   }
 
   const label = dialog.title || t('선택')
@@ -128,7 +129,9 @@ export const DialogCard: React.FC<{ id: string; dialog: Dialog; dialogKey: KeyFn
             </form>
           )}
           <div className="chat-card-acts">
-            {esc && <Button size="sm" className="chat-card-btn" disabled={busy} onClick={() => { void cancel() }}>{t('취소')}</Button>}
+            {esc
+              ? <Button size="sm" className="chat-card-btn" disabled={busy} onClick={() => { void cancel() }}>{t('취소')}</Button>
+              : onDismiss && <Button size="sm" className="chat-card-btn" disabled={busy} onClick={onDismiss}>{t('닫기')}</Button>}
             <span className="chat-card-hint" role="status">{busy ? t('보내는 중…') : note ? t(note) : ''}</span>
           </div>
         </CardShell>
