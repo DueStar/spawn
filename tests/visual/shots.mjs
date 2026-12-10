@@ -3852,6 +3852,45 @@ const FLOWS = {
   },
 
   /**
+   * 그림 복사: a picture an answer shows has a copy button on its corner while the pointer is on it; a
+   * click puts it on the clipboard as image/png. The viewer has 그림 복사 too, and Ctrl+C there copies.
+   */
+  'chat-copy-image': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat-pictures' })
+      const { page } = app
+      await app.ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await page.waitForSelector('.chat .chat-shot img', { timeout: 15_000 })
+      const types = () => page.evaluate(async () => { try { return (await navigator.clipboard.read()).flatMap(i => i.types) } catch (e) { return ['error: ' + e.message] } })
+      const copyBtn = page.locator('.chat-shot-copy').first()
+      if (Number(await copyBtn.evaluate(el => getComputedStyle(el).opacity)) !== 0) bad('the copy button shows before the pointer is on the picture')
+      await page.locator('.chat-shot-box').first().hover()
+      if (Number(await copyBtn.evaluate(el => getComputedStyle(el).opacity)) !== 1) bad('the copy button did not show on hover')
+      if (opts.out) { const b = await page.locator('.chat-shot-box').first().boundingBox(); await page.screenshot({ path: join(opts.out, 'copy-image-hover.png'), clip: { x: b.x - 12, y: b.y - 12, width: b.width + 24, height: b.height + 24 } }) }
+      await page.evaluate(() => navigator.clipboard.writeText('before'))
+      await copyBtn.click()
+      await sleep(400)
+      const t1 = await types()
+      if (!t1.includes('image/png')) bad(`the thumbnail's button left ${JSON.stringify(t1)} on the clipboard`)
+      if ((await copyBtn.getAttribute('data-state')) !== 'ok') bad(`the button says ${await copyBtn.getAttribute('data-state')} after copying`)
+      if (await page.locator('.chat-lightbox').count()) bad('the copy button opened the viewer too')
+      await page.locator('.chat-shot').first().click()
+      await page.waitForSelector('.chat-lightbox .chat-lightbox-copy', { timeout: 2000 }).catch(() => bad('no 그림 복사 in the viewer'))
+      if (opts.out) await page.screenshot({ path: join(opts.out, 'copy-image-viewer.png') })
+      await page.evaluate(() => navigator.clipboard.writeText('before'))
+      await page.keyboard.press('Control+c')
+      await sleep(400)
+      const t2 = await types()
+      if (!t2.includes('image/png')) bad(`Ctrl+C in the viewer left ${JSON.stringify(t2)} on the clipboard`)
+      if (!(await page.locator('.chat-lightbox-copy').innerText()).includes('복사했어요')) bad('the viewer button did not say 복사했어요')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+
+  /**
    * Images: a pasted PNG → one chat.image with its bytes and a chip; the chip opens the lightbox, Esc
    * closes it and the focus is back on the chip; × → chat.dropImage; a dropped .txt → the type note and
    * no call; a paste of text only → no chat.image.

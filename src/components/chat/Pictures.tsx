@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import { baseName } from '../../chat/mentions'
 import { useChatContext } from './context'
+import { CopyImageButton } from './CopyImageButton'
 
 type Shot = { state: 'loading' } | { state: 'ok'; url: string; blob: Blob } | { state: 'none' }
 type Loaded = { type: string; bytes: Uint8Array } | null
@@ -35,10 +36,13 @@ const Picture: React.FC<{ k: string; source: PictureSource; report(k: string, bl
   if (shot.state === 'none') return <span className="chat-shot-none" title={title}>{t('그림을 불러오지 못했어요: {name}', { name })}</span>
   if (shot.state === 'loading') return <span className="chat-shot chat-shot-wait" aria-hidden="true" />
   return (
-    <button type="button" className="chat-shot" title={title} aria-label={`${t('크게 보기')}: ${name}`}
-      onClick={e => open(k, e.currentTarget)}>
-      <img src={shot.url} alt="" draggable={false} />
-    </button>
+    <span className="chat-shot-box">
+      <button type="button" className="chat-shot" title={title} aria-label={`${t('크게 보기')}: ${name}`}
+        onClick={e => open(k, e.currentTarget)}>
+        <img src={shot.url} alt="" draggable={false} />
+      </button>
+      <CopyImageButton blob={shot.blob} className="chat-shot-copy" />
+    </span>
   )
 }
 

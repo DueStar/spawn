@@ -42,6 +42,11 @@ describe('the chat view sends nothing and changes nothing', () => {
           expect([...src.matchAll(/['"`]\/model/g)].map(m => src.slice(m.index!, m.index! + 17))).toEqual(['`/model ${alias}`'])
           continue
         }
+        // (그림 복사 puts a picture on the clipboard: that one write, and no other)
+        if (f.endsWith('copyImage.ts') && String(bad) === String(/pty\.write|\.write\(/)) {
+          expect([...src.matchAll(/\S*\.write\(/g)].map(m => m[0])).toEqual(['navigator.clipboard.write('])
+          continue
+        }
         expect(src, `${f}: ${bad}`).not.toMatch(bad)
       }
     }

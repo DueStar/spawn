@@ -14,6 +14,7 @@ import { CaretRightIcon as CaretRight } from '@phosphor-icons/react/dist/csr/Car
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { ChatCircleIcon as ChatCircle } from '@phosphor-icons/react/dist/csr/ChatCircle'
 import { ClipboardTextIcon as ClipboardText } from '@phosphor-icons/react/dist/csr/ClipboardText'
+import { CopyIcon as Copy } from '@phosphor-icons/react/dist/csr/Copy'
 import { CpuIcon as Cpu } from '@phosphor-icons/react/dist/csr/Cpu'
 import { EyeIcon as Eye } from '@phosphor-icons/react/dist/csr/Eye'
 import { FileIcon as File } from '@phosphor-icons/react/dist/csr/File'
@@ -63,6 +64,7 @@ export const XIcon = ph(X, S)
 // the sub-agent strip: a chip that finished
 export const CheckIcon = ph(Check, S)
 export const CpuIcon = ph(Cpu, I)
+export const CopyIcon = ph(Copy, S)
 export const ShieldIcon = ph(ShieldCheck, I)
 export const EffortIcon = ph(Lightbulb, I)
 

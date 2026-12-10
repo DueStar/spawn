@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from '../../i18n'
 import { ChevIcon, XIcon } from './ChatIcons'
+import { CopyImageButton } from './CopyImageButton'
 
 export interface Shown { url: string; caption: string }
 
@@ -34,6 +35,8 @@ export const Lightbox: React.FC<{ images: Shown[]; start?: number; onClose(): vo
       onKeyDown={e => {
         if (e.nativeEvent.isComposing) return
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return }
+        // Ctrl+C (⌘C) copies the picture shown, as its button does
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); e.stopPropagation(); box.current?.querySelector<HTMLButtonElement>('.chat-lightbox-copy')?.click(); return }
         if (n > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.stopPropagation(); go(e.key === 'ArrowRight' ? 1 : -1); return }
         // the focus stays inside the dialog: its buttons, in turn
         if (e.key === 'Tab') {
@@ -52,6 +55,7 @@ export const Lightbox: React.FC<{ images: Shown[]; start?: number; onClose(): vo
         <button type="button" className="chat-lightbox-nav prev" onClick={e => { e.stopPropagation(); go(-1) }} aria-label={t('이전 그림')} title={`${t('이전 그림')} (←)`}><ChevIcon size={18} /></button>
         <button type="button" className="chat-lightbox-nav next" onClick={e => { e.stopPropagation(); go(1) }} aria-label={t('다음 그림')} title={`${t('다음 그림')} (→)`}><ChevIcon size={18} /></button>
       </>}
+      <CopyImageButton key={cur.url} url={cur.url} className="chat-lightbox-copy" word />
       <button ref={close} type="button" className="chat-lightbox-x" onClick={onClose} aria-label={t('닫기')} title={`${t('닫기')} (Esc)`}><XIcon size={14} /></button>
     </div>,
     document.body,
