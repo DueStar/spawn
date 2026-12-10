@@ -99,6 +99,10 @@ import { ReadOnlyFoot } from './components/chat/ReadOnlyFoot'
 const readOnlyChat = (term: { tool?: string } | undefined) => !!term && (term.tool ?? 'claude') !== 'claude'
 import { isMac, modCombo, platformWord } from './platform'
 import { termDim, termText } from './termMetrics'
+import { relaySend } from './remoteRelay'
+import { newSendId } from './chat/send'
+import { baselineOf, outboxFor } from './chat/outbox'
+import { chatStore } from './chat/store'
 import { promptRow, renameReady } from './chat/promptRow'
 import { blankLine, readBlankDom, type BlankState } from './blankWatch'
 
@@ -891,6 +895,31 @@ const Widget: React.FC = () => {
     }))
   }
   useEffect(() => bridge?.design?.onPick(p => designPick.current(p)), [])
+  // 폰에서 쓰기 (src/remoteRelay.ts): a phone's send, run here as the composer sends — its session comes up first
+  const remoteShow = useRef<(id: string) => void>(() => {})
+  remoteShow.current = (id) => {
+    const row = withTerminal.find(r => r.terminal?.id === id)
+    if (!row) return
+    setTarget(row.sessionId)
+    setView('terminal'); setExpanded(true)
+  }
+  useEffect(() => bridge?.remote?.onSend(p => {
+    const chat = bridge?.chat
+    if (!chat) { bridge?.remote?.reply(p.reqId, { ok: false, reason: 'off' }); return }
+    void relaySend({ id: p.id, text: p.text }, {
+      show: id => remoteShow.current(id),
+      readScreen: termText,
+      readDim: termDim,
+      sendDeps: id => ({
+        bridge: chat, readScreen: termText, readDim: termDim, now: Date.now,
+        sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+        outbox: outboxFor(id), newId: newSendId,
+        status: chatStore.get(id).status, baseline: baselineOf(chatStore.get(id).items),
+      }),
+      sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+      now: Date.now,
+    }).then(r => bridge?.remote?.reply(p.reqId, r))
+  }), [])
   const openFromJump = (sid: string) => {
     setJumpOpen(false)
     setTarget(sid)

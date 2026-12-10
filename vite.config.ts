@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { pokedexData } from './vite.pokedex'
 
@@ -22,6 +23,16 @@ export default defineConfig({
   // and room URLs in src/ are absolute ('/sprites/...'), so a relative base
   // would not make the bundle relocatable anyway — keep the root base explicit.
   base: '/',
+  // Two pages: the app (index.html) and the phone page (remote.html, src/remote/), which the
+  // phone-access server serves at / with its assets under /assets/ (electron/remoteServer.cjs)
+  build: {
+    rollupOptions: {
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        remote: fileURLToPath(new URL('./remote.html', import.meta.url)),
+      },
+    },
+  },
   // Where the page finds the server when Vite, not the server, serves it
   // (src/serverUrl.ts). A production build is served by the server itself and
   // uses its own origin, so this only matters under `vite` / `vite --port`.

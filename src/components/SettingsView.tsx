@@ -19,6 +19,7 @@ import { CHAT_VIEW, settingsSections } from '../features'
 import { workModeKeyLabel } from '../workMode'
 import { AccountsSection } from './AccountsSection'
 import { ConnectionsSection } from './ConnectionsSection'
+import { RemoteSection } from './RemoteSection'
 import { accountAct, accountLabel, useAccounts } from '../accounts'
 
 export type Section = 'notify' | 'privacy' | 'session' | 'accounts' | 'tools' | 'app' | 'data'
@@ -222,6 +223,13 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             {CHAT_VIEW && <Toggle label={t('채팅으로 보기')} hint={t('Claude Code 세션을 대화처럼 볼 수 있어요. 터미널은 그대로 돌아가고, 세션 머리의 채팅 · 터미널로 바꿔 봐요. 켠 뒤에 여는 세션부터 돼요')} on={s.session.chatView} onChange={v => set('session', { chatView: v })} />}
             {CHAT_VIEW && <Toggle label={t('링크 미리보기 (채팅)')} hint={t('채팅에 나온 링크의 제목과 그림을 가져와 보여 줘요. 가져올 때 링크 주소 전체가 그 사이트로 가서, 누군가 그 링크를 열었다는 것도 알려져요. 물음표나 긴 값이 붙은 주소, 내 PC나 사내망 주소는 가져오지 않아요')} on={s.session.linkPreviews} disabled={!s.session.chatView} onChange={v => set('session', { linkPreviews: v })} />}
             {CHAT_VIEW && <ChatHelp open={help} onToggle={() => setHelp(h => !h)} />}
+            {/* 폰에서 쓰기 (electron/remoteServer.cjs): off by default; loopback only, a connected phone only */}
+            {CHAT_VIEW && <>
+              <h3>{t('폰에서 쓰기')}</h3>
+              <Toggle label={t('폰에서 쓰기')} hint={t('내 폰에서 세션 목록을 보고, 채팅을 읽고 보내고, 확인 카드에 답할 수 있어요. 이 PC 안에서만 열리고 연결한 폰만 들어와요. 터미널 입력·파일·설정은 폰에서 할 수 없어요')}
+                on={s.remote.on} disabled={!s.session.chatView} onChange={v => set('remote', { on: v })} />
+              {s.remote.on && s.session.chatView && <RemoteSection />}
+            </>}
           </>}
 
           {section === 'accounts' && <>

@@ -40,6 +40,8 @@ const DEFAULTS = Object.freeze({
   terminal: { scrollback: 5000, font: 'default' },
   // 오늘 할 일 모아보기 (electron/today.cjs): off by default, it spends the chosen account's usage
   today: { on: false, account: 'main', model: 'sonnet' },
+  // 폰에서 쓰기 (electron/remoteServer.cjs): off by default; a loopback server on this port (Tailscale serve reaches it)
+  remote: { on: false, port: 47613 },
 })
 
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
@@ -57,6 +59,7 @@ const CHECKS = {
   'terminal.font': (v) => TERMINAL_FONTS.includes(v),
   'today.account': (v) => v === 'main' || /^[0-9a-f]{8}$/.test(v),
   'today.model': (v) => ['sonnet', 'opus', 'haiku'].includes(v),
+  'remote.port': (v) => Number.isInteger(v) && v >= 1024 && v <= 65535,
 }
 
 /** `input` made safe: the shape and types of DEFAULTS, `base` for what it leaves out */

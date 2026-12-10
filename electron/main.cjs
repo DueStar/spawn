@@ -173,6 +173,8 @@ let designTarget = null // the terminal its picks go to
 const DESIGN_PRELOAD = path.join(__dirname, 'designPreload.cjs')
 let accountStore = null
 let terminals = null
+let remoteHost = null // 폰에서 쓰기 (electron/remoteHost.cjs): only with the chat view
+let remoteUnthrottled = false // while it listens, the app page keeps its timers in the background
 let chatHost = null // the chat view's host (electron/chatHost.cjs): only while features.json chatView is on
 let pageUrl = null // the page URL the windows load (with the token fragment)
 let tray = null
@@ -492,6 +494,8 @@ function changeSettings(patch) {
   }
   // 링크 미리보기: the chat's worker hears it (off: its caches emptied, its queue dropped)
   if (CHAT_VIEW && chatHost && next.session.linkPreviews !== before.session.linkPreviews) chatHost.setPreviews()
+  // 폰에서 쓰기: on with its switch and 채팅으로 보기, a new port restarts it
+  if (remoteHost) void remoteHost.apply(next)
   for (const w of [widgetWin, toastWin]) if (w && !w.isDestroyed()) w.webContents.send('settings:changed', next)
   return next
 }
@@ -723,6 +727,8 @@ function buildAppWindow(mode, { hidden = false, near = null } = {}) {
     show: false,
     webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: PRELOAD },
   })
+  // 폰에서 쓰기 listening: this page runs the phone's sends, so its timers keep their pace in the background
+  if (remoteUnthrottled) { try { win.webContents.setBackgroundThrottling(false) } catch {} }
   win.spawnKind = kind
   // A window pinned to the taskbar keeps this icon and reopens the app, not the exe's icon
   if (process.platform === 'win32' && app.isPackaged) {
@@ -1232,6 +1238,18 @@ function registerTerminalIpc() {
     // development only: the previews' test switch (loopback addresses, any port); a packaged build never reads it
     preview: { allowLoopback: !app.isPackaged && process.env.SPAWN_PREVIEW_LOOPBACK === '1' },
   })
+  // 폰에서 쓰기 (electron/remoteHost.cjs): a loopback server for a connected phone, off by default
+  if (CHAT_VIEW && chatHost) {
+    remoteHost = require('./remoteHost.cjs').createRemoteHost({
+      userDataDir: app.getPath('userData'), pageDir: path.join(REPO_ROOT, 'dist'), chatHost,
+      terminals: { list: () => terminals?.list() ?? [] },
+      // a phone's send goes to the app page, which runs the composer's send (src/remoteRelay.ts)
+      toPage: (channel, payload) => { if (!widgetWin || widgetWin.isDestroyed()) return false; widgetWin.webContents.send(channel, payload); return true },
+      setThrottle: (on) => { remoteUnthrottled = on; try { if (widgetWin && !widgetWin.isDestroyed()) widgetWin.webContents.setBackgroundThrottling(!on) } catch {} },
+      log: (msg) => console.log(`[remote] ${msg}`),
+    })
+    void remoteHost.apply(appSettings())
+  }
   const sendTerminals = CHAT_VIEW ? (channel, payload) => { sendToWindows(channel, payload); if (channel === 'terminals:list') chatHost?.onTerminals(payload) } : sendToWindows
   terminals = createTerminalManager({
     repoRoot: REPO_ROOT, userDataDir: app.getPath('userData'), send: sendTerminals, onExit: postSessionEnded, titles,
@@ -1323,6 +1341,11 @@ function registerTerminalIpc() {
     openDesign(page, terminalId)
     return { ok: true, url: page }
   }))
+  // 폰에서 쓰기: the page's answer to a phone's send, the server's state, a connect code, a phone removed
+  ipcMain.on('remote:send-result', (event, p) => { if (widgetWin && !widgetWin.isDestroyed() && event.sender === widgetWin.webContents) remoteHost?.onPageReply(p) })
+  ipcMain.handle('remote:state', guard(() => remoteHost ? remoteHost.state() : { on: false, listening: false, port: 0, url: null, devices: [] }))
+  ipcMain.handle('remote:new-code', guard(() => remoteHost ? remoteHost.newCode() : { ok: false, reason: 'off' }))
+  ipcMain.handle('remote:remove', guard((id) => remoteHost ? remoteHost.remove(id) : false))
   ipcMain.on('design:picked', (event, raw) => {
     if (!designWin || designWin.isDestroyed() || event.sender !== designWin.webContents) return
     const D = require('./designPick.cjs')
@@ -1760,6 +1783,7 @@ if (lockWaits < 0) {
         try { if (tray) { tray.dispose(); tray = null } } catch {}
         // the chat view's worker and hook endpoint (the sessions have ended by now)
         try { void chatHost?.close() } catch {}
+        try { void remoteHost?.stop() } catch {}
       })
       // the port free before the lock goes (the app quits right after this)
       .then(() => stopServerAndWait(3000).catch(() => {}))

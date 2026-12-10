@@ -188,6 +188,14 @@ interface spawnBridge {
     open(url: string, terminalId: string): Promise<{ ok: boolean; url?: string; reason?: string }>
     onPick(fn: (p: { terminalId: string; text: string }) => void): () => void
   }
+  /** 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send for this page to run; the server's state, pairing, devices */
+  remote?: {
+    onSend(fn: (p: { reqId: string; id: string; text: string }) => void): () => void
+    reply(reqId: string, result: { ok: true } | { ok: false; reason: string }): void
+    state(): Promise<RemoteState>
+    newCode(): Promise<{ ok: true; code: string; expiresAt: number } | { ok: false; reason: string }>
+    remove(deviceId: string): Promise<boolean>
+  }
   /** 오늘 할 일 (electron/today.cjs): the last result, a run (only with the setting on), a link of the result */
   today?: {
     get(): Promise<{ last: import('./today').TodayResult | null; running: boolean; date: string }>
@@ -252,6 +260,9 @@ interface spawnBridge {
   }
 }
 
+/** 폰에서 쓰기: whether the server listens, where, and the phones that may use it */
+export interface RemoteState { on: boolean; listening: boolean; port: number; url: string | null; reason?: string; devices: { id: string; name: string; addedAt: number; lastSeen: number | null }[] }
+
 export interface FeedbackNote {
   text: string
   context: { view: string; element?: string; text?: string; width: number; height: number; lang: string }
@@ -291,6 +302,8 @@ export interface AppSettings {
   terminal: { scrollback: 1000 | 5000 | 10000; font: TerminalFont }
   /** 오늘 할 일 모아보기 (electron/today.cjs) */
   today: { on: boolean; account: string; model: 'sonnet' | 'opus' | 'haiku' }
+  /** 폰에서 쓰기 (electron/remoteServer.cjs) */
+  remote: { on: boolean; port: number }
 }
 /** The terminal font choices (their font stacks: src/termFont.ts) */
 export type TerminalFont = 'default' | 'consolas' | 'cascadia' | 'd2coding'

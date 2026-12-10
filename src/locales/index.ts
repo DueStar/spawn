@@ -9,8 +9,9 @@ import settings from './settings'
 import workMode from './workMode'
 import chat from './chat'
 import chatGame from './chatGame'
+import remote from './remote'
 
-const parts = [widget, dex, settings, workMode, chat, chatGame]
+const parts = [widget, dex, settings, workMode, chat, chatGame, remote]
 const merge = (lang: 'en' | 'ja') => Object.assign({}, ...parts.map(p => p[lang])) as Record<string, string>
 
 const DICTS = { en: merge('en'), ja: merge('ja') }

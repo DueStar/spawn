@@ -109,6 +109,11 @@ function createChatHost({
   let reqSeq = 0
   const pending = new Map()   // req → { resolve, fallback, timer }
   const openIds = new Set()   // views the page has open
+  // views phones have open (electron/remoteServer.cjs through main): terminal id → its owners ('remote:<device>'), counted
+  // apart from the page's, so the page closing its view never ends a phone's stream. A phone watching a chat sees it
+  const remoteViews = new Map()
+  const updateTaps = new Set()  // onUpdate listeners (the phones' streams)
+  const viewOpen = (id) => openIds.has(id) || (remoteViews.get(id)?.size ?? 0) > 0
   const revs = new Map()      // terminal id → the last rev sent
   const statuses = new Map()  // terminal id → the last status sent
   const waitingAt = new Map() // terminal id → when its status last turned to waiting
@@ -140,6 +145,7 @@ function createChatHost({
     const rev = (revs.get(update.id) ?? 0) + 1
     revs.set(update.id, rev)
     toPage('chat:update', { ...update, rev })
+    for (const f of updateTaps) { try { f({ ...update, rev }) } catch {} }
   }
 
   const DEFAULT_STATUS = { state: 'idle', since: null, label: null, banner: null, note: null, version: null, hasOlder: false, empty: false }
@@ -199,7 +205,7 @@ function createChatHost({
     })
     post({ t: 'init', claudeDir, claudeDirs: accountDirs(), userDataDir, version, preview: { allowLoopback: previewOpts?.allowLoopback === true, on: previewsNow() } })
     post({ t: 'terminals', list: lensList() })
-    for (const id of openIds) post({ t: 'open', id })
+    for (const id of new Set([...openIds, ...remoteViews.keys()])) post({ t: 'open', id })
   }
 
   function stopWorker() {
@@ -282,7 +288,9 @@ function createChatHost({
   /** The holds of a terminal (bound to it, or named by its URL) */
   const holdOf = (id) => (h) => (h.id ?? h.urlId) === id
   /** A question whose chat is not the visible view of a visible window */
-  const hiddenQuestion = (h) => h.kind === 'question' && (!windowVisible || !shownChats.has(h.id ?? h.urlId))
+  const hiddenQuestion = (h) => h.kind === 'question' && !phoneSees(h.id ?? h.urlId) && (!windowVisible || !shownChats.has(h.id ?? h.urlId))
+  /** A phone streams the chat of `id` (one owner, or any) */
+  const phoneSees = (id, owner) => { const v = remoteViews.get(id); return !!v && (owner === undefined ? v.size > 0 : v.has(owner)) }
   /** The chat of `id` is on screen, shown by page `from` (a call with no page: any) */
   const shownBy = (id, from) => shownChats.has(id) && (from === undefined || shownChats.get(id) === undefined || shownChats.get(id) === from)
 
@@ -631,6 +639,7 @@ function createChatHost({
     if (wasOn) terminals.refreshSettings()
     stopWorker()
     openIds.clear()
+    remoteViews.clear()
     if (endpoint) endpoint.setDraining(true)
     checkDrain()
   }
@@ -653,6 +662,7 @@ function createChatHost({
   function onTerminals(list) {
     const all = Array.isArray(list) ? list : []
     for (const id of [...openIds]) if (!all.some(t => t && t.id === id)) openIds.delete(id)
+    for (const id of [...remoteViews.keys()]) if (!all.some(t => t && t.id === id)) remoteViews.delete(id)
     // a terminal gone or ended: its ledger and any send of it go (no Enter for a session that ended)
     for (const [id, c] of [...inputs]) {
       const t = all.find(x => x && x.id === id)
@@ -1076,7 +1086,9 @@ function createChatHost({
     if (!term || (term.tool !== 'claude' && !isCodexTab(term))) return no('not-claude')
     if (term.chat === 'version') return no('version')
     if (term.chat !== 'armed') return no('unarmed')
+    const already = viewOpen(id)
     openIds.add(id)
+    if (already) return { ok: true }
     if (!post({ t: 'open', id })) workerBanner(id) // the worker is gone for good this run
     return { ok: true }
   }
@@ -1095,8 +1107,56 @@ function createChatHost({
 
   function close(id) {
     openIds.delete(id)
-    post({ t: 'close', id })
+    if (!viewOpen(id)) post({ t: 'close', id })
   }
+
+  /**
+   * A phone opens a chat (`owner`: 'remote:<device>'): the same checks as the page's open; the worker opens it once
+   * however many watch. While it watches, the chat counts as seen (its questions stay answerable from the phone)
+   */
+  function remoteOpen(id, owner) {
+    if (typeof owner !== 'string' || !owner.startsWith('remote:')) return { ok: false, reason: 'owner' }
+    if (!st.on) return { ok: false, reason: 'off' }
+    const term = safeList().find(t => t && t.id === id)
+    if (!term || (term.tool !== 'claude' && !isCodexTab(term))) return { ok: false, reason: 'not-claude' }
+    if (term.chat !== 'armed') return { ok: false, reason: term.chat === 'version' ? 'version' : 'unarmed' }
+    const already = viewOpen(id)
+    if (!remoteViews.has(id)) remoteViews.set(id, new Set())
+    remoteViews.get(id).add(owner)
+    if (!already && !post({ t: 'open', id })) workerBanner(id)
+    return { ok: true }
+  }
+
+  /** A phone's stream of that chat ended: its questions go back unless someone else sees the chat */
+  function remoteClose(id, owner) {
+    const v = remoteViews.get(id)
+    if (!v || !v.delete(owner)) return
+    if (!v.size) remoteViews.delete(id)
+    if (!viewOpen(id)) post({ t: 'close', id })
+    holds?.releaseWhere(hiddenQuestion, 'hidden')
+  }
+
+  /** Who of the phones watches that chat (tests, diagnostics) */
+  function remoteViewers(id) { return [...(remoteViews.get(id) ?? [])] }
+
+  /**
+   * A phone's answer: only the phone that watches that chat; the registry checks the hold as for the page (an open hold
+   * of that terminal, a choice that fits), the phone standing for the visible view of a visible window
+   */
+  function remoteAnswer(p, owner) {
+    const id = typeof p?.id === 'string' ? p.id : ''
+    if (!st.on || !holds) return { ok: false, reason: 'off' }
+    if (!phoneSees(id, owner)) return { ok: false, reason: 'hidden' }
+    const option = Number.isInteger(p?.option) ? p.option : undefined
+    const picks = Array.isArray(p?.picks) && p.picks.length <= 4 && p.picks.every(x => Array.isArray(x) && x.length <= 6 && x.every(Number.isInteger)) ? p.picks.map(x => [...x]) : undefined
+    const other = Array.isArray(p?.other) && p.other.length <= 4 && p.other.every(x => x === null || typeof x === 'string') ? [...p.other] : undefined
+    const r = holds.answer(typeof p?.holdId === 'string' ? p.holdId : '', { id, choice: typeof p?.choice === 'string' ? p.choice : '', option, picks, other, visibleId: id, windowVisible: true })
+    if (r.ok) { try { terminals.clearAsking?.(id) } catch {} }
+    return r
+  }
+
+  /** Every update the page gets, to a phone's stream too; returns its off */
+  function onUpdate(f) { updateTaps.add(f); return () => { updateTaps.delete(f) } }
 
   /**
    * Why a send from the chat did not go, in spawn.log (so a refused send can be diagnosed).
@@ -1172,6 +1232,7 @@ function createChatHost({
     if (images) await images.sweep().catch(() => {})
     stopWorker()
     openIds.clear()
+    remoteViews.clear()
     const e = endpoint
     endpoint = null
     endpointListened = false
@@ -1181,7 +1242,7 @@ function createChatHost({
   /** The extra accounts changed (added, removed): the reader is told their config dirs now (a later init asks accountDirs again) */
   function setRoots() { post({ t: 'roots', dirs: accountDirs() }) }
 
-  return { state, enable, disable, ready, onTerminals, setRoots, registerIpc, noteCreate, close: close_, onInput, onArrive, busy, stranded, send, submit, interrupt, cycleMode, dialogKey, inputState, image, dropImage, files, commands, visible, pageGone, setWindowVisible, answer, releaseHolds, redraw, preview, setPreviews }
+  return { state, enable, disable, ready, onTerminals, setRoots, registerIpc, remoteOpen, remoteClose, remoteAnswer, remoteViewers, onUpdate, resync, noteCreate, close: close_, onInput, onArrive, busy, stranded, send, submit, interrupt, cycleMode, dialogKey, inputState, image, dropImage, files, commands, visible, pageGone, setWindowVisible, answer, releaseHolds, redraw, preview, setPreviews }
 }
 
 /**

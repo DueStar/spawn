@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   app: { openAtLogin: false, startHidden: false, widgetOnTop: true, language: 'auto', workMode: false },
   terminal: { scrollback: 5000, font: 'default' },
   today: { on: false, account: 'main', model: 'sonnet' },
+  remote: { on: false, port: 47613 },
 }
 
 /** 업무 모드 on the page's root element (src/workMode.ts), for the CSS */

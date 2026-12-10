@@ -150,6 +150,18 @@ contextBridge.exposeInMainWorld('spawn', {
       return () => ipcRenderer.removeListener('widget:design-pick', h)
     },
   },
+  // 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send, run by this page as the composer sends (src/remoteRelay.ts)
+  remote: {
+    onSend: (fn) => {
+      const h = (_e, p) => fn(p)
+      ipcRenderer.on('remote:send', h)
+      return () => ipcRenderer.removeListener('remote:send', h)
+    },
+    reply: (reqId, result) => ipcRenderer.send('remote:send-result', { reqId: String(reqId), result }),
+    state: () => ipcRenderer.invoke('remote:state'),
+    newCode: () => ipcRenderer.invoke('remote:new-code'),
+    remove: (deviceId) => ipcRenderer.invoke('remote:remove', String(deviceId)),
+  },
   // 오늘 할 일 (electron/today.cjs): the last result, and a run (only with the setting on)
   today: {
     get: () => ipcRenderer.invoke('today:get'),
