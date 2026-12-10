@@ -1,0 +1,65 @@
+/* deck.css — the session board (?deck, src/deck/DeckApp.tsx): a floating window of session tiles on a grid.
+   Each tile is the main window's session, a little reduced: a slim header, the chat or the terminal under it. */
+
+html.deck-mode, html.deck-mode body, html.deck-mode #root { background: var(--bg); }
+
+.deck {
+  height: 100vh; display: flex; flex-direction: column; box-sizing: border-box;
+  color: var(--ink); background: var(--bg);
+  font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Hiragino Sans', system-ui, sans-serif;
+  font-size: var(--t-ui); -webkit-font-smoothing: antialiased;
+}
+
+/* the top bar: the window's drag handle (its buttons are not) */
+.deck-bar {
+  display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; flex: none;
+  border-bottom: 1px solid var(--line); -webkit-app-region: drag; user-select: none;
+}
+.deck-bar button { -webkit-app-region: no-drag; }
+.is-mac .deck-bar { padding-left: 76px; }
+.deck-title { font-weight: var(--w-body); font-size: var(--t-meta); color: var(--ink-2); }
+.deck-count { font-size: var(--t-meta); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.deck-grow { flex: 1; min-width: 4px; }
+
+.deck-layouts, .deck-lens { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-s); background: var(--hover); }
+.deck-layouts button, .deck-lens button {
+  border: 0; background: none; color: var(--ink-3); font: inherit; font-size: var(--t-meta);
+  height: 20px; min-width: 22px; padding: 0 6px; border-radius: calc(var(--r-s) - 2px); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.deck-layouts button:hover, .deck-lens button:hover { color: var(--ink); }
+.deck-layouts button.on, .deck-lens button.on { background: var(--card); color: var(--ink); }
+.deck-lens button { padding: 0 5px; min-width: 20px; height: 18px; }
+
+.deck-icon {
+  border: 0; background: none; color: var(--ink-3); width: 24px; height: 24px; border-radius: var(--r-s);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.deck-icon:hover { background: var(--hover); color: var(--ink); }
+
+/* the tiles: columns from src/deck/layout.ts; a tile under 200px tall makes the board scroll */
+.deck-grid { flex: 1; min-height: 0; display: grid; gap: 6px; padding: 6px; overflow-y: auto; box-sizing: border-box; }
+.deck-empty { margin: auto; grid-column: 1 / -1; color: var(--ink-3); font-size: var(--t-meta); text-align: center; padding: 24px; }
+
+.deck-tile {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: var(--bg);
+}
+.deck-tile.mood-needs-you { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); }
+
+.deck-tile-head {
+  display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 8px; flex: none;
+  border-bottom: 1px solid var(--line); cursor: grab; user-select: none; min-width: 0;
+}
+.deck-tile-head.lifted { cursor: grabbing; background: var(--hover); }
+.deck-tile-pic { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; flex: none; }
+.deck-tile-glyph { font-size: var(--t-meta); color: var(--ink-3); width: 18px; text-align: center; flex: none; font-family: 'Monaspace Neon Var', 'SF Mono', Menlo, monospace; }
+.deck-tile-name { font-weight: 500; font-size: var(--t-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.deck-tile-head .w-pill { flex: none; }
+
+/* the body: the terminal fills it; the chat lies over it (the main window's .w-chat-pane, without the changes panel) */
+.deck-tile-body { position: relative; flex: 1; min-height: 0; background: var(--term-bg); }
+.deck-tile-body .term-view { inset: 4px 2px 0 6px; }
+.deck-chat { right: 0; }

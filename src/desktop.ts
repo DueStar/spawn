@@ -188,6 +188,21 @@ interface spawnBridge {
     open(url: string, terminalId: string): Promise<{ ok: boolean; url?: string; reason?: string }>
     onPick(fn: (p: { terminalId: string; text: string }) => void): () => void
   }
+  /** The session board (electron/deck.cjs) */
+  deck?: {
+    get(): Promise<BoardState & { tiles: Record<string, BoardTile> }>
+    add(id: string, x: number, y: number): Promise<{ ok: boolean; reason?: string }>
+    remove(id: string): void
+    dropped(id: string, x: number, y: number): Promise<boolean>
+    layout(l: BoardLayout): void
+    focus(): void
+    close(): void
+    minimize(): void
+    tiles(t: Record<string, BoardTile>): void
+    onState(fn: (s: BoardState) => void): () => void
+    onTiles(fn: (t: Record<string, BoardTile>) => void): () => void
+    onBack(fn: (id: string) => void): () => void
+  }
   /** The usage modal's per-model weeks, read from Claude Code's own /usage (electron/usageProbe.cjs) */
   usage?: { probe(account: string): Promise<UsageProbe> }
   /** 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send for this page to run; the server's state, pairing, devices */
@@ -270,6 +285,24 @@ interface spawnBridge {
 export interface RemoteState { on: boolean; listening: boolean; port: number; url: string | null; reason?: string; devices: { id: string; name: string; addedAt: number; lastSeen: number | null }[] }
 
 export type TailscaleState = { installed: false } | { installed: true; running: false } | { installed: true; running: true; https: boolean; served: boolean; url: string }
+
+export type BoardLayout = 'auto' | '1' | '2' | '3'
+export interface BoardState { ids: string[]; layout: BoardLayout }
+/** What the main page says about a tile (src/board/tiles.ts): its header, its chat's who, its composer's control */
+export interface BoardTile {
+  sessionId: string
+  name: string
+  title: string
+  sprite: string
+  state: string
+  stateLabel: string
+  project: string
+  branch: string | null
+  who: import('./chat/lensMode').ChatWho
+  control: import('./components/chat/ControlRow').ComposerControl
+  mode: 'chat' | 'terminal'
+  chatOk: boolean
+}
 
 /** /usage's rows: Current session, Current week (all models), Current week (<model>) */
 export type UsageProbe = { ok: true; rows: { key: 'session' | 'week' | 'model'; label: string; model?: string; pct: number; resets?: string }[] } | { ok: false; reason: string }

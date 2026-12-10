@@ -108,7 +108,17 @@ function createChatHost({
   let restarts = 0
   let reqSeq = 0
   const pending = new Map()   // req → { resolve, fallback, timer }
-  const openIds = new Set()   // views the page has open
+  // views the app's windows have open: terminal id → the pages (webContents ids; 'page' when unsaid) that opened it.
+  // The main window and the session board each count apart: one closing its view never ends the other's
+  const pageViews = new Map()
+  const openIds = {
+    has: (id) => (pageViews.get(id)?.size ?? 0) > 0,
+    add: (id, from) => { let v = pageViews.get(id); if (!v) pageViews.set(id, (v = new Set())); v.add(from ?? 'page') },
+    drop: (id, from) => { const v = pageViews.get(id); if (!v) return; v.delete(from ?? 'page'); if (!v.size) pageViews.delete(id) },
+    delete: (id) => pageViews.delete(id),
+    clear: () => pageViews.clear(),
+    [Symbol.iterator]: () => pageViews.keys(),
+  }
   // views phones have open (electron/remoteServer.cjs through main): terminal id → its owners ('remote:<device>'), counted
   // apart from the page's, so the page closing its view never ends a phone's stream. A phone watching a chat sees it
   const remoteViews = new Map()
@@ -124,6 +134,9 @@ function createChatHost({
   // the page (its webContents id) that said so: only that page, or its going, takes it off
   const shownChats = new Map()
   let windowVisible = true    // the app window is shown and not minimised (main.cjs)
+  const pageVisible = new Map() // another window (the session board: its webContents id) shown and not minimised
+  /** The window of page `from` is seen (a page never said apart: the main window's word) */
+  const seen = (from) => (from !== undefined && pageVisible.has(from) ? pageVisible.get(from) : windowVisible)
 
   const sleep = (ms, value) => new Promise((resolve) => timers.setTimeout(() => resolve(value), ms))
   /** How long the hooks' endpoint may take to listen before the chat view gives up starting */
@@ -288,7 +301,7 @@ function createChatHost({
   /** The holds of a terminal (bound to it, or named by its URL) */
   const holdOf = (id) => (h) => (h.id ?? h.urlId) === id
   /** A question whose chat is not the visible view of a visible window */
-  const hiddenQuestion = (h) => h.kind === 'question' && !phoneSees(h.id ?? h.urlId) && (!windowVisible || !shownChats.has(h.id ?? h.urlId))
+  const hiddenQuestion = (h) => h.kind === 'question' && !phoneSees(h.id ?? h.urlId) && (!shownChats.has(h.id ?? h.urlId) || !seen(shownChats.get(h.id ?? h.urlId)))
   /** A phone streams the chat of `id` (one owner, or any) */
   const phoneSees = (id, owner) => { const v = remoteViews.get(id); return !!v && (owner === undefined ? v.size > 0 : v.has(owner)) }
   /** The chat of `id` is on screen, shown by page `from` (a call with no page: any) */
@@ -320,14 +333,18 @@ function createChatHost({
 
   /** A page went or reloads (main.cjs): the chat it showed is no longer shown — only its own */
   function pageGone(from) {
+    pageVisible.delete(from)
+    // its views close (another window's stay)
+    for (const id of [...openIds]) { const v = pageViews.get(id); if (v && v.has(from)) { openIds.drop(id, from); if (!viewOpen(id)) post({ t: 'close', id }) } }
     let gone = false
     for (const [k, f] of [...shownChats]) if (f === from) { shownChats.delete(k); gone = true }
     if (gone) holds?.releaseWhere(hiddenQuestion, 'hidden')
   }
 
   /** The app window shown or hidden / minimised (main.cjs): questions go back while it is not seen */
-  function setWindowVisible(on) {
-    windowVisible = on === true
+  function setWindowVisible(on, from) {
+    if (from === undefined) windowVisible = on === true
+    else pageVisible.set(from, on === true)
     holds?.releaseWhere(hiddenQuestion, 'hidden')
   }
 
@@ -345,7 +362,7 @@ function createChatHost({
     const other = Array.isArray(p?.other) && p.other.length <= 4 && p.other.every(x => x === null || typeof x === 'string') ? [...p.other] : undefined
     // (only the page that shows that chat answers for it)
     const shown = shownBy(id, from) ? id : null
-    const r = holds.answer(typeof p?.holdId === 'string' ? p.holdId : '', { id, choice: typeof p?.choice === 'string' ? p.choice : '', option, picks, other, visibleId: shown, windowVisible })
+    const r = holds.answer(typeof p?.holdId === 'string' ? p.holdId : '', { id, choice: typeof p?.choice === 'string' ? p.choice : '', option, picks, other, visibleId: shown, windowVisible: shown ? seen(shownChats.get(id)) : windowVisible })
     // the side panel's 확인 필요 goes, as when the terminal is answered with Enter
     if (r.ok) { try { terminals.clearAsking?.(id) } catch {} }
     return r
@@ -375,7 +392,7 @@ function createChatHost({
     const term = termOf(id)
     if (!term || term.status === 'exited') return { ok: false, reason: 'no-session' }
     if (term.tool !== 'claude' || term.chat !== 'armed') return { ok: false, reason: 'unarmed' }
-    if (!windowVisible || !shownBy(id, from)) return { ok: false, reason: 'not-shown' }
+    if (!shownBy(id, from) || !seen(shownChats.get(id))) return { ok: false, reason: 'not-shown' }
     const c = inputs.get(id)
     if (c && (c.inFlight || now() < c.sideUntil)) return { ok: false, reason: 'sending' }
     if (holds && holds.openFor(id).length > 0) return { ok: false, reason: 'waiting' }
@@ -1078,7 +1095,7 @@ function createChatHost({
 
   // ---- IPC -----------------------------------------------------------------
 
-  function open(id) {
+  function open(id, from) {
     if (!st.on) return { ok: false, reason: 'off' }
     const term = safeList().find(t => t && t.id === id)
     // (a refused open, in spawn.log: an empty right side after a session came back is traced from here; 1.10.14)
@@ -1087,7 +1104,7 @@ function createChatHost({
     if (term.chat === 'version') return no('version')
     if (term.chat !== 'armed') return no('unarmed')
     const already = viewOpen(id)
-    openIds.add(id)
+    openIds.add(id, from)
     if (already) return { ok: true }
     if (!post({ t: 'open', id })) workerBanner(id) // the worker is gone for good this run
     return { ok: true }
@@ -1105,8 +1122,8 @@ function createChatHost({
     return request('resync', { id }, { ok: false })
   }
 
-  function close(id) {
-    openIds.delete(id)
+  function close(id, from) {
+    openIds.drop(id, from)
     if (!viewOpen(id)) post({ t: 'close', id })
   }
 
@@ -1180,8 +1197,8 @@ function createChatHost({
 
   function registerIpc(ipcMain, guard) {
     const idOf = (v) => String(v ?? '')
-    ipcMain.handle('chat:open', guard((id) => open(idOf(id))))
-    ipcMain.on('chat:close', guard((id) => close(idOf(id))))
+    ipcMain.handle('chat:open', guard((id, e) => open(idOf(id), e?.sender?.id)))
+    ipcMain.on('chat:close', guard((id, e) => close(idOf(id), e?.sender?.id)))
     ipcMain.handle('chat:older', guard((id) => request('older', { id: idOf(id) }, { ok: false, loaded: 0 })))
     ipcMain.handle('chat:reload', guard((id) => request('reload', { id: idOf(id) }, { ok: false })))
     // a page that lost an update: the view again as it is (reload is the banner's 다시 읽기)

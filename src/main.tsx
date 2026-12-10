@@ -19,9 +19,12 @@ const isToast = params.has('toast')
 const isQa = params.has('qa')
 // the design system (?system): every component, live, on one page (src/SystemPage.tsx)
 const isSystem = params.has('system')
+// the session board (?deck: sessions dragged out of the app window, src/deck/DeckApp.tsx)
+const isDeck = params.has('deck')
 if (isQa || isSystem) document.documentElement.classList.add('qa-mode')
 else if (isToast) document.documentElement.classList.add('toast-mode')
 else if (params.has('widget')) document.documentElement.classList.add('widget-mode')
+else if (isDeck) document.documentElement.classList.add('widget-mode', 'deck-mode')
 // A Mac: the native traffic lights instead of the page's own window buttons (.is-mac rules)
 if (isMac()) document.documentElement.classList.add('is-mac')
 // The Mac CI's smoke launch (electron/smoke.cjs) reads the terminal's font from the page; only then
@@ -34,6 +37,7 @@ if (params.has('smoke')) registerSmokeGlobals()
 // The app's page opens terminals: it waits for the bundled terminal faces as
 // its code loads, so xterm measures its cell with them (src/fontsReady.ts)
 const Page = isQa ? lazy(() => import('./QaPage')) : isSystem ? lazy(() => import('./SystemPage')) : isToast ? lazy(() => import('./Toast'))
+  : isDeck ? lazy(() => Promise.all([import('./deck/DeckApp'), terminalFontsReady()]).then(([page]) => page))
   : lazy(() => Promise.all([import('./Widget'), terminalFontsReady()]).then(([page]) => page))
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

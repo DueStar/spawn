@@ -701,6 +701,50 @@ const keepSessions = () => {
   } catch {}
 }
 
+// ---------------------------------------------------------------------------
+// The session board: sessions dragged out of the app window, as tiles in one floating window (electron/deck.cjs)
+// ---------------------------------------------------------------------------
+
+let board = null
+
+function buildBoardWindow(bounds) {
+  const url = pageWith('deck')
+  if (!url) return null
+  const win = new BrowserWindow({
+    ...bounds,
+    minWidth: 300, minHeight: 240,
+    title: 'spawn',
+    icon: APP_ICON,
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 10, y: 10 } } : { frame: false }),
+    resizable: true, maximizable: false, fullscreenable: false,
+    alwaysOnTop: true,
+    backgroundColor: WINDOW_BACKGROUND,
+    show: false,
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: PRELOAD },
+  })
+  win.setAlwaysOnTop(true, 'floating')
+  if (remoteUnthrottled) { try { win.webContents.setBackgroundThrottling(false) } catch {} }
+  win.spawnKind = 'board'
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('console-message', (_event, level, message, line, source) => {
+    if (level >= 3) log.write(`[board] [error] ${message} (${String(source).split('/').pop()}:${line})`)
+  })
+  win.once('ready-to-show', () => { try { win.showInactive() } catch {} })
+  const page = win.webContents.id
+  // its chats count as seen while it is shown (electron/chatHost.cjs, per page)
+  const seen = () => { if (win.isDestroyed()) return; if (chatHost) chatHost.setWindowVisible(win.isVisible() && !win.isMinimized(), page) }
+  for (const ev of ['show', 'hide', 'minimize', 'restore']) win.on(ev, seen)
+  const gone = () => { if (chatHost) chatHost.pageGone(page) }
+  win.webContents.on('did-start-loading', gone)
+  const remember = () => { if (!win.isDestroyed() && !win.isMinimized()) board?.moved(win.getBounds()) }
+  win.on('move', remember)
+  win.on('resize', remember)
+  win.on('closed', () => { gone(); board?.windowClosed(win) })
+  void win.loadURL(url)
+  return win
+}
+
 /** Build the app's window for `mode`; it shows itself once painted unless `hidden`. */
 function buildAppWindow(mode, { hidden = false, near = null } = {}) {
   // (a smoke run's page also offers its terminal and font readings: src/termMetrics.ts)
@@ -1108,11 +1152,14 @@ function toggleWidget() {
 
 function sendToWindows(channel, payload) {
   if (widgetWin && !widgetWin.isDestroyed()) widgetWin.webContents.send(channel, payload)
+  // the session board shows terminals and chats too (electron/deck.cjs)
+  const bw = board?.window()
+  if (bw && !bw.isDestroyed()) bw.webContents.send(channel, payload)
 }
 
 function fromOurWindow(event) {
   const wc = event.sender
-  const ours = [widgetWin, toastWin, qaWin].some(w => w && !w.isDestroyed() && wc === w.webContents)
+  const ours = [widgetWin, toastWin, qaWin, board?.window()].some(w => w && !w.isDestroyed() && wc === w.webContents)
   if (!ours) return false
   try {
     return ALLOWED_ORIGINS.has(new URL(event.senderFrame.url).origin)
@@ -1250,7 +1297,20 @@ function registerTerminalIpc() {
     })
     void remoteHost.apply(appSettings())
   }
-  const sendTerminals = CHAT_VIEW ? (channel, payload) => { sendToWindows(channel, payload); if (channel === 'terminals:list') chatHost?.onTerminals(payload) } : sendToWindows
+  board = require('./deck.cjs').createBoard({
+    load: () => state.board ?? null,
+    save: (b) => { state.board = b; scheduleSave() },
+    makeWindow: buildBoardWindow,
+    mainBounds: () => (widgetWin && !widgetWin.isDestroyed() && widgetWin.isVisible() ? widgetWin.getBounds() : null),
+    workArea: (p) => screen.getDisplayNearestPoint({ x: Math.round(p.x), y: Math.round(p.y) }).workArea,
+    send: sendToWindows,
+  })
+  const sendTerminals = (channel, payload) => {
+    sendToWindows(channel, payload)
+    if (channel !== 'terminals:list') return
+    if (CHAT_VIEW) chatHost?.onTerminals(payload)
+    board?.terminals(payload)
+  }
   terminals = createTerminalManager({
     repoRoot: REPO_ROOT, userDataDir: app.getPath('userData'), send: sendTerminals, onExit: postSessionEnded, titles,
     // 설정 › 세션: the folder a session opens in when none is picked, and claude's model / permission mode
@@ -1358,6 +1418,28 @@ function registerTerminalIpc() {
     if (!pick || !designTarget) return
     if (widgetWin && !widgetWin.isDestroyed()) widgetWin.webContents.send('widget:design-pick', { terminalId: designTarget, text: D.pickText(pick, cardLang(appSettings().app.language, app.getLocale())) })
   })
+  // the session board (electron/deck.cjs): the main window drags a session out, the board sends it back
+  const fromMain = (e) => !!widgetWin && !widgetWin.isDestroyed() && e?.sender === widgetWin.webContents
+  const fromBoard = (e) => { const w = board?.window(); return !!w && !w.isDestroyed() && e?.sender === w.webContents }
+  const pt = (p) => (p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null)
+  ipcMain.handle('deck:get', guard(() => ({ ...board.state(), tiles: board.tiles() })))
+  ipcMain.handle('deck:add', guard((p, e) => (fromMain(e) && typeof p?.id === 'string' ? board.add(p.id, pt(p)) : { ok: false, reason: 'from' })))
+  ipcMain.on('deck:tiles', guard((p, e) => { if (fromMain(e)) board.setTiles(p) }))
+  ipcMain.on('deck:layout', guard((l) => board.setLayout(String(l))))
+  ipcMain.on('deck:focus', guard(() => board.focus()))
+  // a tile sent back (its button, or let go over the main window): the main window shows that session
+  const back = (id) => { board.remove(id); if (widgetWin && !widgetWin.isDestroyed()) { widgetWin.webContents.send('deck:back', id); if (!widgetWin.isVisible()) widgetWin.show(); widgetWin.focus() } }
+  ipcMain.on('deck:remove', guard((id, e) => { if (typeof id !== 'string') return; if (fromBoard(e)) back(id); else board.remove(id) }))
+  ipcMain.handle('deck:dropped', guard((p, e) => {
+    if (!fromBoard(e) || typeof p?.id !== 'string') return false
+    const m = widgetWin && !widgetWin.isDestroyed() && widgetWin.isVisible() ? widgetWin.getBounds() : null
+    const q = pt(p)
+    if (!m || !q || q.x < m.x || q.y < m.y || q.x >= m.x + m.width || q.y >= m.y + m.height) return false
+    back(p.id)
+    return true
+  }))
+  ipcMain.on('deck:close', guard((_x, e) => { if (fromBoard(e)) { try { board.window()?.close() } catch {} } }))
+  ipcMain.on('deck:minimize', guard((_x, e) => { if (fromBoard(e)) { try { board.window()?.minimize() } catch {} } }))
   // the usage modal's per-model weeks (Current week (Fable) …): Claude Code's own /usage read off a hidden terminal
   // (electron/usageProbe.cjs: hooks off, no prompt sent, no token read), one at a time per account, kept a minute
   let usageProber = null
@@ -1756,6 +1838,8 @@ if (lockWaits < 0) {
     const timer = updating ? createStepTimer({ file: path.join(app.getPath('userData'), 'update.log'), label: 'p1' }) : { mark() {} }
     timer.mark('quit-start')
     const near = widgetWin && !widgetWin.isDestroyed() ? widgetWin.getBounds() : (state.widgetBounds ?? null)
+    // the session board keeps its tiles for the next start (the sessions end below)
+    try { board?.quitting() } catch {}
     for (const w of BrowserWindow.getAllWindows()) { try { w.hide() } catch {} }
     // the chat view's held requests go back to the sessions' own dialogs before the sessions end
     if (chatHost) { try { chatHost.releaseHolds('quit') } catch {} }

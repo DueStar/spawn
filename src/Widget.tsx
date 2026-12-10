@@ -26,6 +26,8 @@ import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
 import { AccountLimits, Limit, usageOpener } from './components/AccountLimits'
 import { UsageModal } from './components/UsageModal'
+import { outsideWindow, pushTiles, sendOut as sendToDeck, useDeck } from './deck/deckClient'
+import type { BoardTile } from './desktop'
 import { AccountSwitch } from './components/AccountSwitch'
 import { accountAct, accountLabel, limitsFor, reloadCost, useAccounts } from './accounts'
 import { castAt, castLook, castSession, sessionArt, sessionName, sessionSprite, useTheme, spriteUrl, iconUrl, pokemonById } from './theme'
@@ -706,6 +708,9 @@ const Widget: React.FC = () => {
     if (r && value !== undefined && cur.id === r.sessionId) commitRename(r, value)
   }
   const withTerminal = rows.filter(r => r.terminal)
+  // the session board (src/deck/): a session out on it is shown there only, never in this window's panes
+  const deck = useDeck()
+  const onDeck = (r: Row | undefined) => !!r?.terminal && deck.ids.includes(r.terminal.id)
   const [target, setTarget] = useState<string | null>(() => readCarry().target ?? null)
   // Kept for the next window (a mode swap builds a new one) and the next start: the tab and
   // session, written at once, and flushed before a swap and when the page goes away
@@ -825,8 +830,10 @@ const Widget: React.FC = () => {
     setSideW(w)
     if (save) writeSideWidth(w)
   }
-  const chosen = sendable.find(r => r.sessionId === target) ?? sendable[0]
-  const shown = withTerminal.find(r => r.sessionId === target) ?? chosen ?? withTerminal[0]
+  const mainRows = withTerminal.filter(r => !onDeck(r))
+  const mainSendable = sendable.filter(r => !onDeck(r))
+  const chosen = mainSendable.find(r => r.sessionId === target) ?? mainSendable[0]
+  const shown = mainRows.find(r => r.sessionId === target) ?? chosen ?? mainRows[0]
   // "Last used" for the list's order: the session in view (picked in the list, a pane clicked, a tab) and the one
   // typed in (a key in the terminal or the chat's composer on the right) — never just one Claude worked in
   const shownSid = shown?.sessionId
@@ -1204,7 +1211,8 @@ const Widget: React.FC = () => {
         rowDrag.current.move(now)
       },
       onMove: p => rowDrag.current.move(p),
-      onDrop: p => rowDrag.current.drop(p),
+      // let go off the window: the session goes out to the session board
+      onDrop: p => { const r = rowById.get(sid); if (r?.terminal && outsideWindow(p)) { rowDrag.current.end(); sendToDeck(r.terminal.id, p); return } rowDrag.current.drop(p) },
       onCancel: () => rowDrag.current.end(),
     })
   }
@@ -1212,7 +1220,7 @@ const Widget: React.FC = () => {
   const chMax = clampChangesWidth(CH_MAX, chRoom)
   // The split view (src/splitPanes.ts): two or three open tabs side by side, each with its own header,
   // conversation and composer (or terminal); the 변경 사항 panel only without it
-  const paneSids = view === 'terminal' && mode !== 'widget' ? panesFor(tabs.filter(sid => !!rowById.get(sid)?.terminal), shown?.sessionId, chRoom) : []
+  const paneSids = view === 'terminal' && mode !== 'widget' ? panesFor(tabs.filter(sid => !!rowById.get(sid)?.terminal && !onDeck(rowById.get(sid))), shown?.sessionId, chRoom) : []
   const split = paneSids.length >= 2
   // the panes' widths, kept per pane count (dragged at their edges; even until then)
   const [paneFracsKept, setPaneFracsKept] = useState<Record<string, number[]>>(() => { try { return JSON.parse(localStorage.getItem('spawn-pane-fracs') || '{}') || {} } catch { return {} } })
@@ -1338,6 +1346,33 @@ const Widget: React.FC = () => {
     }
   }
   const chatControl = useMemo<ComposerControl>(() => controlOf(shown), [shown?.meter, shown?.session?.model, shown?.title, shown?.name, shown?.project, workMode, fiveHour, sevenDay, extra, fiveReset, sevenReset, extraReset, multiAccounts, meters.limitsByAccount, shown?.terminal?.account, lang()]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the session board's tiles (src/deck/DeckApp.tsx): what each shows, as this page knows it, sent when it changes
+  useEffect(() => {
+    if (!bridge?.deck) return
+    const facts: Record<string, BoardTile> = {}
+    for (const id of deck.ids) {
+      const r = withTerminal.find(x => x.terminal?.id === id)
+      if (!r?.terminal) continue
+      const parts = sessionHeaderParts({ ...r, noPokemon: noPokemon(r) }, workMode)
+      facts[id] = {
+        sessionId: r.sessionId, name: parts.name ?? t('새 세션'), title: r.title ?? '', sprite: r.sprite ?? '', state: r.mood, stateLabel: t(MOOD_LABEL[r.mood]),
+        project: r.project ?? '', branch: r.branch ?? null,
+        who: chatWho({ name: r.name ?? '', sprite: r.sprite ?? '', art: sessionArt(r.sessionId), noPokemon: noPokemon(r) }, workMode),
+        control: controlOf(r), mode: effectiveMode(r.terminal, 'window', lensAll), chatOk: lensAvailability(r.terminal, 'window').enabled,
+      }
+    }
+    pushTiles(facts)
+  })
+  // a tile sent back from the board: this window shows that session
+  const rowsNow = useRef(withTerminal)
+  rowsNow.current = withTerminal
+  useEffect(() => bridge?.deck?.onBack(id => {
+    const r = rowsNow.current.find(x => x.terminal?.id === id)
+    if (!r) return
+    setTarget(r.sessionId)
+    setView('terminal')
+    setExpanded(true)
+  }), [])
   const [usageModal, setUsageModal] = useState(false)
   const openUsage = usageOpener(() => setUsageModal(true))
   const showClaudeLimits = typeof fiveHour === 'number' || typeof sevenDay === 'number' || claudeOpen
@@ -1845,10 +1880,11 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               // moods (hovered, the × takes its place, so a button there could not be pressed): the row's
               // own click opens the terminal instead
               const pill = r.mood === 'needs-you' && r.terminal && !r.shell && !compact ? (
-                <button className="w-pill mood-needs-you as-button" onClick={e => { e.stopPropagation(); setTarget(r.sessionId); setView('terminal'); setExpanded(true) }} title={t('터미널에서 열기')}><i className="w-pill-dot" /><span className="w-pill-text">{t('확인 필요')}</span></button>
+                <button className="w-pill mood-needs-you as-button" onClick={e => { e.stopPropagation(); if (onDeck(r)) { bridge?.deck?.focus(); return } setTarget(r.sessionId); setView('terminal'); setExpanded(true) }} title={t('터미널에서 열기')}><i className="w-pill-dot" /><span className="w-pill-text">{t('확인 필요')}</span></button>
               ) : (
                 <span className={`w-pill mood-${r.mood}`}><i className="w-pill-dot" /><span className="w-pill-text">{t(MOOD_LABEL[r.mood])}</span></span>
               )
+              const deckTag = onDeck(r) ? <span className="w-deck-tag" title={t('세션 보드에 떠 있어요. 누르면 보드가 앞으로 와요')}>{t('보드')}</span> : null
               const closeBtn = r.terminal && (
                 <button
                   className={`w-row-close${closing === r.sessionId ? ' confirm' : ''}`}
@@ -1861,6 +1897,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               // A row's click (and Enter / Space on it, focused from the keyboard): open its session
               const open = () => {
                 if (!r.terminal) return
+                // out on the session board: the board comes forward
+                if (onDeck(r)) { bridge?.deck?.focus(); return }
                 addPane.current = expanded ? r.sessionId : null
                 setTarget(r.sessionId)
                 if (expanded) setView('terminal')
@@ -1910,7 +1948,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                     <div className="w-row-line1">
                       {nameEl}
                       {!r.shell && <span className={`w-row-tick ${hpTone(ctxLeft)}`} aria-hidden="true" />}
-                      <span className="w-row-state">{pill}{closeBtn}</span>
+                      <span className="w-row-state">{deckTag}{pill}{closeBtn}</span>
                     </div>
                   </div>
                 ) : <>
@@ -1929,7 +1967,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                         {dex!.helpers![r.sessionId].length > 3 && <small>+{dex!.helpers![r.sessionId].length - 3}</small>}
                       </span>
                     )}
-                    {r.shell ? null : pill}
+                    {deckTag}{r.shell ? null : pill}
                   </div>
                   <div className="w-row-line2">
                     {parts.level !== null && <span className="w-row-lv" title={t('함께 일한 시간으로 레벨이 올라요 (처음엔 20분, 높은 레벨은 60분마다)')}>Lv.{parts.level}</span>}
@@ -2104,7 +2142,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                     onPointerDown={e => {
                       focusPane(sid)
                       if ((e.target as Element).closest('input, textarea, button')) return
-                      trackPointerDrag(e, { onStart: (f, now) => { paneDrag.current.start(sid, f); paneDrag.current.move(sid, now) }, onMove: p => paneDrag.current.move(sid, p), onDrop: p => paneDrag.current.drop(sid, p), onCancel: () => paneDrag.current.cancel() })
+                      const headEl = e.currentTarget, pid = e.pointerId
+                      trackPointerDrag(e, { onStart: (f, now) => { try { headEl.setPointerCapture(pid) } catch { /* gone */ } paneDrag.current.start(sid, f); paneDrag.current.move(sid, now) }, onMove: p => paneDrag.current.move(sid, p), onDrop: p => { if (r.terminal && outsideWindow(p)) { paneDrag.current.cancel(); sendToDeck(r.terminal.id, p); return } paneDrag.current.drop(sid, p) }, onCancel: () => paneDrag.current.cancel() })
                     }}>
                     <SessionHeader
                       parts={sessionHeaderParts({ ...r, noPokemon: noPokemon(r) }, workMode)}
@@ -2128,7 +2167,14 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             </div>
           )}
           {view === 'terminal' && !split && (
-            <div className="w-sess-bar">
+            <div className="w-sess-bar"
+              // held and let go off the window: this session goes out to the session board (src/deck/)
+              onPointerDown={e => {
+                const term = shown?.terminal
+                if (!term || (e.target as Element).closest('input, textarea, button')) return
+                const el = e.currentTarget, pid = e.pointerId
+                trackPointerDrag(e, { onStart: () => { try { el.setPointerCapture(pid) } catch { /* gone */ } }, onMove: () => {}, onDrop: p => { if (outsideWindow(p)) sendToDeck(term.id, p) }, onCancel: () => {} })
+              }}>
               {shown?.terminal && (
                 <SessionHeader
                   parts={sessionHeaderParts({ ...shown, noPokemon: noPokemon(shown) }, workMode)}
@@ -2192,6 +2238,12 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               const width = split ? fracs[i] : 1
               return <div className="w-switching" role="status" style={{ left: `${(left * 100).toFixed(3)}%`, width: `${(width * 100).toFixed(3)}%` }}><span className="w-limit-wait" aria-hidden="true" />{t('계정을 바꾸는 중이에요…')}</div>
             })()}
+            {withTerminal.length > 0 && mainRows.length === 0 && (
+              <div className="w-term-empty">
+                <p>{t('모든 세션이 세션 보드에 떠 있어요')}</p>
+                <button className="w-launch-alt wide" onClick={() => bridge?.deck?.focus()}>{t('세션 보드 보기')}</button>
+              </div>
+            )}
             {withTerminal.length === 0 && (
               <div className="w-term-empty">
                 <p>{t('아직 터미널이 없어요')}</p>
@@ -2202,11 +2254,13 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             <Suspense fallback={null}>
               {withTerminal.map(r => {
                 if (!r.terminal) return null
+                // (out on the session board: its screen is the board's; this one stays put away)
+                const out = onDeck(r)
                 // the shown chat session's terminal is active, never focused, under the opaque chat pane
                 // until it has fitted once (src/chat/termWarm.ts); in terminal mode `warm` is always false
-                const warm = lensMode === 'chat' && view === 'terminal' && r.sessionId === shown?.sessionId && warmNeeded(r.terminal.id)
+                const warm = lensMode === 'chat' && !out && view === 'terminal' && r.sessionId === shown?.sessionId && warmNeeded(r.terminal.id)
                 const pane = split ? paneSids.indexOf(r.sessionId) : -1
-                const active = split
+                const active = out ? false : split
                   ? (view === 'terminal' && pane >= 0 && effectiveMode(r.terminal, mode, lensAll) === 'terminal') || warm
                   : (view === 'terminal' && shown?.sessionId === r.sessionId && !(r.sessionId === shown?.sessionId && lensMode === 'chat')) || warm
                 // (first render only: whether its xterm fits before the replay arrives; only where this terminal

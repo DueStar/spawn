@@ -315,6 +315,12 @@ function sanitizeWindowState(raw) {
     }
     state.sessionTitles = titles
   }
+  // The session board (electron/board.cjs): its tiles' terminals and sessions, its layout, its place
+  const b = raw.board
+  if (b && typeof b === 'object' && !Array.isArray(b)) {
+    const entries = Array.isArray(b.entries) ? b.entries.filter(e => e && typeof e.id === 'string' && typeof e.sessionId === 'string' && e.id.length <= 100 && e.sessionId.length <= 100).slice(0, 12).map(e => ({ id: e.id, sessionId: e.sessionId })) : []
+    state.board = { entries, layout: ['auto', '1', '2', '3'].includes(b.layout) ? b.layout : 'auto', ...(isRect(b.bounds) ? { bounds: pickRect(b.bounds) } : {}) }
+  }
   return state
 }
 

@@ -371,3 +371,6 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .usage-acct + .usage-acct { border-top: 1px solid var(--line); }
 .usage-acct-name { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-2); opacity: 0.75; }
 .usage-note { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-2); opacity: 0.6; }
+
+/* ---------- Session board: a session out on it (src/deck/) — a small tag on its row ---------- */
+.w-deck-tag { flex: none; font-size: var(--t-micro, 10px); line-height: 1; padding: 2px 5px; margin-right: 4px; border-radius: var(--r-s); color: var(--ink-2); background: var(--hover); }

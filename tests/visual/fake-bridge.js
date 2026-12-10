@@ -272,6 +272,28 @@
       act: (a) => { record('accounts.act', [a]); return Promise.resolve({ ok: true }) },
       onChange: () => () => {},
     },
+    // the session board (?deck): the first sessions out on it (shot.deckIds), their facts made from the terminals
+    deck: (() => {
+      const st = { ids: shot.deckIds || [], layout: shot.deckLayout || 'auto' }
+      const tiles = {}
+      for (const t of terminals) tiles[t.id] = {
+        sessionId: t.sessionId, name: t.title || '새 세션', title: t.title || '', sprite: '', state: t.asking ? 'needs-you' : 'working', stateLabel: t.asking ? '확인 필요' : '일하는 중',
+        project: 'shop-web', branch: 'main', who: { picture: 'glyph', name: t.title || '' },
+        control: { model: 'Opus 5.5', context: { left: 62, tip: '', label: 'HP' }, usage: { fiveHour: 46, weekly: 82 } }, mode: shot.deckMode || 'terminal', chatOk: !!shot.deckMode,
+      }
+      const states = new Set()
+      return {
+        get: () => Promise.resolve({ ...st, tiles }),
+        add: (id, x, y) => { record('deck.add', [id, x, y]); return Promise.resolve({ ok: true }) },
+        remove: (id) => record('deck.remove', [id]),
+        dropped: (id, x, y) => { record('deck.dropped', [id, x, y]); return Promise.resolve(false) },
+        layout: (l) => { record('deck.layout', [l]); st.layout = l; states.forEach(f => f({ ...st })) },
+        focus: () => record('deck.focus', []), close: () => record('deck.close', []), minimize: () => record('deck.minimize', []),
+        tiles: (t) => record('deck.tiles', [Object.keys(t)]),
+        onState: (fn) => { states.add(fn); return () => states.delete(fn) },
+        onTiles: () => () => {}, onBack: () => () => {},
+      }
+    })(),
     // the usage modal: /usage's rows, after a moment (the hidden Claude Code)
     usage: {
       probe: (account) => { record('usage.probe', [account]); return new Promise(r => setTimeout(() => r({ ok: true, rows: [{ key: 'session', label: 'Current session', pct: 46, resets: '4:20pm (Asia/Seoul)' }, { key: 'week', label: 'Current week (all models)', pct: 82, resets: 'Dec 13, 5pm (Asia/Seoul)' }, { key: 'model', label: 'Current week (Fable)', model: 'Fable', pct: 100, resets: 'Dec 13, 5pm (Asia/Seoul)' }] }), 400)) },

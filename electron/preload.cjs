@@ -150,6 +150,22 @@ contextBridge.exposeInMainWorld('spawn', {
       return () => ipcRenderer.removeListener('widget:design-pick', h)
     },
   },
+  // the session board (electron/deck.cjs): sessions dragged out of the main window, as tiles in a floating window
+  deck: {
+    get: () => ipcRenderer.invoke('deck:get'),
+    add: (id, x, y) => ipcRenderer.invoke('deck:add', { id: String(id), x: Number(x), y: Number(y) }),
+    remove: (id) => ipcRenderer.send('deck:remove', String(id)),
+    dropped: (id, x, y) => ipcRenderer.invoke('deck:dropped', { id: String(id), x: Number(x), y: Number(y) }),
+    layout: (l) => ipcRenderer.send('deck:layout', String(l)),
+    focus: () => ipcRenderer.send('deck:focus'),
+    close: () => ipcRenderer.send('deck:close'),
+    minimize: () => ipcRenderer.send('deck:minimize'),
+    // the main page's facts about each tile (plain JSON)
+    tiles: (t) => ipcRenderer.send('deck:tiles', JSON.parse(JSON.stringify(t ?? {}))),
+    onState: (fn) => on('deck:state', fn),
+    onTiles: (fn) => on('deck:tiles', fn),
+    onBack: (fn) => on('deck:back', fn),
+  },
   // the usage modal's per-model weeks (electron/usageProbe.cjs)
   usage: {
     probe: (account) => ipcRenderer.invoke('usage:probe', String(account)),

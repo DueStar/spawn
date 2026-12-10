@@ -295,6 +295,9 @@ const SURFACES = {
   rank: { view: 'rank', ready: '.rank-name', local: { 'spawn-rank-npc': '0' } },
   settings: { view: 'terminal', settings: true },
   // The pickers and dialogs, opened by a click as a user would (window mode, the session view)
+  deck: { page: 'deck', sizes: [[760, 560], [420, 700]], shot: { deckIds: ['t1', 't2'] } },
+  'deck-chat': { page: 'deck', chat: 'chat', sizes: [[900, 640]], shot: { deckMode: 'chat', deckIds: ['t1', 't2'] }, ready: '.deck-tile .chat .chat-row' },
+  'deck-three': { page: 'deck', sizes: [[900, 640]], shot: { deckIds: ['t1', 't2', 't3'] } },
   'usage-modal': { view: 'terminal', open: async page => { await page.locator('.w-side .w-limits[data-opens="usage"]').first().click() }, ready: '.usage-modal .w-limit:nth-of-type(3)' },
   resume: { view: 'terminal', open: async page => { await page.locator('.w-side .w-launch-alt').nth(1).click() }, ready: '.resume-item' },
   throw: { view: 'terminal', open: async page => { await page.locator('.w-side .w-launch-main').click() }, ready: '.w-swap-cell' },
@@ -3517,6 +3520,53 @@ const FLOWS = {
     } finally {
       if (app) await app.ctx.close()
     }
+    return problems
+  },
+
+  /**
+   * The session board (src/deck/): a row held and let go off the window → deck.add with its terminal and a screen
+   * point; let go inside → no deck.add. A session already out: its row says 보드, a click brings the board forward
+   * (deck.focus) and the right side never shows it; all out → the note and 세션 보드 보기.
+   */
+  'deck-drag-out': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      const rows = page.locator('.w-party .w-row')
+      const calls = (fn) => page.evaluate(n => window.__CALLS__.filter(c => c.fn === n), fn)
+      const mid = async loc => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+      const drag = async (from, to) => {
+        await page.mouse.move(from.x, from.y); await page.mouse.down()
+        for (let k = 1; k <= 12; k++) await page.mouse.move(from.x + ((to.x - from.x) * k) / 12, from.y + ((to.y - from.y) * k) / 12)
+        await sleep(80); await page.mouse.up(); await sleep(200)
+      }
+      // inside the window: no board
+      const r1 = await mid(rows.nth(1))
+      await drag(r1, { x: r1.x, y: r1.y + 120 })
+      if ((await calls('deck.add')).length) bad('a drop inside the window sent the session to the board')
+      // off the window (left of it)
+      await drag(await mid(rows.nth(1)), { x: -60, y: r1.y })
+      const adds = await calls('deck.add')
+      if (adds.length !== 1) bad(`${adds.length} deck.add after a drop off the window`)
+      else if (!/^t\d+$/.test(adds[0].args[0]) || !Number.isFinite(adds[0].args[1])) bad(`deck.add got ${JSON.stringify(adds[0].args)}`)
+      await app.ctx.close(); app = null
+      // a session already out
+      app = await openApp(browser, { extra: { deckIds: ['t1'] } })
+      const p2 = app.page
+      const row1 = p2.locator('.w-party .w-row').first()
+      await p2.waitForSelector('.w-deck-tag', { timeout: 5000 }).catch(() => bad('no 보드 tag on the row of a session out on the board'))
+      if (!(await row1.locator('.w-deck-tag').count())) bad('the 보드 tag is not on the first row')
+      const head = (await p2.locator('.w-sess-head-name').first().innerText().catch(() => '')).trim()
+      const name1 = (await row1.locator('.w-row-name').innerText()).trim()
+      if (head === name1) bad('the right side shows the session that is out on the board')
+      if (opts?.out) await p2.screenshot({ path: join(opts.out, 'flow-deck-row.png'), animations: 'disabled', caret: 'hide' })
+      await row1.locator('.w-row-name').click()
+      await sleep(200)
+      if (!(await p2.evaluate(() => window.__CALLS__.some(c => c.fn === 'deck.focus')))) bad('a click on its row did not bring the board forward')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
 
@@ -6758,7 +6808,7 @@ const flowPageErrors = []
  * update state (an update on offer); ended: the index of a terminal that has exited (its session ended);
  * noMon: the last n sessions have no Pokémon yet (fixture.snapshotNoMon)
  */
-async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null, today = null } = {}) {
+async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null, today = null, extra = null } = {}) {
   const base0 = twelve ? fixture.terminals12 : fixture.terminals
   // chat: a conversation's name (chatFixture.mjs), or null for armed terminals with nothing to show;
   // left out: no terminal has the chat key (the app as 1.4.0). chatMode: 채팅 chosen in the carry
@@ -6779,6 +6829,8 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
     ...(accounts ? { accounts: accounts.info } : {}),
     ...(connections ? { connections } : {}),
     ...(today ? { today } : {}),
+    // (the session board, src/deck/: which sessions are out on it — fake-bridge.js shot.deckIds)
+    ...(extra ?? {}),
   }
   // (a conversation's wild Pokémon: its game events in the snapshot; pushDex sends more, kept for a reload)
   let snapshot = withDex(twelve ? fixture.snapshot12 : noMon ? fixture.snapshotNoMon(noMon) : fixture.snapshot, chat ? chatFixture.wild(chat, shot.terminals[0].sessionId) : null)
@@ -7394,6 +7446,8 @@ async function shoot(browser, s, [W, H], opts, report) {
     ...(chat ? { chat: chat.chat, chatAgent: chat.chatAgent, changes: chat.changes, previews: chat.previews, previewAll: chat.previewAll, screens: SCREENS } : {}),
     // (설정's values laid over the defaults: a surface's appSettings, e.g. 링크 미리보기 on)
     ...(s.appSettings ? { settings: s.appSettings } : {}),
+    // (the session board: which sessions are out on it, src/deck/)
+    ...(s.shot ?? {}),
   }
   // (a conversation's wild Pokémon: its game events for the first session, chatFixture.mjs wild)
   const snapshot = withDex(twelve ? fixture.snapshot12 : noMon ? fixture.snapshotNoMon(noMon) : s.plain ? fixture.snapshotPlain : fixture.snapshot, s.chat ? chatFixture.wild(s.chat, shot.terminals[0].sessionId) : null)
@@ -7438,6 +7492,12 @@ async function shoot(browser, s, [W, H], opts, report) {
       await page.addStyleTag({ content: `html, body { background: ${DESKTOP_BG} !important; }` })
       await page.evaluate(() => document.fonts.ready)
       await page.waitForFunction(() => document.getElementById('msg')?.textContent)
+    } else if (s.page === 'deck') {
+      await page.goto(`${BASE}/?deck`)
+      await page.waitForSelector('.deck-tile .xterm, .deck-tile .chat', { timeout: 15_000 })
+      await page.evaluate(() => document.fonts.ready)
+      await sleep(600)
+      if (s.ready) await page.waitForSelector(s.ready, { timeout: 15_000 })
     } else if (s.page === 'qa') {
       await page.goto(`${BASE}/?qa`)
       await page.waitForSelector('.qa-section .w-toast', { timeout: 15_000 })
