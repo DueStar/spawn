@@ -18,10 +18,12 @@ const PENDING_MS = 60_000
 const MAX_TILES = 9
 
 function createBoard({ load, save, makeWindow, mainBounds, workArea, send, now = Date.now }) {
+  const savedEntries = (v) => (Array.isArray(v?.entries) ? v.entries.filter(e => e && typeof e.id === 'string' && typeof e.sessionId === 'string').map(e => ({ id: e.id, sessionId: e.sessionId, found: false })) : [])
+  const savedBounds = (v) => (v?.bounds && Number.isFinite(v.bounds.width) ? { ...v.bounds } : null)
   const saved = (() => { try { return load() || {} } catch { return {} } })()
-  let entries = Array.isArray(saved.entries) ? saved.entries.filter(e => e && typeof e.id === 'string' && typeof e.sessionId === 'string').map(e => ({ id: e.id, sessionId: e.sessionId, found: false })) : []
+  let entries = savedEntries(saved)
   let layout = LAYOUTS.includes(saved.layout) ? saved.layout : 'auto'
-  let bounds = saved.bounds && Number.isFinite(saved.bounds.width) ? { ...saved.bounds } : null
+  let bounds = savedBounds(saved)
   const started = now()
   let terms = []
   let win = null
@@ -117,6 +119,17 @@ function createBoard({ load, save, makeWindow, mainBounds, workArea, send, now =
   }
 
   /** The board window closed: by the user, every tile goes back; by the app quitting, they stay for the next start */
+  /** The saved board, when main reads its state after this was made (the tiles wait for their sessions as at start) */
+  function restore(v) {
+    if (win || entries.some(e => e.found) || !v || typeof v !== 'object') return
+    const got = savedEntries(v)
+    if (!got.length && entries.length) return
+    entries = got
+    if (LAYOUTS.includes(v.layout)) layout = v.layout
+    bounds = savedBounds(v) ?? bounds
+    if (terms.length) terminals(terms)
+  }
+
   function windowClosed(w) {
     // (a window this module closed itself, or an old one: not the user's close)
     if (w !== undefined && w !== win) return
@@ -130,7 +143,7 @@ function createBoard({ load, save, makeWindow, mainBounds, workArea, send, now =
   function setTiles(t) { lastTiles = t && typeof t === 'object' ? t : {}; send('deck:tiles', lastTiles) }
 
   return {
-    add, remove, setLayout, terminals, dropped, windowClosed, moved, setTiles, state,
+    add, remove, setLayout, terminals, restore, dropped, windowClosed, moved, setTiles, state,
     tiles: () => lastTiles,
     quitting: () => { quitting = true },
     window: () => win,

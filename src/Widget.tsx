@@ -1587,8 +1587,8 @@ const Widget: React.FC = () => {
         restingOf({ ...dex, assign: held }),
       )
       for (const s of open) {
-        // A shell tab comes back as a fresh shell in its folder, with no Pokémon
-        if (s.tool === 'shell') { await bridge.terminals.create({ cwd: s.cwd, tool: 'shell' }); continue }
+        // A shell tab comes back as a fresh shell in its folder, with no Pokémon, under its own id (its place on the board)
+        if (s.tool === 'shell') { await bridge.terminals.create({ cwd: s.cwd, tool: 'shell', sessionId: s.sessionId }); continue }
         const uid = picks.get(s.sessionId) ?? null
         // Every tab comes back under its own id (so with its Pokémon): Claude Code and Codex CLI
         // resume their conversation, another tool opens anew in the same folder

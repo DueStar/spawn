@@ -144,4 +144,21 @@ describe('the session board', () => {
     expect(s.sent.at(-1)).toEqual({ channel: 'deck:tiles', payload: { a: { name: 'x' } } })
     void send
   })
+  it('the saved board read after the module was made (main reads its state later): restore() takes it, and the restarted sessions find their tiles', () => {
+    const s = setup(null)
+    s.board.terminals([])
+    s.board.restore({ entries: [{ id: 'a', sessionId: 'sa' }], layout: '2', bounds: { x: 10, y: 20, width: 500, height: 600 } })
+    expect(s.wins.length).toBe(0)
+    s.board.terminals([T('a')])
+    expect(s.board.state()).toEqual({ ids: ['a'], layout: '2' })
+    expect(s.wins.length).toBe(1)
+    expect(s.wins[0].bounds).toMatchObject({ x: 10, y: 20, width: 500, height: 600 })
+    // once tiles are there (or a window is open), a late restore changes nothing
+    s.board.restore({ entries: [{ id: 'z', sessionId: 'sz' }], layout: '3' })
+    expect(s.board.state()).toEqual({ ids: ['a'], layout: '2' })
+  })
+  it('main hands the board its saved state once the window state is read', () => {
+    const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'electron', 'main.cjs'), 'utf8')
+    expect(main).toMatch(/state = readWindowState\(stateFile\(\)\)\n\s*board\?\.restore\(state\.board\)/)
+  })
 })

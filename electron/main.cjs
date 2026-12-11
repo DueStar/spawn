@@ -532,6 +532,7 @@ async function startApp() {
   // The tray before the server (which can take seconds, ~9 s right after Windows
   // starts), so the launch shows at once in the tray
   state = readWindowState(stateFile())
+  board?.restore(state.board)
   refreshMenus()
   createTrayIcon()
   const startHidden = appSettings().app.startHidden
