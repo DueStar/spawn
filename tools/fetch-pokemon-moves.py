@@ -3,7 +3,7 @@
 Usage:  python -I tools/fetch-pokemon-moves.py <project-root>
 
   types    the 18 battle types: names (ko, en, ja) and the damage multipliers between them
-  moves    every move some species learns by level: names (ko, en, ja), type, power, class (physical / special / status)
+  moves    every move some species learns by level (and the moves an evolution needs): names (ko, en, ja), type, power, class (physical / special / status)
   learn    species id -> [[move id, level], ...]: what it learns by level-up in the newest game that has it
            (a species the newest games lack is read from an older game; levels as that game gave them)
   speed    species id -> base speed (copied from server/pokemon-data.json)
@@ -93,7 +93,10 @@ def main():
     with ThreadPoolExecutor(max_workers=12) as ex:
         types = list(ex.map(type_entry, BATTLE_TYPES))
         learn = dict(ex.map(learnset, range(1, 1026)))
-        move_ids = sorted({mid for lst in learn.values() for mid, _ in lst})
+        # plus the moves an evolution needs (server/pokemon-data.json evolveMove, by fetch-pokemon-evolution.py):
+        # 하트비늘 (상점) can remember one the species never learns by level
+        need = {r["evolveMove"] for r in json.loads((ROOT / "server" / "pokemon-data.json").read_text(encoding="utf-8")) if r.get("evolveMove")}
+        move_ids = sorted({mid for lst in learn.values() for mid, _ in lst} | need)
         moves = dict(ex.map(move, move_ids))
     # a move with no power and no battle class (rare data holes) is of no use to a scene: keep status moves, drop the rest
     for lst in learn.values():
