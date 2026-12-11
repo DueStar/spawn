@@ -95,7 +95,11 @@ if (app.isPackaged && hasPendingUpdate(app.getPath('userData'))) {
 
 // userData/logs/spawn.log: the console of this process and of the server
 const log = createLog(path.join(app.getPath('userData'), 'logs'))
-teeConsole(log)
+// Trouble kept for the next Claude Code session to read and fix (electron/issues.cjs, tools/issues-digest.mjs)
+const { createIssues } = require('./issues.cjs')
+let issues = null
+const noteIssue = (source, text, where) => { if (issues) issues.note(source, text, where) }
+teeConsole(log, { onError: (text) => noteIssue(/^\[main\] (uncaught|unhandled)/.test(text) ? 'crash' : 'main', text) })
 if (userDataCopy.status === 'copied' || userDataCopy.status === 'partial') {
   console.log(`[main] settings folder copied from the Claudex one: ${userDataCopy.status}, ${userDataCopy.copied.length} copied${userDataCopy.failed.length ? `, left for the next start: ${userDataCopy.failed.join('; ')}` : ''}`)
 }
@@ -114,6 +118,15 @@ startupMark('start', `boot=${Math.max(0, Date.now() - Math.round(process.getCrea
 // ~/.agent-office (versions up to 1.3.7) -> ~/.spawn, once, before anything
 // reads the token or starts the server (server/runtime-dir.cjs)
 migrateRuntimeDir()
+issues = createIssues(path.join(runtimeDirFromEnv(process.env), 'issues.jsonl'), { version: app.getVersion() })
+app.on('will-quit', () => issues?.flush())
+// an IPC handler that throws (the page only sees a rejected call)
+{
+  const handle = ipcMain.handle.bind(ipcMain)
+  ipcMain.handle = (channel, fn) => handle(channel, async (...args) => {
+    try { return await fn(...args) } catch (err) { noteIssue('ipc', String(err?.stack || err).split('\n').slice(0, 3).join(' '), channel); throw err }
+  })
+}
 process.on('uncaughtException', (err) => { console.error('[main] uncaught:', err?.stack || err) })
 process.on('unhandledRejection', (err) => { console.error('[main] unhandled rejection:', err?.stack || err) })
 let updater = null
@@ -313,6 +326,7 @@ function startServer() {
   child.stderr.on('data', (data) => {
     process.stderr.write(`[server] ${data}`)
     log.write(`[server] [stderr] ${data}`)
+    for (const line of String(data).split(/\r?\n/)) if (line.trim()) noteIssue('server', line)
   })
 
   // Only this child's own end clears the slot: a duplicate that lost the
@@ -729,7 +743,7 @@ function buildBoardWindow(bounds) {
   win.webContents.on('will-navigate', (event) => event.preventDefault())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('console-message', (_event, level, message, line, source) => {
-    if (level >= 3) log.write(`[board] [error] ${message} (${String(source).split('/').pop()}:${line})`)
+    if (level >= 3) { log.write(`[board] [error] ${message} (${String(source).split('/').pop()}:${line})`); noteIssue('board', message, `${String(source).split('/').pop()}:${line}`) }
   })
   win.once('ready-to-show', () => { try { win.showInactive() } catch {} })
   const page = win.webContents.id
@@ -792,7 +806,7 @@ function buildAppWindow(mode, { hidden = false, near = null } = {}) {
   })
   // The page's own errors, so a broken screen leaves a trace in the log
   win.webContents.on('console-message', (_event, level, message, line, source) => {
-    if (level >= 3) log.write(`[page] [error] ${message} (${String(source).split('/').pop()}:${line})`)
+    if (level >= 3) { log.write(`[page] [error] ${message} (${String(source).split('/').pop()}:${line})`); noteIssue('page', message, `${String(source).split('/').pop()}:${line}`) }
   })
   win.webContents.once('did-finish-load', () => {
     console.log(`[main] App window loaded (${kind})`)

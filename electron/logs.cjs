@@ -50,13 +50,15 @@ function createLog(dir, { maxBytes = 1024 * 1024 } = {}) {
   return { dir, file, write }
 }
 
-/** console.log/info/warn/error keep printing, and go to the log as well */
-function teeConsole(log) {
+/** console.log/info/warn/error keep printing, and go to the log as well; an error also to onError (electron/issues.cjs) */
+function teeConsole(log, { onError } = {}) {
   for (const level of ['log', 'info', 'warn', 'error']) {
     const original = console[level].bind(console)
     console[level] = (...args) => {
       original(...args)
-      log.write(`${level === 'log' || level === 'info' ? '' : `[${level}] `}${util.format(...args)}`)
+      const text = util.format(...args)
+      log.write(`${level === 'log' || level === 'info' ? '' : `[${level}] `}${text}`)
+      if (level === 'error' && onError) { try { onError(text) } catch { /* never in the way */ } }
     }
   }
 }
