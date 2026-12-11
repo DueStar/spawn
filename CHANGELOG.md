@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.12.2
+- 내가 보낸 긴 메시지(12줄 또는 700자 넘게)는 채팅에서 앞부분만 보이고 흐려져요. 아래 "전체 보기 · N줄"을 누르면 펼쳐져요. 붙여 넣은 긴 로그가 앞뒤 대화를 덮지 않아요.
+- 앱을 다시 켜면 세션 보드가 띄워 둔 세션과 함께 돌아와요. 전에는 다시 켜면 보드가 비어 있었어요. 셸 탭도 다시 열릴 때 자기 자리를 찾아가요.
+
 ### 1.12.1
 - macOS 버전이 1.12.0의 내용(세션 보드, 사용량 모달, 폰에서 쓰기 등)으로 나왔어요. Windows는 1.12.0과 같아요.
 
@@ -635,6 +639,10 @@
 
 ## spawn (English)
 
+### 1.12.2
+- A long message you sent (over 12 lines or 700 characters) shows only its start, fading out, in the chat; "Show all · N lines" opens it. A pasted log no longer buries the turns around it.
+- The session board comes back with its sessions when the app starts again; before, it came back empty. A shell tab reopened at start finds its place too.
+
 ### 1.12.1
 - spawn for macOS gets what 1.12.0 brought (the session board, the usage modal, phone access and more). On Windows it is the same as 1.12.0.
 
@@ -1127,6 +1135,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.12.2
+- 自分が送った長いメッセージ(12 行または 700 文字超)は、チャットで冒頭だけがフェードして表示されます。「すべて表示 · N行」で開けます。貼り付けた長いログが前後の会話を埋めなくなりました。
+- アプリを再起動すると、セッションボードが置いていたセッションと一緒に戻ります。以前は空で戻っていました。シェルタブも再び開いたときに自分の場所に戻ります。
 
 ### 1.12.1
 - macOS 版にも 1.12.0 の内容(セッションボード、使用量の詳細、スマホから使うなど)が入りました。Windows は 1.12.0 と同じです。
