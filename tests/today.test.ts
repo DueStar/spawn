@@ -164,7 +164,7 @@ describe('runToday (a fake claude)', () => {
     expect(f.calls[0].killed).toBe(true)
     expect(f.calls[0].stdio).toEqual(['ignore', 'pipe', 'pipe'])
     expect(f.calls[1].args).toContain('opus')
-    const rules = f.files['C:\\data\\today-run.json']
+    const rules = f.files[require('node:path').join(base.cwd, 'today-run.json')]
     expect(rules.disableAllHooks).toBe(true)
     expect(rules.permissions.allow).not.toContain('mcp__claude_ai_Slack__slack_send_message')
     expect(rules.permissions.deny).toContain('mcp__claude_ai_Slack__slack_send_message')

@@ -2,6 +2,9 @@
 
 ## spawn
 
+### 1.12.1
+- macOS 버전이 1.12.0의 내용(세션 보드, 사용량 모달, 폰에서 쓰기 등)으로 나왔어요. Windows는 1.12.0과 같아요.
+
 ### 1.12.0
 - 세션 보드: 왼쪽 세션 줄이나 세션 제목 줄을 창 밖으로 끌어다 놓으면 항상 위에 떠 있는 작은 보드 창에 들어가요. 여러 개를 띄워 두고 자동·1×n·2×n·3×n으로 배치할 수 있고, 칸마다 채팅이나 터미널로 바로 써요. 칸 머리를 메인 창으로 끌거나 ↩를 누르면 돌아오고, 보드를 닫으면 모두 돌아와요.
 - 왼쪽 사용량을 누르면 계정별 5시간·주간 한도와 주간 Fable 같은 모델별 주간 한도를 한 번에 보여 줘요.
@@ -632,6 +635,9 @@
 
 ## spawn (English)
 
+### 1.12.1
+- spawn for macOS gets what 1.12.0 brought (the session board, the usage modal, phone access and more). On Windows it is the same as 1.12.0.
+
 ### 1.12.0
 - Session board: drag a session's row or title bar out of the window and it goes into a small board window that stays on top. Keep several there, laid out Auto, 1×n, 2×n or 3×n, each usable as chat or terminal. Drag a tile's header back onto the main window or press ↩ to bring it back; closing the board brings them all back.
 - Click the usage area to see each account's 5-hour and weekly limits, plus per-model weekly limits such as weekly Fable, in one place.
@@ -1121,6 +1127,9 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.12.1
+- macOS 版にも 1.12.0 の内容(セッションボード、使用量の詳細、スマホから使うなど)が入りました。Windows は 1.12.0 と同じです。
 
 ### 1.12.0
 - セッションボード: 左のセッション行やセッションのタイトル行をウィンドウの外へドラッグすると、常に手前に表示される小さなボードウィンドウに入ります。複数並べて自動・1×n・2×n・3×n で配置でき、各マスでチャットやターミナルをそのまま使えます。マスの見出しをメインウィンドウへドラッグするか ↩ で戻り、ボードを閉じるとすべて戻ります。
