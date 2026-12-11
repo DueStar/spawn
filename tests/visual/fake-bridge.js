@@ -27,6 +27,7 @@
     app: { openAtLogin: false, startHidden: false, widgetOnTop: true, language: 'auto', workMode: !!shot.workMode },
     terminal: { scrollback: 5000, font: 'default' },
     today: { on: false, account: 'main', model: 'sonnet' },
+    remote: { on: false, port: 47613 },
   }
   for (const k of Object.keys(shot.settings || {})) if (settings[k]) settings[k] = Object.assign({}, settings[k], shot.settings[k])
   const settingsListeners = new Set()

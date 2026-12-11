@@ -7055,7 +7055,10 @@ async function linkShot(page) {
 /** 설정 › 세션, its last rows (the chat view's two) in view */
 async function sessionSettings(page) {
   const lang = await page.evaluate(() => (navigator.language.startsWith('ja') ? 'ja' : navigator.language.startsWith('en') ? 'en' : null))
-  await page.locator(`.w-head .w-icon[aria-label="${shown('설정', lang)}"]`).click()
+  // 설정 is in the brand menu (the gear in the head is work mode's only)
+  const gear = page.locator(`.w-head .w-icon[aria-label="${shown('설정', lang)}"]`)
+  if (await gear.count()) await gear.click()
+  else { await page.locator('.w-side .w-brand').click(); await page.locator('.w-brand-item', { hasText: shown('설정', lang) }).click() }
   await page.locator('.set-nav button', { hasText: new RegExp(`^${shown('세션', lang)}$`) }).click()
   await page.waitForSelector('.set-modal', { timeout: 10_000 })
   await page.evaluate(() => { const rows = document.querySelectorAll('.set-modal .set-row'); rows[rows.length - 1]?.scrollIntoView({ block: 'center' }) })
