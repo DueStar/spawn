@@ -9,7 +9,7 @@ export const SHINY_DUST = 10
 export const PRICES = {
   candy: 10, stone: 30, ball: 20, lure: 30, sparkle: 200,
   eggRandom: 40, eggType: 70, eggCommon: 50, eggRare: 100,
-  wish: 400, adventure: 1500, gift: 3000,
+  wormholeNear: 400, wormholeFar: 1500, gift: 3000,
 } as const
 
 export const EGG_STEPS = { common: 150, rare: 300 } as const
@@ -51,5 +51,5 @@ export function pickDuplicates(mons: DupMon[], working: Set<string>): string[] {
 export const ITEM_NAME: Record<string, string> = {
   candy: '이상한사탕', stone: '진화의 돌', ball: '볼 고르기', lure: '만남파워', sparkle: '반짝파워',
   eggRandom: '무작위 알', eggType: '타입 알', eggCommon: '일반 알', eggRare: '희귀 알',
-  wish: '소원의조각', adventure: '다이맥스 어드벤처', gift: '이상한소포',
+  wormholeNear: '울트라워프라이드 · 가까운 웜홀', wormholeFar: '울트라워프라이드 · 먼 웜홀', gift: '이상한소포',
 }

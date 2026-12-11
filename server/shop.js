@@ -13,7 +13,7 @@ export const SHINY_DUST = 10
 export const PRICES = {
   candy: 10, stone: 30, ball: 20, lure: 30, sparkle: 200,
   eggRandom: 40, eggType: 70, eggCommon: 50, eggRare: 100,
-  wish: 400, adventure: 1500, gift: 3000,
+  wormholeNear: 400, wormholeFar: 1500, gift: 3000,
 }
 
 /** Steps an egg needs, by the tier it hatches into (the steps working sessions take) */

@@ -25,3 +25,14 @@ describe('the page\'s 별의모래 table', () => {
     expect(pickDuplicates(mons, new Set(['a3']))).toEqual(['a1', 'a4', 'b1'])
   })
 })
+
+describe('the shop\'s pictures', () => {
+  it('every item picture is one server/sprites.js fetches (never a file in the repository)', async () => {
+    const { ITEM_ART } = await import('../server/sprites.js')
+    const src = (await import('node:fs')).readFileSync(require('node:path').join(__dirname, '../src/components/ShopView.tsx'), 'utf8')
+    const names = [...src.matchAll(/icon: '([a-z-]+)'/g)].map(m => m[1])
+    expect(names.length).toBeGreaterThanOrEqual(4)
+    for (const n of [...names, 'stardust']) expect(ITEM_ART).toHaveProperty(n)
+    expect((await import('node:fs')).existsSync(require('node:path').join(__dirname, '../public/sprites/items'))).toBe(false)
+  })
+})

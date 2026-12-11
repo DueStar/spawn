@@ -11,6 +11,19 @@ import { bridge } from '../desktop'
 import { ITEM_NAME, PRICES } from '../shop'
 import { Dialog, PICKER_PAGE } from './PartyPickers'
 import { PokeBall } from './Icons'
+import { EggIcon, type EggKind } from './EggIcon'
+
+/** An item's picture, all at one size: the games' item art (server/sprites.js ITEM_ART), a ball, or a drawn egg */
+const ItemIcon: React.FC<{ item: Item }> = ({ item }) => (
+  <span className="shop-icon" aria-hidden="true">
+    {item.key.startsWith('egg') ? <EggIcon kind={item.key as EggKind} size={22} />
+      : item.key === 'ball' ? <PokeBall ball="poke-ball" size={20} />
+      : item.key === 'gift' ? <PokeBall ball="cherish-ball" size={20} />
+      : item.key === 'wormholeNear' ? <PokeBall ball="ultra-ball" size={20} />
+      : item.key === 'wormholeFar' ? <PokeBall ball="beast-ball" size={20} />
+      : <img src={`/sprites/items/${item.icon}.png`} alt="" draggable={false} />}
+  </span>
+)
 
 /** Species another evolves from: what 진화의 돌 can work on */
 const EVOLVES = new Set(POKEMON.map(p => p.evolvesFrom).filter((x): x is number => !!x))
@@ -44,25 +57,25 @@ const MonGrid: React.FC<{ mons: Mon[]; onPick: (m: Mon) => void; empty: string }
   </>
 }
 
-type Item = { key: keyof typeof PRICES; icon: string; name: string; what: string; from: string; open?: boolean }
+type Item = { key: keyof typeof PRICES; icon: string; name: string; what: string; open?: boolean }
 const SHELVES: { title: string; note?: string; items: Item[] }[] = [
   { title: '도움 아이템', items: [
-    { open: true, key: 'candy', icon: '/sprites/items/rare-candy.png', name: '이상한사탕', what: '고른 포켓몬의 레벨이 1 올라요', from: '본가 모든 시리즈' },
-    { open: true, key: 'stone', icon: '/sprites/items/fire-stone.png', name: '진화의 돌', what: '진화할 수 있는 포켓몬을 지금 진화시켜요', from: '본가 모든 시리즈' },
-    { open: true, key: 'ball', icon: '/sprites/balls/poke-ball.png', name: '볼 고르기', what: '다음에 잡는 포켓몬이 고른 볼에 들어가요 (마스터볼 제외)', from: '볼 수집' },
-    { open: true, key: 'lure', icon: '/sprites/items/honey.png', name: '만남파워', what: '다음 만남 10번 동안 고른 타입이 3배 잘 나와요', from: '스칼렛·바이올렛 샌드위치' },
-    { open: true, key: 'sparkle', icon: '/sprites/items/star-piece.png', name: '반짝파워', what: '다음 만남 10번 동안 색이 다른 포켓몬이 3배 잘 나와요', from: '스칼렛·바이올렛 샌드위치' },
+    { open: true, key: 'candy', icon: 'rare-candy', name: '이상한사탕', what: '고른 포켓몬의 레벨이 1 올라요', },
+    { open: true, key: 'stone', icon: 'fire-stone', name: '진화의 돌', what: '진화할 수 있는 포켓몬을 지금 진화시켜요', },
+    { open: true, key: 'ball', icon: '', name: '볼 고르기', what: '다음에 잡는 포켓몬이 고른 볼에 들어가요 (마스터볼 제외)', },
+    { open: true, key: 'lure', icon: 'honey', name: '만남파워', what: '다음 만남 10번 동안 고른 타입이 3배 잘 나와요', },
+    { open: true, key: 'sparkle', icon: 'star-piece', name: '반짝파워', what: '다음 만남 10번 동안 색이 다른 포켓몬이 3배 잘 나와요', },
   ] },
   { title: '알', note: '아직 잡지 않은 포켓몬이 먼저 나와요. 세션이 일하면 부화해요', items: [
-    { open: true, key: 'eggRandom', icon: '/sprites/items/mystery-egg.png', name: '무작위 알', what: '일반 또는 희귀 포켓몬의 알', from: '키우미집' },
-    { open: true, key: 'eggType', icon: '/sprites/items/mystery-egg.png', name: '타입 알', what: '고른 타입의 일반 또는 희귀 포켓몬의 알', from: '키우미집' },
-    { open: true, key: 'eggCommon', icon: '/sprites/items/mystery-egg.png', name: '일반 알', what: '일반 등급 포켓몬의 알', from: '키우미집' },
-    { open: true, key: 'eggRare', icon: '/sprites/items/mystery-egg.png', name: '희귀 알', what: '희귀 등급 포켓몬의 알', from: '키우미집' },
+    { open: true, key: 'eggRandom', icon: '', name: '무작위 알', what: '일반 또는 희귀 포켓몬의 알', },
+    { open: true, key: 'eggType', icon: '', name: '타입 알', what: '고른 타입의 일반 또는 희귀 포켓몬의 알', },
+    { open: true, key: 'eggCommon', icon: '', name: '일반 알', what: '일반 등급 포켓몬의 알', },
+    { open: true, key: 'eggRare', icon: '', name: '희귀 알', what: '희귀 등급 포켓몬의 알', },
   ] },
   { title: '전설의 만남', items: [
-    { key: 'wish', icon: '/sprites/items/wishing-piece.png', name: '소원의조각', what: '다음에 일하는 세션에 맥스레이드가 열려요. 일하는 세션의 포켓몬이 함께 싸우고, 아직 잡지 않은 준전설이 나와요', from: '소드·실드 맥스레이드' },
-    { key: 'adventure', icon: '/sprites/items/dynamax-band.png', name: '다이맥스 어드벤처', what: '전설 하나를 골라 도전해요. 레이드 세 번을 지나 마지막에 반드시 잡혀요. 도중에 지면 절반을 돌려받아요', from: '소드·실드 다이맥스 어드벤처' },
-    { open: true, key: 'gift', icon: '/sprites/balls/cherish-ball.png', name: '이상한소포', what: '고른 환상의 포켓몬이 선물로 와요', from: '이상한소포 배포' },
+    { key: 'wormholeNear', icon: '', name: '울트라워프라이드 · 가까운 웜홀', what: '다음에 일하는 세션에 울트라홀이 열려요. 아직 잡지 않은 준전설이 나오고, 일하는 세션의 포켓몬이 함께 싸워요. 놓쳐도 한 번 더 도전할 수 있어요' },
+    { key: 'wormholeFar', icon: '', name: '울트라워프라이드 · 먼 웜홀', what: '전설 하나를 골라 먼 웜홀로 떠나요. 세 구간을 지나 마지막에 그 전설을 반드시 잡아요. 도중에 지면 절반을 돌려받아요' },
+    { open: true, key: 'gift', icon: '', name: '이상한소포', what: '고른 환상의 포켓몬이 선물로 와요', },
   ] },
 ]
 
@@ -127,7 +140,7 @@ const ShopView: React.FC = () => {
         <div className="shop-eggs" aria-label={t('부화 중인 알')}>
           {state!.eggs!.map(e => (
             <span key={e.id} className="shop-egg" title={t('{n}걸음 더 걸으면 부화해요', { n: Math.max(0, e.need - e.steps) })}>
-              <img src="/sprites/items/mystery-egg.png" alt="" />
+              <EggIcon kind={e.item as EggKind} type={e.type} rare={e.tier === 'rare'} size={22} />
               <span>{t(ITEM_NAME[e.item] ?? '알')}{e.type ? ` · ${typeName(e.type)}` : ''}</span>
               <i className="shop-egg-bar"><i style={{ width: `${Math.min(100, (e.steps / e.need) * 100)}%` }} /></i>
               <small>{e.steps}/{e.need}</small>
@@ -143,18 +156,19 @@ const ShopView: React.FC = () => {
             {s.items.map(it => {
               const price = PRICES[it.key]
               return (
-                <li key={it.key} className="shop-item">
-                  <img className="shop-icon" src={it.icon} alt="" draggable={false} />
+                <li key={it.key} className={`shop-item${it.open ? '' : ' soon'}`}>
+                  <ItemIcon item={it} />
                   <div className="shop-text">
                     <b>{t(it.name)}</b>
-                    <span>{t(it.what)}</span>
-                    <small>{t(it.from)}</small>
+                    <span className="shop-what">{t(it.what)}</span>
                   </div>
+                  <div className="shop-card-foot">
                   <Dust n={price} />
                   <button type="button" className={`shop-buy${sure === it.key ? ' confirm' : ''}`} disabled={!it.open || balance < price || busy} onClick={() => start(it.key)} onMouseLeave={() => sure === it.key && setSure(null)}
                     title={!it.open ? t('곧 열려요') : balance < price ? t('별의모래가 {n}개 모자라요', { n: price - balance }) : undefined}>
                     {!it.open ? t('곧 열려요') : sure === it.key ? t('정말 사기') : t('사기')}
                   </button>
+                  </div>
                 </li>
               )
             })}

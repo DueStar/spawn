@@ -3496,6 +3496,8 @@ const FLOWS = {
       await sleep(300)
       if (!(await page.locator('.shop-balance').innerText()).includes('5,234')) bad('no balance at the top')
       if ((await page.locator('.shop-item').count()) !== 12) bad(`${await page.locator('.shop-item').count()} items, want 12`)
+      // (the item art comes from the server, fetched on its first use: wait for it)
+      await page.waitForFunction(() => [...document.querySelectorAll('.shop img')].every(i => i.complete), null, { timeout: 15_000 }).catch(() => {})
       const broken = await page.evaluate(() => [...document.querySelectorAll('.shop img')].filter(i => !i.complete || i.naturalWidth === 0).map(i => i.getAttribute('src')))
       if (broken.length) bad(`pictures not found: ${broken.join(', ')}`)
       if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-tab.png'), animations: 'disabled', caret: 'hide' })

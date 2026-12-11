@@ -36,6 +36,15 @@ const KINDS = new Set(['art', 'art-shiny', 'icon'])
 const PARALLEL = 6
 const BALL_ID = /^[a-z]+-ball$/
 const BALL_SOURCE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items'
+/**
+ * The shop's items (src/components/ShopView.tsx): the games' own item art, the Dream World set (one drawing style, large). Fetched on first use, trimmed and fitted to
+ * ITEM_SIZE so every item shows at one size, kept on this PC; never in the repository (Nintendo's art).
+ */
+export const ITEM_ART = {
+  'rare-candy': 'dream-world/rare-candy', 'fire-stone': 'dream-world/fire-stone', honey: 'dream-world/honey',
+  'star-piece': 'dream-world/star-piece', stardust: 'dream-world/stardust',
+}
+const ITEM_SIZE = 96
 
 /** Crop to the opaque pixels, then scale down (area average) to fit size x size. */
 export function fitPng(buffer, size = SPRITE_SIZE) {
@@ -158,6 +167,27 @@ export function mountSprites(app, { runtimeDir, uiDir, fetchImpl = fetch }) {
     return file
   }
 
+  async function obtainItem(name) {
+    const file = join(cacheDir, 'items', `${name}.png`)
+    if (existsSync(file)) return file
+    const res = await fetchImpl(`${BALL_SOURCE}/${ITEM_ART[name]}.png`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const png = fitPng(Buffer.from(await res.arrayBuffer()), ITEM_SIZE)
+    mkdirSync(join(cacheDir, 'items'), { recursive: true })
+    writeFileSync(file, png)
+    return file
+  }
+  app.get('/sprites/items/:file', async (req, res) => {
+    const m = /^([a-z-]{1,30})\.png$/.exec(req.params.file)
+    if (!m || !Object.hasOwn(ITEM_ART, m[1])) return res.status(404).end()
+    try {
+      res.set('Cache-Control', 'public, max-age=86400').type('png').send(readFileSync(await obtainItem(m[1])))
+    } catch (err) {
+      console.warn(`[sprites] item ${m[1]}: ${err.message}`)
+      res.set('Cache-Control', 'no-store').status(404).end()
+    }
+  })
+
   app.get('/sprites/balls/:file', async (req, res) => {
     const m = /^([a-z-]{1,30})\.png$/.exec(req.params.file)
     if (!m || !BALL_ID.test(m[1])) return res.status(404).end()
@@ -172,5 +202,5 @@ export function mountSprites(app, { runtimeDir, uiDir, fetchImpl = fetch }) {
     }
   })
 
-  return { obtain, obtainBall, cacheDir }
+  return { obtain, obtainBall, obtainItem, cacheDir }
 }

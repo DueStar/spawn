@@ -623,7 +623,7 @@ button.board-item:hover { background: var(--hover); }
 
 /* 별의모래 (src/shop.ts): the balance by the box's count, 여러 마리 놓아주기 and what the last release left */
 .box-dust { display: inline-flex; align-items: center; gap: 2px; }
-.box-dust img { width: 18px; height: 18px; image-rendering: pixelated; }
+.box-dust img, .box-dust svg { width: 16px; height: 16px; object-fit: contain; }
 .box-many-btn { font: inherit; font-size: var(--t-meta); padding: 3px 10px; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
 .box-many-btn:hover { background: var(--hover); color: var(--ink); }
 .box-many-btn.on { background: var(--hover); color: var(--ink); border-color: var(--line-hover); }
