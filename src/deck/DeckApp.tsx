@@ -16,7 +16,8 @@ import '../styles/deck.css'
 import { t } from '../i18n'
 import { bridge, useTerminals, type BoardLayout, type BoardState, type BoardTile, type TerminalInfo } from '../desktop'
 import { trackPointerDrag } from '../pointerDrag'
-import { useWorkMode } from '../settingsStore'
+import { useSettings, useWorkMode } from '../settingsStore'
+import { SessionHeader } from '../components/SessionHeader'
 import { ChatBoundary } from '../components/ChatBoundary'
 import { CloseIcon, MinimizeIcon, TerminalIcon } from '../components/Icons'
 import type { ComposerHandle } from '../components/chat/Composer'
@@ -52,11 +53,14 @@ const Tile: React.FC<{ term: TerminalInfo; fact: BoardTile | undefined; workMode
   const chat = mode === 'chat' && chatOk
   const readOnly = (term.tool ?? 'claude') !== 'claude'
   const composer = useRef<ComposerHandle>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [closing, setClosing] = useState(false)
+  const confirmClose = useSettings().session.confirmClose
   const toTerminal = () => setMode('terminal')
   const back = () => bridge?.deck?.remove(term.id)
   const who = fact?.who ?? { picture: 'glyph' as const, name: fact?.name ?? '' }
   const onHeadDown = (e: React.PointerEvent<HTMLElement>) => {
-    if ((e.target as Element).closest('button, input, textarea')) return
+    if ((e.target as Element).closest('button, input, textarea, .w-sess-head-name')) return
     const el = e.currentTarget, pid = e.pointerId
     el.classList.remove('lifted')
     trackPointerDrag(e, {
@@ -69,18 +73,27 @@ const Tile: React.FC<{ term: TerminalInfo; fact: BoardTile | undefined; workMode
   }
   return (
     <section className={`deck-tile mood-${fact?.state ?? 'idle'}`} data-terminal={term.id} aria-label={fact?.name ?? t('새 세션')}>
+      {/* the main window's header (SessionHeader): name (double-click renames, through the main window), branch,
+          project, the account (read only), 채팅 / 터미널, ↩ and ×; held anywhere else it drags the tile */}
       <header className="deck-tile-head" onPointerDown={onHeadDown} title={t('끌어서 메인 창에 놓으면 돌아가요')}>
-        {who.picture === 'pokemon' && fact?.sprite ? <img className="deck-tile-pic" src={fact.sprite} alt="" draggable={false} /> : <span className="deck-tile-glyph" aria-hidden="true">›_</span>}
-        <span className="deck-tile-name">{fact?.name ?? t('새 세션')}</span>
-        {fact && <span className={`w-pill mood-${fact.state}`}><i className="w-pill-dot" /><span className="w-pill-text">{fact.stateLabel}</span></span>}
-        <span className="deck-grow" />
-        {chatOk && (
-          <span className="deck-lens" role="group" aria-label={t('보기 방식')}>
-            <button type="button" className={chat ? 'on' : undefined} aria-pressed={chat} onClick={() => setMode('chat')} title={t('채팅')}><ChatGlyph /></button>
-            <button type="button" className={!chat ? 'on' : undefined} aria-pressed={!chat} onClick={() => setMode('terminal')} title={t('터미널')}><TerminalIcon size={12} /></button>
-          </span>
-        )}
-        <button type="button" className="deck-icon" onClick={back} title={t('메인 창으로')} aria-label={t('메인 창으로')}><BackGlyph /></button>
+        <SessionHeader
+          parts={{ picture: fact?.picture ?? (who.picture === 'pokemon' ? 'pokemon' : 'glyph'), name: fact?.name ?? null, branch: fact?.branch ?? null, project: fact?.project ?? '' }}
+          sprite={fact?.sprite ?? ''}
+          renaming={renaming}
+          renameValue={fact?.ownName}
+          onRenameStart={() => setRenaming(true)}
+          onRenameCommit={v => { if (!renaming) return; setRenaming(false); if (v.trim() !== (fact?.ownName ?? '')) void bridge?.deck?.rename(term.id, v.trim()) }}
+          onRenameCancel={() => setRenaming(false)}
+          closing={closing}
+          onClose={() => { if (confirmClose && !closing) { setClosing(true); return } setClosing(false); bridge?.terminals.close(term.id) }}
+          onCloseCancel={() => setClosing(false)}
+          lens={chatOk ? { mode: chat ? 'chat' : 'terminal', enabled: true, reason: null, onMode: setMode } : undefined}
+          account={<>
+            {fact && <span className={`w-pill mood-${fact.state}`}><i className="w-pill-dot" /><span className="w-pill-text">{fact.stateLabel}</span></span>}
+            {fact?.account && <span className="w-acsw-chip" title={t('{name} 계정으로 열린 세션', { name: fact.account })}>{fact.account}</span>}
+            <button type="button" className="deck-icon" onClick={back} title={t('메인 창으로')} aria-label={t('메인 창으로')}><BackGlyph /></button>
+          </>}
+        />
       </header>
       <div className="deck-tile-body">
         <Suspense fallback={null}>

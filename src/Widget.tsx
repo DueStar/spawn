@@ -1385,6 +1385,8 @@ const Widget: React.FC = () => {
         project: r.project ?? '', branch: r.branch ?? null,
         who: chatWho({ name: r.name ?? '', sprite: r.sprite ?? '', art: sessionArt(r.sessionId), noPokemon: noPokemon(r) }, workMode),
         control: controlOf(r), mode: effectiveMode(r.terminal, 'window', lensAll), chatOk: lensAvailability(r.terminal, 'window').enabled,
+        picture: parts.picture, ownName: ownName(r) ?? null,
+        account: multiAccounts && (r.terminal.tool ?? 'claude') === 'claude' ? (accountList.find(a => a.id === (r.terminal?.account ?? 'main'))?.label ?? null) : null,
       }
     }
     pushTiles(facts)
@@ -1392,6 +1394,13 @@ const Widget: React.FC = () => {
   // a tile sent back from the board: this window shows that session
   const rowsNow = useRef(withTerminal)
   rowsNow.current = withTerminal
+  // a tile's header renamed on the board: renamed here, as this window's own header does
+  const commitRef = useRef(commitRename)
+  commitRef.current = commitRename
+  useEffect(() => bridge?.deck?.onRename(({ id, name }) => {
+    const r = rowsNow.current.find(x => x.terminal?.id === id)
+    if (r) commitRef.current(r, name)
+  }), [])
   useEffect(() => bridge?.deck?.onBack(id => {
     const r = rowsNow.current.find(x => x.terminal?.id === id)
     if (!r) return

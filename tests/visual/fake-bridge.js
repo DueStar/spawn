@@ -279,7 +279,7 @@
       const tiles = {}
       for (const t of terminals) tiles[t.id] = {
         sessionId: t.sessionId, name: t.title || '새 세션', title: t.title || '', sprite: '', state: t.asking ? 'needs-you' : 'working', stateLabel: t.asking ? '확인 필요' : '일하는 중',
-        project: 'shop-web', branch: 'main', who: { picture: 'glyph', name: t.title || '' },
+        project: 'shop-web', branch: 'main', who: { picture: 'glyph', name: t.title || '' }, picture: 'glyph', ownName: t.title || null, account: shot.deckAccount || null,
         control: { model: 'Opus 5.5', context: { left: 62, tip: '', label: 'HP' }, usage: { fiveHour: 46, weekly: 82 } }, mode: shot.deckMode || 'terminal', chatOk: !!shot.deckMode,
       }
       const states = new Set()
@@ -292,7 +292,8 @@
         focus: () => record('deck.focus', []), close: () => record('deck.close', []), minimize: () => record('deck.minimize', []),
         tiles: (t) => record('deck.tiles', [Object.keys(t)]),
         onState: (fn) => { states.add(fn); return () => states.delete(fn) },
-        onTiles: () => () => {}, onBack: () => () => {},
+        rename: (id, name) => { record('deck.rename', [id, name]); return Promise.resolve({ ok: true }) },
+        onTiles: () => () => {}, onBack: () => () => {}, onRename: () => () => {},
       }
     })(),
     // the usage modal: /usage's rows, after a moment (the hidden Claude Code)

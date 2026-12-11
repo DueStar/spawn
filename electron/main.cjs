@@ -1465,6 +1465,13 @@ function registerTerminalIpc() {
   // a tile sent back (its button, or let go over the main window): the main window shows that session
   const back = (id) => { board.remove(id); if (widgetWin && !widgetWin.isDestroyed()) { widgetWin.webContents.send('deck:back', id); if (!widgetWin.isVisible()) widgetWin.show(); widgetWin.focus() } }
   ipcMain.on('deck:remove', guard((id, e) => { if (typeof id !== 'string') return; if (fromBoard(e)) back(id); else board.remove(id) }))
+  // a tile's header renamed: the main window runs it as its own header does (title, and /rename for Claude Code)
+  ipcMain.handle('deck:rename', guard((p, e) => {
+    if (!fromBoard(e) || typeof p?.id !== 'string' || !board.state().ids.includes(p.id)) return { ok: false }
+    if (!widgetWin || widgetWin.isDestroyed()) return { ok: false }
+    widgetWin.webContents.send('deck:rename', { id: p.id, name: String(p.name ?? '').slice(0, 40) })
+    return { ok: true }
+  }))
   ipcMain.handle('deck:dropped', guard((p, e) => {
     if (!fromBoard(e) || typeof p?.id !== 'string') return false
     const m = widgetWin && !widgetWin.isDestroyed() && widgetWin.isVisible() ? widgetWin.getBounds() : null

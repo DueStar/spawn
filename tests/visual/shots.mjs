@@ -3609,6 +3609,47 @@ const FLOWS = {
     return problems
   },
 
+  'deck-tile-head': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { page: 'deck', extra: { deckIds: ['t1', 't2'], deckAccount: '개인' } })
+      const { page } = app
+      await page.goto(`${BASE}/?deck`)
+      await page.waitForSelector('.deck-tile .w-sess-head', { timeout: 15_000 })
+      const tile = page.locator('.deck-tile').first()
+      const id = await tile.getAttribute('data-terminal')
+      if (!(await tile.locator('.w-sess-head-name').count())) bad('no session name in the tile header')
+      if ((await tile.locator('.w-acsw-chip').innerText().catch(() => '')).trim() !== '개인') bad('no account chip (read only) in the tile header')
+      if (!(await tile.locator('.w-sess-head-branch').count())) bad('no branch in a wide tile header')
+      // rename: double-click, type, Enter → the main window is asked (it types /rename as its own header does)
+      await tile.locator('.w-sess-head-name').dblclick()
+      await tile.locator('.w-sess-head-rename').fill('결제 고치기')
+      await tile.locator('.w-sess-head-rename').press('Enter')
+      await sleep(150)
+      const renames = await page.evaluate(() => window.__CALLS__.filter(c => c.fn === 'deck.rename').map(c => c.args))
+      if (JSON.stringify(renames) !== JSON.stringify([[id, '결제 고치기']])) bad(`deck.rename got ${JSON.stringify(renames)}`)
+      // close: × asks once more (설정 › 세션 닫기 전 확인, on by default), then closes that terminal
+      await tile.locator('.w-sess-head-close').click()
+      if ((await tile.locator('.w-sess-head-close').innerText()).trim() !== '닫기') bad('the first × did not ask')
+      if (await page.evaluate(() => window.__CALLS__.some(c => c.fn === 'close'))) bad('closed on the first ×')
+      await tile.locator('.w-sess-head-close').click()
+      await sleep(150)
+      const closes = await page.evaluate(() => window.__CALLS__.filter(c => c.fn === 'close').map(c => c.args[0]))
+      if (JSON.stringify(closes) !== JSON.stringify([id])) bad(`terminals.close got ${JSON.stringify(closes)}`)
+      // ↩ still sends it back
+      await page.locator('.deck-tile').nth(1).locator('.deck-icon').click()
+      if (!(await page.evaluate(() => window.__CALLS__.some(c => c.fn === 'deck.remove')))) bad('↩ did not send the tile back')
+      // a narrow tile: no branch or project, the name and the buttons stay
+      await page.setViewportSize({ width: 330, height: 700 })
+      await sleep(300)
+      if (await page.locator('.deck-tile').first().locator('.w-sess-head-branch').isVisible().catch(() => false)) bad('a narrow tile still shows the branch')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-deck-tile-head.png'), animations: 'disabled', caret: 'hide' })
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+
   'pane-place': async ({ browser, opts }) => {
     const problems = []
     const bad = m => problems.push(m)

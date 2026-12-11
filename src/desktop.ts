@@ -205,6 +205,8 @@ interface spawnBridge {
     onState(fn: (s: BoardState) => void): () => void
     onTiles(fn: (t: Record<string, BoardTile>) => void): () => void
     onBack(fn: (id: string) => void): () => void
+    rename(id: string, name: string): Promise<{ ok: boolean }>
+    onRename(fn: (p: { id: string; name: string }) => void): () => void
   }
   /** The usage modal's per-model weeks, read from Claude Code's own /usage (electron/usageProbe.cjs) */
   usage?: { probe(account: string): Promise<UsageProbe> }
@@ -308,6 +310,12 @@ export interface BoardTile {
   control: import('./components/chat/ControlRow').ComposerControl
   mode: 'chat' | 'terminal'
   chatOk: boolean
+  /** the header's picture rule (sessionHeaderParts) */
+  picture?: 'pokemon' | 'glyph' | 'shell'
+  /** what the rename box starts with: the session's own name */
+  ownName?: string | null
+  /** with several accounts: the account's name (read only on the board) */
+  account?: string | null
 }
 
 /** /usage's rows: Current session, Current week (all models), Current week (<model>) */

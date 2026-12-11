@@ -168,6 +168,9 @@ contextBridge.exposeInMainWorld('spawn', {
     onState: (fn) => on('deck:state', fn),
     onTiles: (fn) => on('deck:tiles', fn),
     onBack: (fn) => on('deck:back', fn),
+    // a tile's header renamed (the board asks; the main window renames)
+    rename: (id, name) => ipcRenderer.invoke('deck:rename', { id: String(id), name: String(name ?? '') }),
+    onRename: (fn) => on('deck:rename', fn),
   },
   // the usage modal's per-model weeks (electron/usageProbe.cjs)
   usage: {
