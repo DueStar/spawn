@@ -159,6 +159,8 @@ Before: npx vite build   (the harness reads dist/, it never builds)
                    chat-ask-timeout  a timed-out card: no buttons, its words, 터미널에서 답하기 flips
                    chat-ask-terminal-first  chat.answer refused (gone) → 보내지 못했어요 · 터미널에서 답해 주세요; gone with the next status
                    chat-question  chat.visible(id) at mount; the options as buttons; Tab, Tab, Enter → option 1
+                   chat-ask-multi  a multi-select: the question once; words begun let go of the tick, a tick after them stays;
+                              a status update keeps the card's state; 보내기 sends tick + words
                    chat-question-hidden  the flip to 터미널 → chat.visible(null); a card handed to the terminal is read-only
                    chat-question-flip  터미널 / 채팅 three times, then the question from the screen (2.1.328's) answers
                    chat-plan  read-only: no answer button, 더 보기, 터미널에서 답하기 flips
@@ -4638,6 +4640,53 @@ const FLOWS = {
       await sleep(200)
       const a = await callsOf(page, 'chat.answer')
       if (a.length !== 1 || a[0].args[0].choice !== 'option' || a[0].args[0].option !== 1 || a[0].args[0].holdId !== 'hold0question') bad(`the second option: ${JSON.stringify(a.map(x => x.args[0]))}`)
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+
+  /**
+   * A multi-select question (2026-12-11): a box ticked, then words begun in 직접 입력 (Korean through the IME's
+   * insertText) let go of the tick, and a status update in between keeps the card's state; a box ticked after the
+   * words is added to them, and more typing keeps it; the composer gets none of the words; 보내기 sends tick + words
+   */
+  'chat-ask-multi': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat-ask-multi' })
+      const { page } = app
+      const id = await firstTerm(page)
+      const shot = async (name, el) => { if (opts?.out) await (el ?? page).screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+      const card = page.locator('.chat-answer .chat-card')
+      const opt = i => page.locator('.chat-answer .chat-card-opt').nth(i)
+      const field = page.locator('.chat-answer .chat-card-field')
+      await page.waitForSelector('.chat-answer .chat-card-opt', { timeout: 15_000 })
+      await sleep(1000)
+      await shot('ask-multi-0.png', card)
+      const texts = await card.innerText()
+      if (texts.split('무엇을 함께 할까요?').length - 1 !== 1) bad('the question text is shown more than once')
+      await opt(0).click()
+      // (the card's status comes again while the user is on it: nothing they did is lost)
+      await pushStatus(page, id, { state: 'working', since: fixture.NOW - 60_000, asks: [chatFixture.ASKS.multi()] })
+      if (await opt(0).getAttribute('aria-pressed') !== 'true') bad('a status update dropped the tick')
+      await field.click()
+      await page.keyboard.insertText('메모도')
+      await sleep(100)
+      if (await opt(0).getAttribute('aria-pressed') !== 'false') bad('words begun did not let go of the tick')
+      await opt(1).click()
+      await field.click()
+      await page.keyboard.type(' ok')
+      await sleep(150)
+      if (await field.inputValue() !== '메모도 ok') bad(`the field holds ${JSON.stringify(await field.inputValue())}`)
+      if (await opt(1).getAttribute('aria-pressed') !== 'true') bad('a tick after the words went when they were edited')
+      const composer = await page.locator('.chat-composer textarea').first().inputValue().catch(() => '')
+      if (composer.includes('메모') || composer.includes('ok')) bad(`the composer took the words: ${JSON.stringify(composer)}`)
+      await shot('ask-multi-1.png', card)
+      await page.locator('.chat-answer .chat-card-acts button', { hasText: '보내기' }).click()
+      await sleep(200)
+      const got = (await callsOf(page, 'chat.answer')).map(x => x.args[0])
+      if (got.length !== 1 || got[0].choice !== 'options' || JSON.stringify(got[0].picks) !== '[[1]]' || JSON.stringify(got[0].other) !== '["메모도 ok"]') bad(`sent: ${JSON.stringify(got)}`)
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },

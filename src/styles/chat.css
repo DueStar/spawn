@@ -559,6 +559,8 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-card-opt.pick.multi .chat-card-mark { border-radius: var(--r-xs); }
 .chat-card-opt.pick.on { border-color: var(--ink-2); background: var(--hover); }
 .chat-card-opt.pick.on .chat-card-mark { border-color: var(--ink); background: var(--ink); box-shadow: inset 0 0 0 2px var(--card); }
+/* a pick's description and preview under its label, past the mark (12px + the 8px gap) */
+.chat-card-opt.pick .chat-card-optdesc, .chat-card-opt.pick .chat-card-optpre { margin-left: 20px; }
 /* the model and the mode as menus: the item a quiet button, its menu opening above it */
 .chat-ctrl-anchor { position: relative; display: inline-flex; min-width: 0; }
 .chat-ctrl-item.btn { font: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-s); cursor: pointer; }
@@ -609,7 +611,7 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 .chat-card-field { flex: 1; min-width: 0; height: 30px; padding: 0 10px; box-sizing: border-box; font: inherit; font-size: var(--t-ui); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-s); outline: none; }
 .chat-card-field:focus { border-color: var(--line-hover); }
 /* a question's 직접 입력 (free text): its last option, a label and a field (Claude Code's "Other" row) */
-.chat-card-words.chat-card-other { align-items: center; margin-top: 0; width: 100%; }
+.chat-card-words.chat-card-other { align-items: center; margin-top: 0; width: 100%; box-sizing: border-box; padding-left: 13px; }
 .chat-card-otherlabel { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: var(--t-ui); color: var(--ink-2); }
 .chat-card-otherlabel > span:not(.chat-card-mark) { flex: none; }
 .chat-card-mark.multi { border-radius: var(--r-xs); }

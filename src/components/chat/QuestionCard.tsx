@@ -9,6 +9,8 @@
  * 직접 입력 (free text): Claude Code's dialog always ends a question's options with its "Other" row, where the user
  * types their own answer. Here it is the last option of each question, with a field: one question's own words are its
  * answer (alone, in a single-select; after the picks, in a multi-select), sent as the terminal's dialog would send them.
+ * Words begun in an empty field let go of what was ticked (2026-12-11: the user read ticks left beside their words as
+ * the words not counting); a box ticked after them is added to them.
  */
 
 import React, { useState } from 'react'
@@ -67,9 +69,12 @@ export const QuestionCard: React.FC<CardProps> = ({ card, local, shownAt, onAnsw
     // (a single-select's option and its own words are one answer or the other)
     if (!qs[qi].multiSelect) setWords(cur => cur.map((w, i) => (i === qi ? '' : w)))
   }
+  // words begun in an empty field are the answer instead of the picks, in a multi-select too (the user's own words
+  // replace what was ticked); a box ticked after the words keeps both, and editing words already there keeps the ticks
   const setWord = (qi: number, v: string) => {
+    const began = !words[qi]?.trim() && !!v.trim()
     setWords(cur => cur.map((w, i) => (i === qi ? v : w)))
-    if (v.trim() && !qs[qi].multiSelect) setPicks(cur => cur.map((p, i) => (i === qi ? [] : p)))
+    if (began) setPicks(cur => cur.map((p, i) => (i === qi ? [] : p)))
   }
   const own = (qi: number) => (words[qi]?.trim() ? words[qi] : null)
   const ready = picks.length === qs.length && picks.every((p, i) => p.length > 0 || own(i) !== null)
@@ -108,11 +113,14 @@ export const QuestionCard: React.FC<CardProps> = ({ card, local, shownAt, onAnsw
         </div>
       ) : qs.map((x, qi) => (
         <div key={qi} className="chat-card-q" role="group" aria-label={x.text}>
-          {(qs.length > 1 || x.multiSelect) && (
+          {qs.length > 1 ? (
             <p className="chat-card-qtext">
               {x.header && <b><Exact text={x.header} /> · </b>}<Exact text={x.text} />
               {x.multiSelect && <span className="chat-card-qmulti"> · {t('여러 개 고를 수 있어요')}</span>}
             </p>
+          ) : x.multiSelect && (
+            // (one question: the card's title is already its text, so only how many may be picked)
+            <p className="chat-card-qtext chat-card-qmulti">{t('여러 개 고를 수 있어요')}</p>
           )}
           <div className="chat-card-opts">
             {x.options.map((o, oi) => {
