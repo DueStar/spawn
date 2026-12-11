@@ -159,6 +159,24 @@ describe('the mapping table (through the lens)', () => {
     expect(updates.every(u => u.id === T1)).toBe(true)
   })
 
+  it('Remote Control (remote): read from the conversation, and asking it never takes the /clear from the open view', async () => {
+    const { lens, updates, transcript, link, run } = setup()
+    link(T1, SID(901))
+    const bridge = JSON.stringify({ type: 'bridge-session', sessionId: SID(901), bridgeSessionId: 'cse_01FixtureBridge0001', lastSequenceNum: 0 })
+    writeFileSync(transcript(SID(901)), bridge + '\n' + fixture('basic.jsonl'))
+    lens.setTerminals([term(T1)])
+    lens.open(T1)
+    await run(20)
+    expect(await lens.remote(T1)).toEqual({ ok: true, state: 'on', url: 'https://claude.ai/code/session_01FixtureBridge0001' })
+    // /clear: the link changes; the pill asks first, and the view still moves to the new conversation without a prompt
+    link(T1, SID(902))
+    writeFileSync(transcript(SID(902)), firstLines('tools.jsonl', t => t.includes('"type":"user"')))
+    expect(await lens.remote(T1)).toEqual({ ok: true, state: 'unknown' })
+    await run(3000)
+    expect(resetsOf(updates)).toHaveLength(2)
+    expect(await lens.remote('nope')).toEqual({ ok: false })
+  })
+
   it('an unknown session: no terminal, no update', async () => {
     const { lens, updates, run } = setup()
     lens.setTerminals([term(T1)])

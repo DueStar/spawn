@@ -1793,7 +1793,7 @@ function createLens({
     if (r && r.running) return r.running
     if (!r) { r = { conv: null, path: null, offset: 0, rest: '', tracker: null, running: null }; remotes.set(id, r) }
     const run = (async () => {
-      followLink(t)
+      // (the link file read on its own: followLink is the view's, its change is what switches an open view)
       const conv = conversationOf(t, readLink)
       if (r.conv !== conv || !r.path) {
         const file = await findTranscript(conv, roots, fs)

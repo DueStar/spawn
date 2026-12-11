@@ -25,7 +25,7 @@ const NOTE_MS = 5000
 /** What a refused click says */
 function noteOf(r: ToggleResult): string | null {
   if (r.ok) return null
-  if (r.why === 'panel') return '원격 제어 창이 열렸어요. 거기서 Disconnect this session을 골라 주세요'
+  if (r.why === 'panel') return '/rc를 보냈지만 끄는 줄을 찾지 못했어요. 터미널이나 채팅의 원격 제어 창에서 Disconnect this session을 골라 주세요'
   const reason = r.send.ok ? null : r.send.reason
   if (reason === 'prompt-busy') return '입력 줄에 글이 있어서 보내지 않았어요. 비운 뒤 다시 눌러 주세요'
   if (reason === 'waiting') return '답을 기다리는 질문이 있어서 보내지 않았어요'
@@ -65,7 +65,7 @@ export const RemoteChip: React.FC<{ id: string; name: string | null }> = ({ id, 
 
   const click = async () => {
     const chat = bridge?.chat
-    if (busy || !chat || !rc) return
+    if (busy || !chat) return
     setBusy(true)
     setNote(null)
     const deps: SendDeps = {
@@ -80,7 +80,7 @@ export const RemoteChip: React.FC<{ id: string; name: string | null }> = ({ id, 
       baseline: 0,
     }
     try {
-      const r = rc.state === 'on'
+      const r = rc?.state === 'on'
         ? await turnOff(id, deps, {
           key: async k => { try { return (await chat.dialogKey({ id, key: k })).ok } catch { return false } },
           paste: async text => { try { return (await chat.dialogKey({ id, key: 'text', text })).ok } catch { return false } },
@@ -93,16 +93,17 @@ export const RemoteChip: React.FC<{ id: string; name: string | null }> = ({ id, 
     } finally { if (alive.current) setBusy(false) }
   }
 
-  if (!rc) return null
-  const on = rc.state === 'on'
-  const why = rc.state === 'off' ? reasonWords(rc.reason) : null
+  // (until the first answer: unknown, so the pill never pops in late on a long transcript)
+  const rcNow: RemoteState = rc ?? { state: 'unknown' }
+  const on = rcNow.state === 'on'
+  const why = rcNow.state === 'off' ? reasonWords(rcNow.reason) : null
   const title = busy ? t('원격 제어를 바꾸는 중…')
-    : on ? `${t('원격 제어 켜짐 · 누르면 꺼요')}${rc.url ? `\n${rc.url}` : ''}`
-    : rc.state === 'off' ? `${t('원격 제어 꺼짐 · 누르면 켜요')}${why ? `\n${t(why)}` : ''}`
+    : rcNow.state === 'on' ? `${t('원격 제어 켜짐 · 누르면 꺼요')}${rcNow.url ? `\n${rcNow.url}` : ''}`
+    : rcNow.state === 'off' ? `${t('원격 제어 꺼짐 · 누르면 켜요')}${why ? `\n${t(why)}` : ''}`
     : t('원격 제어 상태를 아직 몰라요 · 누르면 켜요')
   return (
     <div className="w-remote">
-      <button type="button" className={`w-remote-btn ${rc.state}${busy ? ' busy' : ''}`} aria-pressed={on} aria-busy={busy || undefined}
+      <button type="button" className={`w-remote-btn ${rcNow.state}${busy ? ' busy' : ''}`} aria-pressed={on} aria-busy={busy || undefined}
         title={title} aria-label={title} onClick={() => { void click() }}>
         <RemoteIcon size={13} />
         <i className="w-remote-dot" aria-hidden="true" />
