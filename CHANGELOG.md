@@ -2,6 +2,13 @@
 
 ## spawn
 
+### 1.13.0
+- 상점 탭이 생겼어요. 박스에서 포켓몬을 놓아주면 별의모래를 남기고(등급이 높을수록, 색이 다르면 더 많이), 걷다가 줍거나 도망친 포켓몬이 조금 떨어뜨리기도 해요. 박스에서 여러 마리를 골라 한꺼번에 놓아줄 수 있고, "겹친 포켓몬 고르기"로 중복만 고를 수 있어요.
+- 상점에서 파는 것: 이상한사탕, 평온의방울, 하트비늘(기술 떠올리기, 배틀에서도 그 기술을 써요), 볼 고르기, 반짝파워, 진화의 돌 10종과 진화 도구(사과·항아리·갑옷·대장의징표 등), 타입별 만남파워, 알(무작위·일반·희귀·타입별, 세션이 일하면 부화), 무한의피리(다음 야생 만남에 준전설), 굴레의항아리(고른 전설이 다음 야생 만남에), 이상한소포(고른 환상의 포켓몬).
+- 진화가 본가처럼 바뀌었어요. 돌·도구로 진화하는 포켓몬은 그 아이템으로만 진화하고(Lv.30/40 자동 진화는 없어요), 성별·기술·친밀도 조건도 본가대로예요.
+- 세션 보드의 칸마다 세션 제목 줄이 붙어서 이름 바꾸기·닫기·계정 확인을 보드에서 바로 해요.
+- 오늘 할 일에서 Gmail·캘린더가 "인증 필요"로 나오면 그 자리에서 로그인을 시작할 수 있어요.
+
 ### 1.12.2
 - 내가 보낸 긴 메시지(12줄 또는 700자 넘게)는 채팅에서 앞부분만 보이고 흐려져요. 아래 "전체 보기 · N줄"을 누르면 펼쳐져요. 붙여 넣은 긴 로그가 앞뒤 대화를 덮지 않아요.
 - 앱을 다시 켜면 세션 보드가 띄워 둔 세션과 함께 돌아와요. 전에는 다시 켜면 보드가 비어 있었어요. 셸 탭도 다시 열릴 때 자기 자리를 찾아가요.
@@ -639,6 +646,13 @@
 
 ## spawn (English)
 
+### 1.13.0
+- A Shop tab. Releasing a Pokémon from the box leaves Stardust (more for a higher tier or a shiny); a little also turns up on the way, and one that gets away may drop some. Several can be released at once, and "pick the repeats" picks only the duplicates.
+- The shop sells: Rare Candy, Soothe Bell, Heart Scale (Move Reminder; the move is used in battle too), a chosen ball, Sparkling Power, the 10 evolution stones and other evolution items (apples, pots, armor, Leader’s Crest…), Encounter Power by type, eggs (random, common, rare, by type; they hatch as sessions work), Eon Flute (a sub-legendary at the next wild meeting), Prison Bottle (a chosen legendary at the next wild meeting), Mystery Gift (a chosen mythical).
+- Evolutions work as in the main games: stone and item evolutions only with the item (no more Lv.30/40), and gender, move and friendship conditions as the games have them.
+- Each tile on the session board has the session header: rename, close and see the account right there.
+- When Today shows Gmail or Calendar as needing sign-in, the sign-in can be started from there.
+
 ### 1.12.2
 - A long message you sent (over 12 lines or 700 characters) shows only its start, fading out, in the chat; "Show all · N lines" opens it. A pasted log no longer buries the turns around it.
 - The session board comes back with its sessions when the app starts again; before, it came back empty. A shell tab reopened at start finds its place too.
@@ -1135,6 +1149,13 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.0
+- ショップタブ。ボックスのポケモンを逃がすと ほしのすなが残ります（ランクが高いほど、色違いならもっと）。歩いていて拾ったり、逃げたポケモンが少し落とすこともあります。複数まとめて逃がせて、「重複を選ぶ」でダブりだけ選べます。
+- ショップの品: ふしぎなアメ、やすらぎのすず、ハートのウロコ（技思い出し。バトルでもその技を使います）、ボール選び、かがやきパワー、進化の石10種と進化の道具（りんご・ポット・ヨロイ・かしらのしるしなど）、タイプ別の出会いパワー、タマゴ（ランダム・通常・レア・タイプ別。セッションが働くと孵化）、むげんのふえ（次の野生の出会いに準伝説）、いましめのツボ（選んだ伝説が次の野生の出会いに）、ふしぎなおくりもの（選んだ幻のポケモン）。
+- 進化が本編どおりに。石・道具で進化するポケモンはその道具でだけ進化し（Lv.30/40の自動進化はなし）、性別・技・なつき度の条件も本編どおりです。
+- セッションボードの各タイルにセッションの見出しが付き、名前の変更・閉じる・アカウントの確認がボードでできます。
+- 今日のやることで Gmail・カレンダーが「認証が必要」と出たら、その場でログインを始められます。
 
 ### 1.12.2
 - 自分が送った長いメッセージ(12 行または 700 文字超)は、チャットで冒頭だけがフェードして表示されます。「すべて表示 · N行」で開けます。貼り付けた長いログが前後の会話を埋めなくなりました。
