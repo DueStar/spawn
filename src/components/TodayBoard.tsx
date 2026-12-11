@@ -79,7 +79,10 @@ export const TodayBoard: React.FC = () => {
                 <h3>{t(TITLE[s])}{state === 'connected' && items.length > 0 && <span className="board-n">{items.length}</span>}</h3>
                 {state !== 'connected'
                   ? <p className="board-off">{state === 'needs-auth' ? t('인증 필요') : t('연결된 앱 없음')}
-                    <button type="button" className="board-link" onClick={() => void bridge?.connections?.openSettings()}>{t('연결하기')}</button></p>
+                    {state === 'needs-auth'
+                      // signing in finishes in a live Claude Code: a tab opens under that account with /mcp typed (src/Widget.tsx)
+                      ? <button type="button" className="board-link" title={t('Claude Code 탭에서 /mcp로 연결해요. 브라우저에서 허용한 뒤 새로고침하세요')} onClick={() => window.dispatchEvent(new CustomEvent('spawn:mcp-auth', { detail: { account: last.account ?? st.account } }))}>{t('연결하기')}</button>
+                      : <button type="button" className="board-link" onClick={() => void bridge?.connections?.openSettings()}>{t('연결하기')}</button>}</p>
                   : !last.ok ? null
                   : items.length === 0 ? <p className="board-off">{t(EMPTY[s])}</p>
                   : <ul>{items.map((it, n) => {

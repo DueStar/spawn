@@ -3161,6 +3161,13 @@ const FLOWS = {
       const offs = await page.locator('.board-off').allInnerTexts()
       if (!offs.some(x => x.includes('인증 필요')) || !offs.some(x => x.includes('연결된 앱 없음'))) bad(`the off sections say ${offs.join(' / ')}`)
       if ((await page.locator('.board-item').count()) !== 3) bad('want 3 items')
+      // 인증 필요 › 연결하기: a Claude Code tab under the board's account (/mcp then typed there); 연결된 앱 없음 › claude.ai's settings
+      await page.locator('.board-sec', { hasText: '일정' }).locator('.board-link').click()
+      await sleep(200)
+      const made = (await calls(page)).filter(x => x.fn === 'create').map(x => x.args[0])
+      if (!made.some(o => o && o.tool === 'claude' && o.account === 'main')) bad(`연결하기 on 인증 필요 made ${JSON.stringify(made)}`)
+      await tab.click()
+      await page.waitForSelector('.board-grid', { timeout: 10_000 })
       await page.locator('button.board-item').first().click()
       if (!(await calls(page)).some(x => x.fn === 'today.open')) bad('a linked item did not open')
       // 업무 모드: the tab stays

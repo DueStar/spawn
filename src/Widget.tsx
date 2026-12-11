@@ -468,6 +468,8 @@ const Widget: React.FC = () => {
   }, [])
   // A new session name also becomes Claude Code's own name for it (/rename), sent when Claude is free
   const pendingRename = useRef(new Map<string, string>())
+  // a slash command a tab opened for it waits to type (오늘 할 일 › 연결하기: /mcp), terminal id → text
+  const pendingCommand = useRef(new Map<string, string>())
   const [mode, setModeState] = useState<WidgetMode>(modeFromUrl)
   const expanded = mode !== 'widget'
   const [viewState, setViewState] = useState<View>(() => readCarry().view ?? 'terminal')
@@ -695,6 +697,23 @@ const Widget: React.FC = () => {
       renameTriedAt.current.set(id, Date.now())
       pendingRename.current.delete(id)
       renameNow(id, name)
+    }
+  })
+  // queued commands (pendingCommand): typed only into an empty prompt row of a free session, as /rename is; tried
+  // at most once a second; gone with its terminal
+  const commandTriedAt = useRef(new Map<string, number>())
+  useEffect(() => {
+    for (const [id, text] of pendingCommand.current) {
+      const r = rows.find(x => x.terminal?.id === id)
+      if (r?.terminal?.status === 'exited') { pendingCommand.current.delete(id); continue }
+      if (!r || !isFree(r)) continue
+      if (Date.now() - (commandTriedAt.current.get(id) ?? 0) < RENAME_RETRY_MS) continue
+      commandTriedAt.current.set(id, Date.now())
+      if (!renameReady(promptRow(termText(id), termDim(id)))) continue
+      pendingCommand.current.delete(id)
+      void bridge?.terminals.send(id, text).then(res => {
+        if (res && !res.ok && (res.reason === 'busy' || res.reason === 'typing')) pendingCommand.current.set(id, text)
+      }, () => {})
     }
   })
   /**
@@ -1544,6 +1563,23 @@ const Widget: React.FC = () => {
     }
     window.addEventListener('spawn:account-login', onLogin)
     return () => window.removeEventListener('spawn:account-login', onLogin)
+  }, [])
+  // 오늘 할 일 › 인증 필요 › 연결하기: a Claude Code tab under that account, /mcp typed once its prompt is empty (the
+  // browser's sign-in finishes in a live Claude Code only; claude -p has gone by then)
+  useEffect(() => {
+    const onAuth = (e: Event) => {
+      const account = (e as CustomEvent<{ account?: string }>).detail?.account
+      if (!bridge || typeof account !== 'string') return
+      void bridge.terminals.create({ tool: 'claude', account }).then(r => {
+        if ('error' in r) { setNote(t('세션을 열 수 없어요: {error}', { error: r.error })); return }
+        pendingCommand.current.set(r.id, '/mcp')
+        setTarget(r.sessionId)
+        setView('terminal')
+        setExpanded(true)
+      })
+    }
+    window.addEventListener('spawn:mcp-auth', onAuth)
+    return () => window.removeEventListener('spawn:mcp-auth', onAuth)
   }, [])
   const openShell = async (): Promise<boolean> => {
     if (!bridge) return false
