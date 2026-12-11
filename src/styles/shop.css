@@ -1,0 +1,21 @@
+/* 상점 (src/components/ShopView.tsx): one column of shelves, a row per item */
+.shop { max-width: 760px; margin: 0 auto; padding: 16px 20px 32px; display: flex; flex-direction: column; gap: 14px; }
+.shop-head { display: flex; align-items: center; gap: 10px; }
+.shop-title { font-size: var(--t-head); font-weight: var(--w-name); color: var(--ink); margin: 0; }
+.shop-balance { margin-left: auto; padding: 3px 10px 3px 6px; border-radius: var(--r-m); background: var(--hover); font-weight: var(--w-name); color: var(--ink); }
+.shop-dust { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--t-ui); }
+.shop-dust img { width: 20px; height: 20px; image-rendering: pixelated; }
+.shop-how { margin: -6px 0 0; color: var(--ink-3); font-size: var(--t-meta); }
+.shop-shelf h3 { margin: 0 0 6px; font-size: var(--t-meta); font-weight: var(--w-name); color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; }
+.shop-shelf h3 small { font-weight: var(--w-body); color: var(--ink-3); }
+.shop-shelf ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.shop-item + .shop-item { border-top: 1px solid var(--line); }
+.shop-icon { width: 30px; height: 30px; flex: none; image-rendering: pixelated; object-fit: contain; }
+.shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.shop-text b { font-size: var(--t-ui); font-weight: var(--w-name); color: var(--ink); }
+.shop-text span { font-size: var(--t-meta); color: var(--ink-2); }
+.shop-text small { font-size: var(--t-meta); color: var(--ink-3); }
+.shop-buy { flex: none; min-width: 72px; font: inherit; font-size: var(--t-meta); font-weight: var(--w-name); padding: 5px 10px; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
+.shop-buy:hover:not(:disabled) { background: var(--hover); border-color: var(--line-hover); }
+.shop-buy:disabled { color: var(--ink-3); cursor: default; }

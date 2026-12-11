@@ -18,6 +18,7 @@ import './styles/terminal.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
 import './styles/pokedex.css'
+import './styles/shop.css'
 import { useAgentSocket } from './hooks/useAgentSocket'
 import { serverWsUrl } from './serverUrl'
 import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatResetFull, usageTone, limitNow, type SessionStatus, type CodexWindow } from './meters'
@@ -57,7 +58,7 @@ import type { ComposerControl, ComposerHandle } from './components/chat/Composer
 import { ChatBoundary } from './components/ChatBoundary'
 import { TodayBoard } from './components/TodayBoard'
 import { DesignButton } from './components/DesignButton'
-import { BranchIcon, ChecklistIcon, BoxIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
+import { BranchIcon, ChecklistIcon, BoxIcon, ShopIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
 // The views and the terminal (xterm) are their own chunks: the widget's first
 // paint needs none of them. They are fetched right after it (preloadViews), so
 // opening one later does not wait.
@@ -66,12 +67,14 @@ const loadDex = () => import('./components/PokedexView')
 const loadBox = () => import('./components/BoxView')
 const loadToday = () => import('./components/TodayLog')
 const loadRank = () => import('./components/LeaderboardView')
+const loadShop = () => import('./components/ShopView')
 const TerminalView = lazy(() => loadTerminal().then(m => ({ default: m.TerminalView })))
 const ResumePicker = lazy(() => loadTerminal().then(m => ({ default: m.ResumePicker })))
 const PokedexView = lazy(loadDex)
 const BoxView = lazy(loadBox)
 const TodayLog = lazy(loadToday)
 const LeaderboardView = lazy(loadRank)
+const ShopView = lazy(loadShop)
 // The chat view (only while it is on, and only when a session is shown as chat: off, it never loads)
 const ChatView = lazy(() => import('./components/ChatView'))
 // the chat view's composer: loaded only with the chat view
@@ -83,7 +86,7 @@ const ChangesButton = lazy(() => loadChanges().then(m => ({ default: m.ChangesBu
 // 보기 정도 (기본 / 생각 포함 / 전부): in the header only while the chat is shown
 const DensityMenu = lazy(() => import('./components/chat/DensityMenu'))
 function preloadViews() {
-  const go = () => { for (const load of [loadTerminal, loadDex, loadBox, loadToday, loadRank]) load().catch(() => {}) }
+  const go = () => { for (const load of [loadTerminal, loadDex, loadBox, loadToday, loadRank, loadShop]) load().catch(() => {}) }
   if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 2000 })
   else setTimeout(go, 500)
 }
@@ -2138,6 +2141,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               {!workMode && <>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'dex' ? ' on' : ''}`} onClick={() => setView('dex')} title={t('도감 ({key})', { key: modCombo('2') })} aria-label={t('도감')}><DexIcon size={14} />{!viewsCompact && t('도감')}{hasNew && <span className="w-new-dot" aria-label={t('새로 잡은 포켓몬')} />}</button>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'box' ? ' on' : ''}`} onClick={() => setView('box')} title={t('박스 ({key})', { key: modCombo('3') })} aria-label={t('박스')}><BoxIcon size={14} />{!viewsCompact && t('박스')}</button>
+              <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'shop' ? ' on' : ''}`} onClick={() => setView('shop')} title={t('상점')} aria-label={t('상점')}><ShopIcon size={14} />{!viewsCompact && t('상점')}</button>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'today' ? ' on' : ''}`} onClick={() => setView('today')} title={t('기록 ({key})', { key: modCombo('4') })} aria-label={t('기록')}><TodayIcon size={14} />{!viewsCompact && t('기록')}</button>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'rank' ? ' on' : ''}`} onClick={() => setView('rank')} title={t('랭킹 ({key})', { key: modCombo('5') })} aria-label={t('랭킹')}><RankIcon size={14} />{!viewsCompact && t('랭킹')}</button>
               </>}
@@ -2271,6 +2275,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           <Suspense fallback={null}>
             {view === 'dex' && <div className="w-dex-body"><PokedexView /></div>}
             {view === 'box' && <div className="w-dex-body"><BoxView /></div>}
+            {view === 'shop' && <div className="w-dex-body"><ShopView /></div>}
             {view === 'today' && <div className="w-dex-body"><TodayLog /></div>}
             {view === 'board' && <div className="w-dex-body"><TodayBoard /></div>}
             {view === 'rank' && <div className="w-dex-body"><LeaderboardView /></div>}

@@ -14,6 +14,7 @@ import React, { useState } from 'react'
 // (one module per icon: the whole set is 3000+ icons, which a test or a build should never load)
 import type { Icon as PhIcon } from '@phosphor-icons/react/dist/lib/types'
 import { AppWindowIcon as AppWindow } from '@phosphor-icons/react/dist/csr/AppWindow'
+import { StorefrontIcon as Storefront } from '@phosphor-icons/react/dist/csr/Storefront'
 import { ArrowClockwiseIcon as ArrowClockwise } from '@phosphor-icons/react/dist/csr/ArrowClockwise'
 import { ArrowLineDownIcon as ArrowLineDown } from '@phosphor-icons/react/dist/csr/ArrowLineDown'
 import { ArrowsLeftRightIcon as ArrowsLeftRight } from '@phosphor-icons/react/dist/csr/ArrowsLeftRight'
@@ -74,6 +75,8 @@ export const TerminalIcon = ph(Terminal)
 export const DexIcon = ph(BookOpen)
 /** The PC box */
 export const BoxIcon = ph(Package)
+/** 상점 (ShopView) */
+export const ShopIcon = ph(Storefront)
 /** Widget: a small window over the others */
 export const WidgetModeIcon = ph(PictureInPicture)
 /** Window: an app window */

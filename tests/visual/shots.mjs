@@ -1547,10 +1547,12 @@ const FLOWS = {
       await page.locator('.w-view-tabs button').nth(2).click()
       await page.waitForSelector('.box-toolbar .dex-seg button', { timeout: 10_000 })
       await check('박스 sort', page.locator('.box-toolbar .dex-seg').first())
-      await page.locator('.w-view-tabs button').nth(4).click()
+      await page.locator('.w-view-tabs button', { hasText: '랭킹' }).click()
       await page.waitForSelector('.rank-boards button', { timeout: 10_000 })
       await check('랭킹 board', page.locator('.rank-boards'))
-      await page.locator('.w-head .w-icon[aria-label="설정"]').click()
+      // (설정 is in the ball's menu since 2026-11-27)
+      await page.locator('.w-side .w-brand').click()
+      await page.locator('.w-brand-item', { hasText: '설정' }).click()
       await page.locator('.set-nav button', { hasText: /^앱$/ }).click()
       await check('설정 choice', page.locator('.set-row', { hasText: '글자 크기' }).locator('.dex-seg'))
     } catch (err) {
@@ -3442,6 +3444,68 @@ const FLOWS = {
 
   // the split view (src/splitPanes.ts): open tabs side by side, each with its own header, chat and composer
   // the box: a Pokémon dragged by the pointer (no browser drag, so no system drag cursor) goes into the gap shown
+  'box-release-many': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      await page.locator('.w-view-tabs button', { hasText: '박스' }).click()
+      await page.locator('.box-grid .box-cell').nth(3).waitFor({ timeout: 10_000 })
+      if (!(await page.locator('.box-dust').innerText()).includes('1,234')) bad('no 별의모래 balance by the box count')
+      await page.locator('.box-many-btn').click()
+      const free = page.locator('.box-grid .box-cell:not(.working)')
+      const uids = []
+      for (let i = 0; i < 3; i++) { uids.push(await free.nth(i).getAttribute('data-uid')); await free.nth(i).click() }
+      if ((await page.locator('.box-cell.chosen').count()) !== 3) bad('3 clicks did not choose 3')
+      if (await page.locator('.dex-detail').count()) bad('a click while picking many opened the detail')
+      const sum = await page.locator('.box-many-sum').innerText()
+      if (!/3마리 골랐어요/.test(sum) || !/별의모래 \d+(–\d+)?개/.test(sum)) bad(`the sum says ${sum}`)
+      const working = page.locator('.box-grid .box-cell.working')
+      if (await working.count()) { await working.first().click(); if ((await page.locator('.box-cell.chosen').count()) !== 3) bad('a working one was chosen') }
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-box-release-many.png'), animations: 'disabled', caret: 'hide' })
+      const go = page.locator('.box-many-bar .box-act.danger')
+      await go.click()
+      if ((await go.innerText()).trim() !== '정말 놓아주기') bad('the first 놓아주기 did not ask')
+      if ((await calls(page)).some(c => c.fn === 'releaseMany')) bad('released on the first click')
+      await go.click()
+      await sleep(200)
+      const sent = (await calls(page)).filter(c => c.fn === 'releaseMany').map(c => c.args)
+      if (JSON.stringify(sent) !== JSON.stringify([[uids, true]])) bad(`releaseMany got ${JSON.stringify(sent)}`)
+      if (!/3마리가 별의모래 7개를 두고 떠났어요/.test(await page.locator('.box-left-note').innerText().catch(() => ''))) bad('no line saying what was left')
+      if (await page.locator('.box-many-bar').count()) bad('the bar stayed after releasing')
+      // 겹친 포켓몬 고르기 picks something or nothing, never a working one
+      await page.locator('.box-many-btn').click()
+      await page.locator('.box-many-bar .box-act', { hasText: '겹친 포켓몬 고르기' }).click()
+      if (await page.locator('.box-cell.working.chosen').count()) bad('겹친 포켓몬 고르기 chose a working one')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+  'shop-tab': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      const tabs = await page.locator('.w-view-tabs button').allInnerTexts()
+      if (tabs.map(s => s.trim()).join('|') !== '세션|도감|박스|상점|기록|랭킹') bad(`tabs: ${tabs.join('|')}`)
+      await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
+      await page.waitForSelector('.shop-item', { timeout: 10_000 })
+      await sleep(300)
+      if (!(await page.locator('.shop-balance').innerText()).includes('1,234')) bad('no balance at the top')
+      if ((await page.locator('.shop-item').count()) !== 12) bad(`${await page.locator('.shop-item').count()} items, want 12`)
+      const broken = await page.evaluate(() => [...document.querySelectorAll('.shop img')].filter(i => !i.complete || i.naturalWidth === 0).map(i => i.getAttribute('src')))
+      if (broken.length) bad(`pictures not found: ${broken.join(', ')}`)
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-tab.png'), animations: 'disabled', caret: 'hide' })
+      await page.keyboard.press('Control+Shift+H')
+      await sleep(300)
+      if (await page.locator('.w-view-tabs button', { hasText: '상점' }).count()) bad('상점 stays in 업무 모드')
+      if (await page.locator('.shop').count()) bad('the shop stays on screen in 업무 모드')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
   'box-drag': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)
@@ -6975,7 +7039,9 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
 }
 
 /** A snapshot whose game state also holds these events (in its log and, as the server's today overlaps it, its today) */
-function withDex(snap, events) {
+function withDex(snap0, events) {
+  // (별의모래: the fixture game holds some, so the box and the shop show a balance)
+  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 1234 } } } : snap0
   if (!events || !events.length) return snap
   const dex = snap.pokedex
   return { ...snap, pokedex: { ...dex, log: [...dex.log, ...events], today: [...(dex.today ?? []), ...events] } }

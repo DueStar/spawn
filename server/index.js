@@ -859,6 +859,12 @@ app.post('/pokedex/release', requireToken, (req, res) => {
   if (typeof uid !== 'string') return res.status(400).json({ ok: false, reason: 'bad-request' })
   res.json(pokedex.release(uid.slice(0, 40)))
 })
+// Let several go at once (the box's 놓아주기): shiny / legendary / mythical are asked first unless sure
+app.post('/pokedex/release-many', requireToken, (req, res) => {
+  const { uids, sure } = req.body ?? {}
+  if (!Array.isArray(uids) || uids.length > 1200) return res.status(400).json({ ok: false, reason: 'bad-request' })
+  res.json(pokedex.releaseMany(uids.map(u => String(u).slice(0, 40)), { sure: sure === true }))
+})
 // Put another Pokémon on a session (the desktop app sends it, with the token)
 app.post('/pokedex/swap', requireToken, (req, res) => {
   const { sessionId, uid } = req.body ?? {}

@@ -29,6 +29,7 @@
  */
 
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs'
+import { dustBalance, rollDust } from './shop.js'
 
 /**
  * The starters a new trainer's first partner is drawn from: the first form of every
@@ -323,6 +324,7 @@ function emptyState() {
     attendedOn: null,       // local date (YYYY-MM-DD) of the last attendance encounter
     log: [],
     released: {},           // monKey -> when: individuals let go, so a cloud copy cannot bring them back
+    dust: [],               // 별의모래 ledger (server/shop.js): { id, n, why, at, dex? }, merged by id
   }
 }
 
@@ -567,6 +569,7 @@ ${agentId}`
       // sessionId -> the box Pokémon helping its subagents
       helpers: [...helpers.values()].reduce((m, h) => { (m[h.sessionId] ??= []).push(h.uid); return m }, {}),
       boxLimit: BOX_LIMIT,
+      dust: { balance: dustBalance(state.dust) },
       encounters: state.encounters,
       sinceLegend: state.sinceLegend,
       sinceMythical: state.sinceMythical,
@@ -847,6 +850,7 @@ ${agentId}`
     if (!attendance) encounteredIn.add(sessionId)
     let uid = null
     let toProfessor = false
+    let professorDust = 0
     let ball = null
     if (caught) {
       const day = localDay(now())
@@ -865,6 +869,8 @@ ${agentId}`
         // A full box: the Pokédex still counts it, the individual goes to the professor
         toProfessor = true
         recordSpecies(sp.id, info)
+        // sent to the professor: it leaves 별의모래 as a release would
+        professorDust = addDust(`prof:${sp.id}:${now()}:${state.encounters}`, rollDust(tier, !!shiny, random), 'professor', { dex: sp.id })
       } else {
         // newMon marks it seen again; keep the seen count honest
         state.seen[sp.id] -= 1
@@ -873,7 +879,7 @@ ${agentId}`
       }
     }
     const fresh = uid ? state.mons[uid] : null
-    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, pity, attendance, uid, toProfessor, ...(helper ? { helper: true } : {}), at: now() }
+    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, pity, attendance, uid, toProfessor, ...(professorDust ? { dust: professorDust } : {}), ...(helper ? { helper: true } : {}), at: now() }
     pushLog(event)
     return event
   }
@@ -1210,8 +1216,46 @@ ${agentId}`
     return { ok: true }
   }
 
-  /** Let a resting Pokémon go (never one working a session or helping a subagent) */
+  /** 별의모래 earned or spent: one ledger entry (the balance is the sum; server/shop.js) */
+  function addDust(id, n, why, extra = {}) {
+    if (!Array.isArray(state.dust)) state.dust = []
+    if (state.dust.some(e => e?.id === id)) return 0
+    state.dust.push({ id, n, why, at: now(), ...extra })
+    return n
+  }
+
+  /** Let a resting Pokémon go (never one working a session or helping a subagent); it leaves 별의모래 */
   function release(uid) {
+    const r = releaseOne(uid)
+    if (!r.ok) return r
+    save()
+    publish(r.event)
+    return { ok: true, dust: r.dust }
+  }
+
+  const ASK_TIERS = new Set(['legendary', 'mythical'])
+  /**
+   * Let several go at once (the box's 놓아주기): a shiny, a legendary or a mythical among them is asked first
+   * ({ reason: 'ask', ask }) unless `sure`; busy or unknown ones stay (kept), the rest go; one save, one publish
+   */
+  function releaseMany(uids, { sure = false } = {}) {
+    const list = [...new Set((Array.isArray(uids) ? uids : []).map(String))]
+    if (!sure) {
+      const ask = list.filter(u => { const m = state.mons[u]; return m && (m.shiny || ASK_TIERS.has(byId.get(m.dex)?.tier)) })
+      if (ask.length) return { ok: false, reason: 'ask', ask }
+    }
+    const released = [], kept = []
+    let dust = 0, last = null
+    for (const u of list) {
+      const r = releaseOne(u)
+      if (!r.ok) { kept.push({ uid: u, reason: r.reason }); continue }
+      released.push(u); dust += r.dust; last = r.event
+    }
+    if (released.length) { save(); publish(last) }
+    return { ok: true, released, kept, dust }
+  }
+
+  function releaseOne(uid) {
     const mon = state.mons[uid]
     if (!mon) return { ok: false, reason: 'unknown-pokemon' }
     if (busyUids().has(uid) || helpingUids().has(uid)) return { ok: false, reason: 'busy' }
@@ -1221,11 +1265,11 @@ ${agentId}`
     for (const [sid, u] of Object.entries(state.assign)) if (u === uid) delete state.assign[sid]
     // Remembered, so the next cloud sync does not bring it back from the copy uploaded before
     state.released = { ...(state.released ?? {}), [monKey(mon)]: now() }
-    const event = { kind: 'release', id: mon.dex, name: byId.get(mon.dex)?.ko, uid, at: now() }
+    const tier = byId.get(mon.dex)?.tier ?? 'common'
+    const dust = addDust(`rel:${monKey(mon)}`, rollDust(tier, !!mon.shiny, random), 'release', { dex: mon.dex })
+    const event = { kind: 'release', id: mon.dex, name: byId.get(mon.dex)?.ko, uid, dust, at: now() }
     pushLog(event)
-    save()
-    publish(event)
-    return { ok: true }
+    return { ok: true, dust, event }
   }
 
   /** The whole saved game (for the cloud copy) */
@@ -1258,5 +1302,5 @@ ${agentId}`
     return true
   }
 
-  return { noteEvent, tick, swap, throwBall, release, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
+  return { noteEvent, tick, swap, throwBall, release, releaseMany, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
 }

@@ -201,7 +201,7 @@ describe('pokedex', () => {
     expect(st0.mons[partner].steps).toBe(partnerSteps + 1)
     dex.noteEvent({ type: 'agent_completed', sessionId: 's1', agentId: 'ag1' }, {})
     expect(dex.publicState().helpers).toEqual({})
-    expect(dex.release('mbox')).toEqual({ ok: true })
+    expect(dex.release('mbox')).toMatchObject({ ok: true })
   })
 
   it('swaps in any resting Pokémon; the box order does not change', () => {
@@ -672,8 +672,8 @@ describe('pokedex', () => {
     expect(dex.release('nope')).toMatchObject({ ok: false })
     // one that rests goes, the first run's companions as well as a catch
     const resting = st0.box.find((u: string) => u !== working && u !== 'mbox')
-    expect(dex.release(resting)).toEqual({ ok: true })
-    expect(dex.release('mbox')).toEqual({ ok: true })
+    expect(dex.release(resting)).toMatchObject({ ok: true })
+    expect(dex.release('mbox')).toMatchObject({ ok: true })
     const st = dex.publicState()
     expect(st.box).not.toContain('mbox')
     expect(st.box).not.toContain(resting)

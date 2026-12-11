@@ -1708,6 +1708,7 @@ function registerTerminalIpc() {
   ipcMain.handle('game:exchange', guard((o) => serverPost('/pokedex/exchange', { boxUid: String(o?.boxUid), partyUid: String(o?.partyUid) })))
   ipcMain.handle('game:arrange', guard((order) => serverPost('/pokedex/arrange', { order: Array.isArray(order) ? order.slice(0, 5000).map(String) : [] })))
   ipcMain.handle('game:release', guard((uid) => serverPost('/pokedex/release', { uid: String(uid) })))
+  ipcMain.handle('game:releaseMany', guard((p) => serverPost('/pokedex/release-many', { uids: Array.isArray(p?.uids) ? p.uids.slice(0, 1200).map(String) : [], sure: p?.sure === true })))
   ipcMain.handle('game:swap', guard(({ sessionId, uid } = {}) => swapPokemon(String(sessionId), String(uid))))
   ipcMain.handle('update:get', guard(() => updater?.getState() ?? null))
   ipcMain.handle('update:install', guard(() => updater?.install() ?? null))

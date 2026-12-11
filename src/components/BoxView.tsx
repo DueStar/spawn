@@ -11,9 +11,10 @@ import React, { useMemo, useRef, useState } from 'react'
 import { trackPointerDrag } from '../pointerDrag'
 import { pokemonById, spriteUrl, iconUrl } from '../theme'
 import { bridge } from '../desktop'
-import { t, locale, nameOf, statName, useLang } from '../i18n'
+import { t, locale, nameOf, statName, useLang, josa } from '../i18n'
 import { usePokedex, TIER_LABEL, NATURE_BY_ID, genderMark, sourceText, placeText, ballName, levelOf, minutesToNext, BALL_BY_ID, BALL_TIER_LABEL, type Mon, type Tier } from '../pokedexStore'
 import { PokeBall, SearchIcon } from './Icons'
+import { askFirst, dustRange, dustRangeOf, pickDuplicates } from '../shop'
 import { SegmentedControl } from '@spawn-ui/react'
 
 type Sort = 'mine' | 'recent' | 'dex' | 'tier' | 'steps'
@@ -41,12 +42,14 @@ function tierOf(dex: number): Tier {
  * The detail card's buttons, for one that is not working: a new session with it (`onStart`; the window opens it,
  * Widget.tsx spawn:start-with), and release (asked twice). A working one has none
  */
-export const BoxActions: React.FC<{ working: boolean; releasing: boolean; onRelease: () => void; onCancel: () => void; onStart?: () => void }> = ({ working, releasing, onRelease, onCancel, onStart }) =>
+const rangeText = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–${b}`)
+export const BoxActions: React.FC<{ working: boolean; releasing: boolean; onRelease: () => void; onCancel: () => void; onStart?: () => void; dust?: [number, number] }> = ({ working, releasing, onRelease, onCancel, onStart, dust }) =>
   working ? null : (
     <div className="box-actions">
       {onStart && <button className="box-act primary" onClick={onStart}>{t('이 포켓몬과 새 세션')}</button>}
       <button className={`box-act danger${releasing ? ' confirm' : ''}`} onClick={onRelease} onMouseLeave={onCancel}>
         {releasing ? t('정말 놓아주기') : t('놓아주기')}
+        {dust && <small className="box-act-dust"> · {t('별의모래 {n}개', { n: rangeText(dust) })}</small>}
       </button>
     </div>
   )
@@ -63,6 +66,10 @@ const BoxView: React.FC = () => {
   const [pick, setPick] = useState<string | null>(null)
   const [releasing, setReleasing] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  // 여러 마리 놓아주기: the picked set (null: not picking), the second click's state, and what the last release left
+  const [many, setMany] = useState<Set<string> | null>(null)
+  const [manySure, setManySure] = useState(false)
+  const [left, setLeft] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null) // a box Pokémon being dragged
   const [insert, setInsert] = useState<{ uid: string; after: boolean } | null>(null) // the gap in the box it would go into
 
@@ -96,10 +103,33 @@ const BoxView: React.FC = () => {
   const release = async () => {
     if (!picked || !bridge) return
     if (!releasing) { setReleasing(true); return }
+    const name = nameById(picked.dex)
     const r = await bridge.game.release(picked.uid)
     setReleasing(false)
-    if (r.ok) setPick(null)
+    if (r.ok) { setPick(null); setLeft(r.dust ? t('{name}{iga} 별의모래 {n}개를 두고 떠났어요', { name, iga: josa(name, '이가'), n: r.dust }) : null) }
     else setNote(t('놓아주지 못했어요 ({reason})', { reason: r.reason ?? t('알 수 없음') }))
+  }
+
+  const toggleMany = (uid: string) => {
+    if (working.has(uid)) return
+    setManySure(false)
+    setMany(cur => { const next = new Set(cur ?? []); if (next.has(uid)) next.delete(uid); else next.add(uid); return next })
+  }
+  const asDup = (m: Mon) => ({ uid: m.uid, dex: m.dex, shiny: !!m.shiny, tier: tierOf(m.dex), level: levelOf(m), steps: m.steps })
+  const dups = useMemo(() => pickDuplicates((state?.box ?? []).map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup), working), [state, mons, working])
+  const manyList = many ? [...many].map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup) : []
+  const manyRange = dustRangeOf(manyList)
+  const manyAsk = manyList.filter(askFirst).length
+  const releaseMany = async () => {
+    if (!many || !many.size || !bridge) return
+    if (!manySure) { setManySure(true); return }
+    const r = await bridge.game.releaseMany([...many], true)
+    setManySure(false)
+    if (!r.ok) { setNote(t('놓아주지 못했어요 ({reason})', { reason: r.reason ?? t('알 수 없음') })); return }
+    const gone = r.released?.length ?? 0
+    const stayed = r.kept?.length ?? 0
+    setMany(null)
+    setLeft(t('{n}마리가 별의모래 {dust}개를 두고 떠났어요', { n: gone, dust: r.dust ?? 0 }) + (stayed ? ` · ${t('일하는 중이라 {n}마리는 남았어요', { n: stayed })}` : ''))
   }
 
   // A drag goes in between: the gap on the near side of the Pokémon under the pointer
@@ -154,11 +184,12 @@ const BoxView: React.FC = () => {
   const cell = (m: Mon) => (
     <button
       key={m.uid}
-      className={`box-cell tier-${tierOf(m.dex)}${pick === m.uid ? ' picked' : ''}${working.has(m.uid) ? ' working' : ''}${dragging === m.uid ? ' dragging' : ''}${insert?.uid === m.uid ? (insert.after ? ' ins-after' : ' ins-before') : ''}`}
-      onClick={() => select(m.uid)}
+      className={`box-cell tier-${tierOf(m.dex)}${pick === m.uid && !many ? ' picked' : ''}${many?.has(m.uid) ? ' chosen' : ''}${working.has(m.uid) ? ' working' : ''}${dragging === m.uid ? ' dragging' : ''}${insert?.uid === m.uid ? (insert.after ? ' ins-after' : ' ins-before') : ''}`}
+      onClick={() => (many ? toggleMany(m.uid) : select(m.uid))}
+      aria-pressed={many ? many.has(m.uid) : undefined}
       title={`${nameById(m.dex)}${genderMark(m.gender)} · ${t('끌어서 박스 안에서 옮기기')}`}
       data-uid={m.uid}
-      onPointerDown={e => boxDrag(e, m.uid)}
+      onPointerDown={e => { if (!many) boxDrag(e, m.uid) }}
     >
       <img src={look === 'icon' ? iconUrl(m.dex) : spriteUrl(m.dex, m.shiny)} alt="" loading="lazy" draggable={false} />
       {m.shiny && <span className="box-shiny">✦</span>}
@@ -171,7 +202,9 @@ const BoxView: React.FC = () => {
       <div className="box-main">
         <div className="box-left">
           <div className="box-toolbar">
-            <div className="box-title">{t('박스')} <span className={(state?.box.length ?? 0) >= (state?.boxLimit ?? 1200) ? 'full' : ''}>{state?.box.length ?? 0} / {state?.boxLimit ?? 1200}</span></div>
+            <div className="box-title">{t('박스')} <span className={(state?.box.length ?? 0) >= (state?.boxLimit ?? 1200) ? 'full' : ''}>{state?.box.length ?? 0} / {state?.boxLimit ?? 1200}</span>
+              <span className="box-dust" title={t('가진 별의모래')} aria-label={t('가진 별의모래')}><img src="/sprites/items/stardust.png" alt="" draggable={false} />{(state?.dust?.balance ?? 0).toLocaleString()}</span></div>
+            <button type="button" className={`box-many-btn${many ? ' on' : ''}`} aria-pressed={!!many} onClick={() => { setMany(many ? null : new Set()); setManySure(false); setPick(null) }}>{t('여러 마리 놓아주기')}</button>
             <div className="box-tools">
               <label className="box-search">
                 <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('이름 혹은 번호로 검색')} aria-label={t('이름 혹은 번호로 검색')} />
@@ -196,9 +229,18 @@ const BoxView: React.FC = () => {
           >
             {box.length ? box.map(cell) : <div className="dex-empty">{state?.box.length ? t('조건에 맞는 포켓몬이 없어요') : t('박스가 비어 있어요. 일하다 보면 야생 포켓몬을 만나요')}</div>}
           </div>
+          {many && (
+            <div className="box-many-bar" role="region" aria-label={t('여러 마리 놓아주기')}>
+              <button type="button" className="box-act" onClick={() => { setMany(new Set(dups)); setManySure(false) }} title={t('같은 종이 여럿이면 하나만 남기고 골라요 (색이 다른 포켓몬·전설·환상·일하는 포켓몬은 빼요)')}>{t('겹친 포켓몬 고르기')}</button>
+              <span className="box-many-sum">{t('{n}마리 골랐어요', { n: many.size })}{many.size > 0 && <> · {t('별의모래 {n}개', { n: rangeText(manyRange) })}</>}{manyAsk > 0 && <b> · {t('색이 다르거나 전설·환상 {n}마리 포함', { n: manyAsk })}</b>}</span>
+              <button type="button" className="box-act" onClick={() => { setMany(null); setManySure(false) }}>{t('취소')}</button>
+              <button type="button" className={`box-act danger${manySure ? ' confirm' : ''}`} disabled={many.size === 0} onClick={() => void releaseMany()} onMouseLeave={() => setManySure(false)}>{manySure ? t('정말 놓아주기') : t('놓아주기')}</button>
+            </div>
+          )}
+          {left && !many && <p className="box-left-note" role="status">{left}</p>}
         </div>
 
-        {picked && p && (
+        {picked && p && !many && (
         <aside className="dex-detail">
             <div className="dex-card">
               <button className="box-close" onClick={() => setPick(null)} aria-label={t('닫기')} title={t('닫기')}>×</button>
@@ -221,7 +263,7 @@ const BoxView: React.FC = () => {
                 <div className="wide"><span>{t('잡은 날')}</span><b>{new Date(picked.at).toLocaleDateString(locale())}</b></div>
               </div>
 
-              <BoxActions working={isWorking} releasing={releasing} onRelease={release} onCancel={() => setReleasing(false)}
+              <BoxActions working={isWorking} releasing={releasing} onRelease={release} dust={dustRange(tierOf(picked.dex), !!picked.shiny)} onCancel={() => setReleasing(false)}
                 onStart={() => window.dispatchEvent(new CustomEvent('spawn:start-with', { detail: picked.uid }))} />
               {note && <p className="dex-fine">{note}</p>}
             </div>

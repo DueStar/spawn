@@ -108,6 +108,8 @@ export interface DexEvent {
   partnerLevel?: number
   /** met by a Pokémon helping a subagent (server/pokedex.js) */
   helper?: boolean
+  /** 별의모래 it left behind (a release, or a catch sent to the professor) */
+  dust?: number
   from?: number
   fromName?: string
   uid?: string
@@ -128,6 +130,8 @@ export interface DexState {
   /** sessionId -> the box Pokémon helping that session's subagents right now */
   helpers?: Record<string, string[]>
   boxLimit?: number
+  /** 별의모래 (server/shop.js): the ledger's sum */
+  dust?: { balance: number }
   encounters: number
   sinceLegend: number
   sinceMythical: number

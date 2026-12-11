@@ -252,7 +252,9 @@ interface spawnBridge {
   }
   game: {
     throw(sessionId: string, uid: string): Promise<{ ok: boolean; reason?: string }>
-    release(uid: string): Promise<{ ok: boolean; reason?: string }>
+    release(uid: string): Promise<{ ok: boolean; reason?: string; dust?: number }>
+    /** the box's 놓아주기 for several: shiny / legendary / mythical come back as `ask` unless sure */
+    releaseMany(uids: string[], sure?: boolean): Promise<{ ok: boolean; reason?: string; ask?: string[]; released?: string[]; kept?: { uid: string; reason: string }[]; dust?: number }>
     /** Kept for older pages; nothing calls it; always refused now that party is [] */
     exchange(boxUid: string, partyUid: string): Promise<{ ok: boolean; reason?: string }>
     /** The box in the trainer's own order (every box Pokémon, each once) */

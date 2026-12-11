@@ -341,6 +341,7 @@
     game: {
       throw: () => Promise.resolve({ ok: false, reason: 'harness' }),
       release: () => Promise.resolve({ ok: false, reason: 'harness' }),
+      releaseMany: (uids, sure) => { record('releaseMany', [uids, sure]); return Promise.resolve({ ok: true, released: uids, kept: [], dust: 7 }) },
       exchange: () => Promise.resolve({ ok: false, reason: 'harness' }),
       arrange: ids => { window.__ARRANGED__ = ids; return ok() },
       swap: () => Promise.resolve({ ok: false, reason: 'harness' }),

@@ -25,6 +25,7 @@
  */
 
 import { BOX_LIMIT, LEGACY_PARTY_SIZE, LOG_LIMIT, RELEASED_LIMIT, monKey } from './pokedex.js'
+import { mergeDust } from './shop.js'
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)))
 const isGame = (g) => !!g && typeof g === 'object' && g.version === 2
@@ -290,7 +291,7 @@ const maxDay = (a, b) => (a && b ? (a > b ? a : b) : a || b || null)
  */
 const HANDLED = new Set([
   'version', 'caught', 'seen', 'trainer', 'mons', 'party', 'box', 'assign', 'projects', 'nextUid',
-  'encounters', 'sinceLegend', 'sinceMythical', 'attendedOn', 'log', 'daily', 'thrownAt',
+  'encounters', 'sinceLegend', 'sinceMythical', 'attendedOn', 'log', 'daily', 'thrownAt', 'dust',
 ])
 
 /**
@@ -371,6 +372,8 @@ export function mergeGames(local, remote) {
     attendedOn: maxDay(L.attendedOn, R.attendedOn), // one attendance a day per trainer, whichever PC took it
     log: mergeLog(L, R, mapL, mapR, professor),
     released,
+    // 별의모래: each ledger entry once (server/shop.js), so a release or a purchase never counts twice
+    dust: mergeDust(L.dust, R.dust),
   })
   if (L.daily !== undefined) out.daily = L.daily          // device-local: today's catch number (Premier Ball)
   if (L.thrownAt !== undefined) out.thrownAt = L.thrownAt // device-local: this PC's session starts

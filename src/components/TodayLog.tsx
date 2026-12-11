@@ -42,7 +42,9 @@ function line(e: DexEvent): React.ReactNode {
       return <>{a}<b>{from}</b>{withName(b, name)}</>
     }
     case 'levelup': return <><b>{name}</b> Lv.{e.level}</>
-    case 'release': return withName(t('{name}{eul} 놓아줬다', { eul: josa(name, '을를') }), name)
+    case 'release': return e.dust
+      ? withName(t('{name}{iga} 별의모래 {n}개를 두고 떠났다', { iga: josa(name, '이가'), n: e.dust }), name)
+      : withName(t('{name}{eul} 놓아줬다', { eul: josa(name, '을를') }), name)
     // A cloud sync filled the box past its limit: the newest went to the professor (server/merge.js)
     case 'professor': return withName(t('박스가 꽉 차서 {name}{eul} 박사님께 보냈다', { eul: josa(name, '을를') }), name)
     default: return <><b>{name}</b></>

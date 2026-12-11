@@ -31,15 +31,16 @@ export function workModeKeyLabel(mac: boolean = isMac()): string {
 
 /** The app's views, in their Ctrl+1–5 order */
 export const VIEWS = ['terminal', 'dex', 'box', 'today', 'rank'] as const
-/** 'board': 오늘 할 일 (electron/today.cjs), a view only while its setting is on; no Ctrl+number of its own */
-export type View = (typeof VIEWS)[number] | 'board'
+/** 'board': 오늘 할 일 (electron/today.cjs), a view only while its setting is on; 'shop': 상점 (src/components/ShopView.tsx),
+ * right after 박스; neither has a Ctrl+number of its own (Ctrl+1–5 stay as they were) */
+export type View = (typeof VIEWS)[number] | 'board' | 'shop'
 
 /**
  * The views that can be opened: only the sessions in work mode (도감 / 박스 / 기록 / 랭킹 hidden); 오늘 할 일 right after
  * the sessions while it is on (a work tool: in work mode too)
  */
 export function visibleViews(workMode: boolean, board = false): readonly View[] {
-  const base: View[] = workMode ? ['terminal'] : [...VIEWS]
+  const base: View[] = workMode ? ['terminal'] : ['terminal', 'dex', 'box', 'shop', 'today', 'rank']
   return board ? [base[0], 'board', ...base.slice(1)] : base
 }
 
