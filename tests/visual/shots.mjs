@@ -3453,7 +3453,7 @@ const FLOWS = {
       const { page } = app
       await page.locator('.w-view-tabs button', { hasText: '박스' }).click()
       await page.locator('.box-grid .box-cell').nth(3).waitFor({ timeout: 10_000 })
-      if (!(await page.locator('.box-dust').innerText()).includes('1,234')) bad('no 별의모래 balance by the box count')
+      if (!(await page.locator('.box-dust').first().innerText()).includes('5,234')) bad('no 별의모래 balance by the box count')
       await page.locator('.box-many-btn').click()
       const free = page.locator('.box-grid .box-cell:not(.working)')
       const uids = []
@@ -3494,7 +3494,7 @@ const FLOWS = {
       await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
       await page.waitForSelector('.shop-item', { timeout: 10_000 })
       await sleep(300)
-      if (!(await page.locator('.shop-balance').innerText()).includes('1,234')) bad('no balance at the top')
+      if (!(await page.locator('.shop-balance').innerText()).includes('5,234')) bad('no balance at the top')
       if ((await page.locator('.shop-item').count()) !== 12) bad(`${await page.locator('.shop-item').count()} items, want 12`)
       const broken = await page.evaluate(() => [...document.querySelectorAll('.shop img')].filter(i => !i.complete || i.naturalWidth === 0).map(i => i.getAttribute('src')))
       if (broken.length) bad(`pictures not found: ${broken.join(', ')}`)
@@ -3588,6 +3588,27 @@ const FLOWS = {
       b = await bought()
       if (b.at(-1)?.[0] !== 'eggCommon' || b.at(-1)[1].anyway !== true) bad(`the egg bought anyway: ${JSON.stringify(b.at(-1))}`)
       if (await page.locator('.shop-again').count()) bad('the ask stayed after buying')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+  'shop-gift': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
+      await page.locator('.shop-item', { hasText: '이상한소포' }).locator('.shop-buy').click()
+      await page.waitForSelector('.shop-forms .w-swap-cell', { timeout: 5000 })
+      const n = await page.locator('.shop-forms .w-swap-cell').count()
+      if (n < 20) bad(`${n} mythicals to pick`)
+      await sleep(400)
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-gift.png'), animations: 'disabled', caret: 'hide' })
+      await page.locator('.shop-forms .w-swap-cell', { hasText: '뮤' }).first().click()
+      await sleep(150)
+      const b = (await calls(page)).filter(c => c.fn === 'buy').map(c => c.args)
+      if (b.at(-1)?.[0] !== 'gift' || !Number.isInteger(b.at(-1)[1].dex)) bad(`gift bought ${JSON.stringify(b.at(-1))}`)
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
@@ -7126,7 +7147,7 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
 /** A snapshot whose game state also holds these events (in its log and, as the server's today overlaps it, its today) */
 function withDex(snap0, events) {
   // (별의모래: the fixture game holds some, so the box and the shop show a balance)
-  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 1234 }, eggs: [
+  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 5234 }, eggs: [
     { id: 'egg:1', item: 'eggType', tier: 'rare', type: 'dragon', steps: 212, need: 300, at: 1 },
     { id: 'egg:2', item: 'eggRandom', tier: 'common', steps: 31, need: 150, at: 2 },
   ] } } : snap0

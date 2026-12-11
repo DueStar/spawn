@@ -873,6 +873,8 @@ app.post('/pokedex/buy', requireToken, (req, res) => {
   res.json(pokedex.buy(item.slice(0, 20), {
     ...(typeof a.uid === 'string' ? { uid: a.uid.slice(0, 40) } : {}),
     ...(Number.isInteger(a.to) ? { to: a.to } : {}),
+    ...(Number.isInteger(a.dex) ? { dex: a.dex } : {}),
+    ...(a.anyway === true ? { anyway: true } : {}),
     ...(typeof a.ball === 'string' ? { ball: a.ball.slice(0, 40) } : {}),
     ...(typeof a.type === 'string' ? { type: a.type.slice(0, 20) } : {}),
   }))

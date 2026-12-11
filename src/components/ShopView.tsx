@@ -15,10 +15,12 @@ import { PokeBall } from './Icons'
 /** Species another evolves from: what 진화의 돌 can work on */
 const EVOLVES = new Set(POKEMON.map(p => p.evolvesFrom).filter((x): x is number => !!x))
 const TYPE_LIST = ['normal', 'fire', 'water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy']
+/** 이상한소포: every mythical, the ones not caught yet first */
+const MYTHICALS = POKEMON.filter(p => (p as { tier?: string }).tier === 'mythical')
 const SHOP_BALLS = BALLS.filter(b => b.weight > 0 && b.id !== 'master-ball' && (b as { catch?: boolean }).catch !== false)
 const FAIL: Record<string, string> = {
   short: '별의모래가 모자라요', 'max-level': '이미 최고 레벨이에요', 'cannot-evolve': '더 진화하지 않는 포켓몬이에요',
-  'unknown-pokemon': '그 포켓몬을 찾을 수 없어요', 'bad-ball': '고를 수 없는 볼이에요', 'bad-type': '알 수 없는 타입이에요',
+  'unknown-pokemon': '그 포켓몬을 찾을 수 없어요', 'box-full': '박스가 꽉 찼어요', 'not-mythical': '환상의 포켓몬만 고를 수 있어요', 'bad-ball': '고를 수 없는 볼이에요', 'bad-type': '알 수 없는 타입이에요',
 }
 
 /** Box Pokémon to pick from (a search, a page at a time); `only` narrows them */
@@ -60,7 +62,7 @@ const SHELVES: { title: string; note?: string; items: Item[] }[] = [
   { title: '전설의 만남', items: [
     { key: 'wish', icon: '/sprites/items/wishing-piece.png', name: '소원의조각', what: '다음에 일하는 세션에 맥스레이드가 열려요. 일하는 세션의 포켓몬이 함께 싸우고, 아직 잡지 않은 준전설이 나와요', from: '소드·실드 맥스레이드' },
     { key: 'adventure', icon: '/sprites/items/dynamax-band.png', name: '다이맥스 어드벤처', what: '전설 하나를 골라 도전해요. 레이드 세 번을 지나 마지막에 반드시 잡혀요. 도중에 지면 절반을 돌려받아요', from: '소드·실드 다이맥스 어드벤처' },
-    { key: 'gift', icon: '/sprites/balls/cherish-ball.png', name: '이상한소포', what: '고른 환상의 포켓몬이 선물로 와요', from: '이상한소포 배포' },
+    { open: true, key: 'gift', icon: '/sprites/balls/cherish-ball.png', name: '이상한소포', what: '고른 환상의 포켓몬이 선물로 와요', from: '이상한소포 배포' },
   ] },
 ]
 
@@ -81,7 +83,7 @@ const ShopView: React.FC = () => {
   const box = useMemo(() => (state?.box ?? []).map(u => state?.mons[u]).filter((m): m is Mon => !!m), [state])
   // an egg whose pool is all caught: asked before buying (it would hatch a repeat)
   const [again, setAgain] = useState<{ key: Item['key']; arg: { type?: string } } | null>(null)
-  const buy = async (key: Item['key'], arg: { uid?: string; to?: number; ball?: string; type?: string; anyway?: boolean } = {}) => {
+  const buy = async (key: Item['key'], arg: { uid?: string; to?: number; ball?: string; type?: string; anyway?: boolean; dex?: number } = {}) => {
     if (!bridge || busy) return
     setBusy(true)
     try {
@@ -169,6 +171,14 @@ const ShopView: React.FC = () => {
             <MonGrid mons={box.filter(m => levelOf(m) < 100)} onPick={m => void buy('candy', { uid: m.uid })} empty="레벨을 올릴 포켓몬이 없어요" />
           ) : picking.key === 'stone' ? (
             <MonGrid mons={box.filter(m => EVOLVES.has(m.dex))} onPick={m => void buy('stone', { uid: m.uid })} empty="진화할 수 있는 포켓몬이 없어요" />
+          ) : picking.key === 'gift' ? (
+            <div className="w-swap-box shop-forms">
+              {[...MYTHICALS].sort((a, b) => Number(!!state?.caught[a.id]?.count) - Number(!!state?.caught[b.id]?.count) || a.id - b.id).map(p => {
+                const have = !!state?.caught[p.id]?.count
+                const label = `${nameOf(p)}${have ? ` · ${t('잡음')}` : ''}`
+                return <button key={p.id} className={`w-swap-cell${have ? ' shop-have' : ''}`} onClick={() => void buy('gift', { dex: p.id })} title={label} aria-label={label}><img src={iconUrl(p.id)} alt="" loading="lazy" /><span>{nameOf(p)}</span></button>
+              })}
+            </div>
           ) : picking.key === 'ball' ? (
             <div className="w-swap-box shop-balls">
               {SHOP_BALLS.map(b => <button key={b.id} className="w-swap-cell" onClick={() => void buy('ball', { ball: b.id })} title={ballName(b.id)} aria-label={ballName(b.id)}><PokeBall ball={b.id} size={28} /><span>{ballName(b.id)}</span></button>)}

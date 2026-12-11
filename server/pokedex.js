@@ -1291,7 +1291,7 @@ ${agentId}`
    */
   function buy(item, arg = {}) {
     const price = PRICES[item]
-    if (!['candy', 'stone', 'ball', 'lure', 'sparkle', 'eggRandom', 'eggType', 'eggCommon', 'eggRare'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
+    if (!['candy', 'stone', 'ball', 'lure', 'sparkle', 'eggRandom', 'eggType', 'eggCommon', 'eggRare', 'gift'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
     const mon = arg.uid ? state.mons[String(arg.uid)] : null
     let apply
     if (item === 'candy') {
@@ -1320,6 +1320,18 @@ ${agentId}`
         state.eggs = [...(state.eggs ?? []), { id: `egg:${randomUUID()}`, item, tier, ...(type ? { type } : {}), steps: 0, need: EGG_STEPS[tier], at: now() }]
         return null
       }
+    } else if (item === 'gift') {
+      // 이상한소포: mythicals come by distribution in the games; this one arrives, no battle, in a Cherish Ball
+      const sp = byId.get(Number(arg.dex))
+      if (!sp || sp.tier !== 'mythical') return { ok: false, reason: 'not-mythical' }
+      if (state.box.length >= BOX_LIMIT) return { ok: false, reason: 'box-full' }
+      apply = () => {
+        const first = !(state.caught[sp.id]?.count)
+        const shiny = random() < SHINY_ODDS
+        const uid = newMon(sp.id, { how: 'mystery', place: placeCode.gift(), shiny, level: wildLevel(sp, 'mythical'), ball: 'cherish-ball' })
+        state.box.push(uid)
+        return pushLog({ kind: 'gift', id: sp.id, name: sp.ko, tier: 'mythical', shiny, uid, newSpecies: first, level: state.mons[uid].metLevel, at: now() })
+      }
     } else if (item === 'ball') {
       if (!SHOP_BALLS.has(String(arg.ball))) return { ok: false, reason: 'bad-ball' }
       apply = () => { state.shopFx = { ...(state.shopFx ?? {}), ball: String(arg.ball) }; return null }
@@ -1330,8 +1342,9 @@ ${agentId}`
       apply = () => { state.shopFx = { ...(state.shopFx ?? {}), sparkle: (state.shopFx?.sparkle ?? 0) + 10 }; return null }
     }
     if (dustBalance(state.dust) < price) return { ok: false, reason: 'short' }
-    addDust(`buy:${randomUUID()}`, -price, item, mon ? { dex: mon.dex } : {})
-    const bought = { kind: 'buy', item, price, id: mon?.dex ?? 0, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, at: now() }
+    const forDex = mon?.dex ?? (item === 'gift' ? Number(arg.dex) : 0)
+    addDust(`buy:${randomUUID()}`, -price, item, forDex ? { dex: forDex } : {})
+    const bought = { kind: 'buy', item, price, id: forDex, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, at: now() }
     pushLog(bought)
     const event = apply() ?? bought
     save()

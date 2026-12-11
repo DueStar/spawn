@@ -34,3 +34,4 @@
 .shop-egg small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .shop-egg-bar { display: inline-block; width: 48px; height: 4px; border-radius: 2px; background: var(--hover); overflow: hidden; }
 .shop-egg-bar > i { display: block; height: 100%; background: var(--ink-3); }
+.shop-have { opacity: 0.55; }
