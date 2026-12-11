@@ -1794,7 +1794,7 @@ const FLOWS = {
     const bad = m => problems.push(m)
     let app
     try {
-      app = await openApp(browser, { chat: 'chat', chatMode: false, smoke: true })
+      app = await openApp(browser, { chat: 'chat', chatMode: false, smoke: true, ...(opts?.viewport ? { size: opts.viewport.split('x').map(Number) } : {}) })
       const { page, shot: seed } = app
       const shot = async (name, el) => { if (opts?.out) await (el ?? page).screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
       const t1 = seed.terminals[0].id
@@ -4708,7 +4708,7 @@ const FLOWS = {
     const bad = m => problems.push(m)
     let app
     try {
-      app = await openApp(browser, { chat: 'chat-ask-multi' })
+      app = await openApp(browser, { chat: 'chat-ask-multi', ...(opts?.viewport ? { size: opts.viewport.split('x').map(Number) } : {}) })
       const { page } = app
       const id = await firstTerm(page)
       const shot = async (name, el) => { if (opts?.out) await (el ?? page).screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
@@ -4737,6 +4737,7 @@ const FLOWS = {
       const composer = await page.locator('.chat-composer textarea').first().inputValue().catch(() => '')
       if (composer.includes('메모') || composer.includes('ok')) bad(`the composer took the words: ${JSON.stringify(composer)}`)
       await shot('ask-multi-1.png', card)
+      await shot('ask-multi-1-window.png')
       await page.locator('.chat-answer .chat-card-acts button', { hasText: '보내기' }).click()
       await sleep(200)
       const got = (await callsOf(page, 'chat.answer')).map(x => x.args[0])
