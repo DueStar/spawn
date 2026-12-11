@@ -12,6 +12,8 @@ export const PRICES = {
   wish: 400, adventure: 1500, gift: 3000,
 } as const
 
+export const EGG_STEPS = { common: 150, rare: 300 } as const
+
 export function dustRange(tier: Tier, shiny: boolean): [number, number] {
   const [lo, hi] = DUST[tier] ?? DUST.common
   const k = shiny ? SHINY_DUST : 1

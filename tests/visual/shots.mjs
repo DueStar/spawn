@@ -3559,6 +3559,38 @@ const FLOWS = {
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
+  'shop-egg': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      await page.locator('.w-view-tabs button', { hasText: '박스' }).click()
+      await page.waitForSelector('.box-eggs', { timeout: 10_000 })
+      if ((await page.locator('.box-eggs').innerText()).trim() !== '2') bad('the box does not show 2 eggs')
+      await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
+      await page.waitForSelector('.shop-egg', { timeout: 10_000 })
+      if ((await page.locator('.shop-egg').count()) !== 2) bad('the shop does not list the 2 eggs')
+      if (!(await page.locator('.shop-egg').first().innerText()).includes('212/300')) bad('no steps on the first egg')
+      const row = name => page.locator('.shop-item', { hasText: name })
+      const bought = async () => (await calls(page)).filter(c => c.fn === 'buy').map(c => c.args)
+      await row('타입 알').locator('.shop-buy').click()
+      await page.locator('.shop-type', { hasText: '드래곤' }).click()
+      await sleep(150)
+      let b = await bought()
+      if (b.at(-1)?.[0] !== 'eggType' || b.at(-1)[1].type !== 'dragon') bad(`type egg bought ${JSON.stringify(b.at(-1))}`)
+      await row('일반 알').locator('.shop-buy').click()
+      await page.waitForSelector('.shop-again', { timeout: 5000 })
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-egg.png'), animations: 'disabled', caret: 'hide' })
+      await page.locator('.shop-again .shop-buy', { hasText: '그래도 사기' }).click()
+      await sleep(150)
+      b = await bought()
+      if (b.at(-1)?.[0] !== 'eggCommon' || b.at(-1)[1].anyway !== true) bad(`the egg bought anyway: ${JSON.stringify(b.at(-1))}`)
+      if (await page.locator('.shop-again').count()) bad('the ask stayed after buying')
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
   'box-drag': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)
@@ -7094,7 +7126,10 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
 /** A snapshot whose game state also holds these events (in its log and, as the server's today overlaps it, its today) */
 function withDex(snap0, events) {
   // (별의모래: the fixture game holds some, so the box and the shop show a balance)
-  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 1234 } } } : snap0
+  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 1234 }, eggs: [
+    { id: 'egg:1', item: 'eggType', tier: 'rare', type: 'dragon', steps: 212, need: 300, at: 1 },
+    { id: 'egg:2', item: 'eggRandom', tier: 'common', steps: 31, need: 150, at: 2 },
+  ] } } : snap0
   if (!events || !events.length) return snap
   const dex = snap.pokedex
   return { ...snap, pokedex: { ...dex, log: [...dex.log, ...events], today: [...(dex.today ?? []), ...events] } }

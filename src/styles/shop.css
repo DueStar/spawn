@@ -27,3 +27,10 @@
 .shop-types { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px 16px; }
 .shop-type { font: inherit; font-size: var(--t-ui); padding: 6px 12px; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
 .shop-type:hover { background: var(--hover); border-color: var(--line-hover); }
+.shop-again { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.shop-eggs { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-egg { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: var(--r-m); font-size: var(--t-meta); color: var(--ink-2); }
+.shop-egg img { width: 22px; height: 22px; image-rendering: pixelated; }
+.shop-egg small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.shop-egg-bar { display: inline-block; width: 48px; height: 4px; border-radius: 2px; background: var(--hover); overflow: hidden; }
+.shop-egg-bar > i { display: block; height: 100%; background: var(--ink-3); }

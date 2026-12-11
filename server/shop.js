@@ -16,6 +16,28 @@ export const PRICES = {
   wish: 400, adventure: 1500, gift: 3000,
 }
 
+/** Steps an egg needs, by the tier it hatches into (the steps working sessions take) */
+export const EGG_STEPS = { common: 150, rare: 300 }
+
+/** Eggs merged: each id once, the warmer copy's steps; ids already hatched (on either PC) dropped */
+export function mergeEggs(a, b, hatched = {}) {
+  const byId = new Map()
+  for (const side of [a, b]) {
+    if (!Array.isArray(side)) continue
+    for (const e of side) {
+      if (!e || typeof e.id !== 'string' || e.id in hatched) continue
+      const cur = byId.get(e.id)
+      if (!cur || (Number(e.steps) || 0) > (Number(cur.steps) || 0)) byId.set(e.id, e)
+    }
+  }
+  return [...byId.values()].sort((x, y) => (Number(x.at) || 0) - (Number(y.at) || 0) || (x.id < y.id ? -1 : 1))
+}
+export function mergeHatched(a, b) {
+  const out = {}
+  for (const side of [a, b]) if (side && typeof side === 'object') for (const [k, at] of Object.entries(side)) { const t = Number(at) || 0; if (!(k in out) || t < out[k]) out[k] = t }
+  return out
+}
+
 export function dustRange(tier, shiny) {
   const [lo, hi] = DUST[tier] ?? DUST.common
   const k = shiny ? SHINY_DUST : 1

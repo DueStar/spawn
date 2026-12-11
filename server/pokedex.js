@@ -30,7 +30,7 @@
 
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs'
 import { randomUUID } from 'crypto'
-import { dustBalance, rollDust, PRICES } from './shop.js'
+import { dustBalance, rollDust, PRICES, EGG_STEPS } from './shop.js'
 
 /**
  * The starters a new trainer's first partner is drawn from: the first form of every
@@ -227,6 +227,8 @@ const field = (s) => String(s ?? '').replace(/\|/g, '/')
 export const placeCode = {
   wild: (project, terrain, route, night) => `@wild|${field(project)}|${terrain.code}|${terrain.code === 'route' ? route : ''}|${night ? 1 : 0}`,
   attendance: (project) => `@attendance|${field(project)}`,
+  egg: () => '@egg',
+  gift: () => '@gift',
   evolve: (project) => `@evolve|${field(project)}`,
   start: () => '@start',
 }
@@ -327,6 +329,8 @@ function emptyState() {
     released: {},           // monKey -> when: individuals let go, so a cloud copy cannot bring them back
     dust: [],               // 별의모래 ledger (server/shop.js): { id, n, why, at, dex? }, merged by id
     shopFx: {},             // this PC's bought effects: { ball?, lure?: { type, left }, sparkle? } (device-local)
+    eggs: [],               // 상점 › 알: { id, item, tier, type?, steps, need, at }, warmed by sessions' steps
+    hatched: {},            // egg id -> when it hatched, so another PC's copy cannot bring it back
   }
 }
 
@@ -573,6 +577,7 @@ ${agentId}`
       boxLimit: BOX_LIMIT,
       dust: { balance: dustBalance(state.dust) },
       shopFx: state.shopFx ?? {},
+      eggs: state.eggs ?? [],
       encounters: state.encounters,
       sinceLegend: state.sinceLegend,
       sinceMythical: state.sinceMythical,
@@ -916,6 +921,7 @@ ${agentId}`
     }
     lastWorkAt.set(workKey, now())
     mon.steps += 1
+    warmEggs()
     // Evolution comes with a level-up, at the games' level for it
     if (grown) {
       const evo = evolveIfDue(sessionId, mon, { terrain: terrainFor(tool).name, night: isNight(now()) })
@@ -1238,6 +1244,44 @@ ${agentId}`
     return n
   }
 
+  // 상점 › 알: base forms of a tier (and a type), the ones not caught yet first
+  const EGG_TIERS = ['common', 'rare']
+  const eggPool = (tier, type) => (byTier[tier] ?? []).filter(s => !s.evolvesFrom && (!type || s.types?.includes(type)))
+  const uncaughtIn = (pool) => pool.filter(s => !state.caught[s.id]?.count)
+  /** The tier an egg of this item hatches into, or null when its pool has nothing left to catch (and `anyway` is off) */
+  function eggTier(item, type, anyway) {
+    const tiers = item === 'eggCommon' ? ['common'] : item === 'eggRare' ? ['rare'] : EGG_TIERS
+    const open = tiers.filter(t => uncaughtIn(eggPool(t, type)).length)
+    const any = tiers.filter(t => eggPool(t, type).length)
+    const from = open.length ? open : anyway ? any : []
+    if (!from.length) return null
+    if (from.length === 1) return from[0]
+    return random() < RATES.rare / (RATES.common + RATES.rare) ? 'rare' : 'common'
+  }
+  /** A step taken: every egg warms by one; a due one hatches (not into a full box: it waits) */
+  function warmEggs() {
+    if (!Array.isArray(state.eggs) || !state.eggs.length) return
+    for (const egg of [...state.eggs]) {
+      egg.steps = (egg.steps ?? 0) + 1
+      if (egg.steps < egg.need || state.box.length >= BOX_LIMIT) continue
+      const pool = eggPool(egg.tier, egg.type)
+      const left = uncaughtIn(pool)
+      const from = left.length ? left : pool
+      if (!from.length) continue
+      const sp = from[Math.floor(random() * from.length)]
+      const shiny = random() < SHINY_ODDS
+      const first = !(state.caught[sp.id]?.count)
+      const uid = newMon(sp.id, { how: 'egg', place: placeCode.egg(), shiny, level: 1, ball: 'poke-ball' })
+      state.box.push(uid)
+      state.eggs = state.eggs.filter(e => e.id !== egg.id)
+      state.hatched = { ...(state.hatched ?? {}), [egg.id]: now() }
+      const event = { kind: 'hatch', id: sp.id, name: sp.ko, tier: egg.tier, shiny, uid, newSpecies: first, level: 1, at: now() }
+      pushLog(event)
+      save()
+      publish(event)
+    }
+  }
+
   const SHOP_BALLS = new Set(wildBalls.filter(b => b.id !== 'master-ball').map(b => b.id))
   const TYPES = new Set(species.flatMap(s => s.types ?? []))
   /**
@@ -1247,7 +1291,7 @@ ${agentId}`
    */
   function buy(item, arg = {}) {
     const price = PRICES[item]
-    if (!['candy', 'stone', 'ball', 'lure', 'sparkle'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
+    if (!['candy', 'stone', 'ball', 'lure', 'sparkle', 'eggRandom', 'eggType', 'eggCommon', 'eggRare'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
     const mon = arg.uid ? state.mons[String(arg.uid)] : null
     let apply
     if (item === 'candy') {
@@ -1267,6 +1311,15 @@ ${agentId}`
       if (to === null) return { ok: false, reason: 'pick', options: [...options] }
       if (!options.includes(to)) return { ok: false, reason: 'bad-form', options: [...options] }
       apply = () => evolveTo(null, mon, to)
+    } else if (item.startsWith('egg')) {
+      const type = item === 'eggType' ? String(arg.type ?? '') : null
+      if (type !== null && !TYPES.has(type)) return { ok: false, reason: 'bad-type' }
+      const tier = eggTier(item, type, arg.anyway === true)
+      if (!tier) return { ok: false, reason: 'all-caught' }
+      apply = () => {
+        state.eggs = [...(state.eggs ?? []), { id: `egg:${randomUUID()}`, item, tier, ...(type ? { type } : {}), steps: 0, need: EGG_STEPS[tier], at: now() }]
+        return null
+      }
     } else if (item === 'ball') {
       if (!SHOP_BALLS.has(String(arg.ball))) return { ok: false, reason: 'bad-ball' }
       apply = () => { state.shopFx = { ...(state.shopFx ?? {}), ball: String(arg.ball) }; return null }
@@ -1278,7 +1331,7 @@ ${agentId}`
     }
     if (dustBalance(state.dust) < price) return { ok: false, reason: 'short' }
     addDust(`buy:${randomUUID()}`, -price, item, mon ? { dex: mon.dex } : {})
-    const bought = { kind: 'buy', item, price, id: mon?.dex ?? 0, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' ? String(arg.type) : undefined, at: now() }
+    const bought = { kind: 'buy', item, price, id: mon?.dex ?? 0, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, at: now() }
     pushLog(bought)
     const event = apply() ?? bought
     save()
@@ -1364,5 +1417,5 @@ ${agentId}`
     return true
   }
 
-  return { noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
+  return { _warmEggs: warmEggs, noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
 }

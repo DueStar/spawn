@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import * as server from '../server/shop.js'
-import { DUST, PRICES, SHINY_DUST, dustRange, dustRangeOf, pickDuplicates } from '../src/shop'
+import { DUST, EGG_STEPS, PRICES, SHINY_DUST, dustRange, dustRangeOf, pickDuplicates } from '../src/shop'
 
 describe('the page\'s 별의모래 table', () => {
   it('is the server\'s', () => {
     expect(DUST).toEqual(server.DUST)
     expect(PRICES).toEqual(server.PRICES)
     expect(SHINY_DUST).toBe(server.SHINY_DUST)
+    expect(EGG_STEPS).toEqual(server.EGG_STEPS)
   })
   it('sums the range of several', () => {
     expect(dustRange('sub', false)).toEqual([10, 20])

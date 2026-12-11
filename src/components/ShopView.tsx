@@ -52,10 +52,10 @@ const SHELVES: { title: string; note?: string; items: Item[] }[] = [
     { open: true, key: 'sparkle', icon: '/sprites/items/star-piece.png', name: '반짝파워', what: '다음 만남 10번 동안 색이 다른 포켓몬이 3배 잘 나와요', from: '스칼렛·바이올렛 샌드위치' },
   ] },
   { title: '알', note: '아직 잡지 않은 포켓몬이 먼저 나와요. 세션이 일하면 부화해요', items: [
-    { key: 'eggRandom', icon: '/sprites/items/mystery-egg.png', name: '무작위 알', what: '일반 또는 희귀 포켓몬의 알', from: '키우미집' },
-    { key: 'eggType', icon: '/sprites/items/mystery-egg.png', name: '타입 알', what: '고른 타입의 일반 또는 희귀 포켓몬의 알', from: '키우미집' },
-    { key: 'eggCommon', icon: '/sprites/items/mystery-egg.png', name: '일반 알', what: '일반 등급 포켓몬의 알', from: '키우미집' },
-    { key: 'eggRare', icon: '/sprites/items/mystery-egg.png', name: '희귀 알', what: '희귀 등급 포켓몬의 알', from: '키우미집' },
+    { open: true, key: 'eggRandom', icon: '/sprites/items/mystery-egg.png', name: '무작위 알', what: '일반 또는 희귀 포켓몬의 알', from: '키우미집' },
+    { open: true, key: 'eggType', icon: '/sprites/items/mystery-egg.png', name: '타입 알', what: '고른 타입의 일반 또는 희귀 포켓몬의 알', from: '키우미집' },
+    { open: true, key: 'eggCommon', icon: '/sprites/items/mystery-egg.png', name: '일반 알', what: '일반 등급 포켓몬의 알', from: '키우미집' },
+    { open: true, key: 'eggRare', icon: '/sprites/items/mystery-egg.png', name: '희귀 알', what: '희귀 등급 포켓몬의 알', from: '키우미집' },
   ] },
   { title: '전설의 만남', items: [
     { key: 'wish', icon: '/sprites/items/wishing-piece.png', name: '소원의조각', what: '다음에 일하는 세션에 맥스레이드가 열려요. 일하는 세션의 포켓몬이 함께 싸우고, 아직 잡지 않은 준전설이 나와요', from: '소드·실드 맥스레이드' },
@@ -79,13 +79,16 @@ const ShopView: React.FC = () => {
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
   const box = useMemo(() => (state?.box ?? []).map(u => state?.mons[u]).filter((m): m is Mon => !!m), [state])
-  const buy = async (key: Item['key'], arg: { uid?: string; to?: number; ball?: string; type?: string } = {}) => {
+  // an egg whose pool is all caught: asked before buying (it would hatch a repeat)
+  const [again, setAgain] = useState<{ key: Item['key']; arg: { type?: string } } | null>(null)
+  const buy = async (key: Item['key'], arg: { uid?: string; to?: number; ball?: string; type?: string; anyway?: boolean } = {}) => {
     if (!bridge || busy) return
     setBusy(true)
     try {
       const r = await bridge.game.buy(key, arg)
-      if (r.ok) { setPicking(null); setSure(null); const item = t(ITEM_NAME[key]); setSaid({ ok: true, text: t('{item}{eul} 샀어요', { item, eul: josa(item, '을를') }) }); return }
+      if (r.ok) { setPicking(null); setSure(null); setAgain(null); const item = t(ITEM_NAME[key]); setSaid({ ok: true, text: t('{item}{eul} 샀어요', { item, eul: josa(item, '을를') }) }); return }
       if (r.reason === 'pick' && r.options?.length) { setPicking({ key, uid: arg.uid, options: r.options }); return }
+      if (r.reason === 'all-caught' && !arg.anyway) { setPicking(null); setSaid(null); setAgain({ key, arg: { type: arg.type } }); return }
       setSaid({ ok: false, text: t(FAIL[r.reason ?? ''] ?? '사지 못했어요 ({reason})', { reason: r.reason ?? '' }) })
       setPicking(null)
     } finally { setBusy(false) }
@@ -93,7 +96,9 @@ const ShopView: React.FC = () => {
   // (the last word stays until the next one: taking it away here would move the rows under the pointer, and the
   // sure button would take that as the pointer leaving)
   const start = (key: Item['key']) => {
+    setAgain(null)
     if (key === 'sparkle') { if (sure === key) void buy(key); else setSure(key); return }
+    if (key === 'eggRandom' || key === 'eggCommon' || key === 'eggRare') { void buy(key); return }
     setPicking({ key })
   }
   const fxWords = [
@@ -109,6 +114,25 @@ const ShopView: React.FC = () => {
       </div>
       {fxWords.length > 0 && <p className="shop-fx" role="status">{t('켜진 효과')}: {fxWords.join(' · ')}</p>}
       {said && <p className={`shop-said${said.ok ? '' : ' warn'}`} role="status">{said.text}</p>}
+      {again && (
+        <p className="shop-said warn shop-again" role="alert">
+          {t('이 알에서 나올 수 있는 포켓몬은 다 잡았어요. 사면 이미 가진 포켓몬이 나와요')}
+          <button type="button" className="shop-buy" onClick={() => void buy(again.key, { ...again.arg, anyway: true })}>{t('그래도 사기')}</button>
+          <button type="button" className="shop-buy" onClick={() => setAgain(null)}>{t('취소')}</button>
+        </p>
+      )}
+      {(state?.eggs?.length ?? 0) > 0 && (
+        <div className="shop-eggs" aria-label={t('부화 중인 알')}>
+          {state!.eggs!.map(e => (
+            <span key={e.id} className="shop-egg" title={t('{n}걸음 더 걸으면 부화해요', { n: Math.max(0, e.need - e.steps) })}>
+              <img src="/sprites/items/mystery-egg.png" alt="" />
+              <span>{t(ITEM_NAME[e.item] ?? '알')}{e.type ? ` · ${typeName(e.type)}` : ''}</span>
+              <i className="shop-egg-bar"><i style={{ width: `${Math.min(100, (e.steps / e.need) * 100)}%` }} /></i>
+              <small>{e.steps}/{e.need}</small>
+            </span>
+          ))}
+        </div>
+      )}
       <p className="shop-how">{t('박스에서 포켓몬을 놓아주면 별의모래를 두고 떠나요. 등급이 높을수록, 색이 다르면 더 많이 남겨요')}</p>
       {SHELVES.map(s => (
         <section key={s.title} className="shop-shelf" aria-label={t(s.title)}>
@@ -151,7 +175,7 @@ const ShopView: React.FC = () => {
             </div>
           ) : (
             <div className="shop-types">
-              {TYPE_LIST.map(ty => <button key={ty} type="button" className={`shop-type type-${ty}`} onClick={() => void buy('lure', { type: ty })}>{typeName(ty)}</button>)}
+              {TYPE_LIST.map(ty => <button key={ty} type="button" className={`shop-type type-${ty}`} onClick={() => void buy(picking.key, { type: ty })}>{typeName(ty)}</button>)}
             </div>
           )}
         </Dialog>

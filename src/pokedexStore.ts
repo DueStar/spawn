@@ -83,7 +83,7 @@ export interface Mon {
 }
 
 export interface DexEvent {
-  kind: 'catch' | 'flee' | 'evolve' | 'sendout' | 'swap' | 'release' | 'exchange' | 'levelup' | 'professor' | 'helper' | 'buy'
+  kind: 'catch' | 'flee' | 'evolve' | 'sendout' | 'swap' | 'release' | 'exchange' | 'levelup' | 'professor' | 'helper' | 'buy' | 'hatch' | 'gift'
   /** 상점: what was bought and for how much (kind 'buy') */
   item?: string
   price?: number
@@ -138,6 +138,8 @@ export interface DexState {
   dust?: { balance: number }
   /** this PC's bought effects (server/pokedex.js buy) */
   shopFx?: { ball?: string; lure?: { type: string; left: number }; sparkle?: number }
+  /** 상점 › 알 being warmed (server/pokedex.js warmEggs) */
+  eggs?: { id: string; item: string; tier: 'common' | 'rare'; type?: string; steps: number; need: number; at: number }[]
   encounters: number
   sinceLegend: number
   sinceMythical: number

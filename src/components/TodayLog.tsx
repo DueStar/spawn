@@ -46,6 +46,8 @@ function line(e: DexEvent): React.ReactNode {
     case 'release': return e.dust
       ? withName(t('{name}{iga} 별의모래 {n}개를 두고 떠났다', { iga: josa(name, '이가'), n: e.dust }), name)
       : withName(t('{name}{eul} 놓아줬다', { eul: josa(name, '을를') }), name)
+    case 'hatch': return <>{withName(t('알에서 {name}{iga} 태어났다', { iga: josa(name, '이가') }), `${e.shiny ? '✦ ' : ''}${name}`)}</>
+    case 'gift': return withName(t('이상한소포로 {name}{iga} 왔다', { iga: josa(name, '이가') }), name)
     // 상점: what was bought (the Pokémon it was for, when there was one)
     case 'buy': return <>{t('상점에서 {item} 구입 (별의모래 {n}개)', { item: t(ITEM_NAME[e.item ?? ''] ?? e.item ?? ''), n: e.price ?? 0 })}{e.id ? <> · <b>{name}</b></> : null}</>
     // A cloud sync filled the box past its limit: the newest went to the professor (server/merge.js)

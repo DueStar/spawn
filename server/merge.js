@@ -25,7 +25,7 @@
  */
 
 import { BOX_LIMIT, LEGACY_PARTY_SIZE, LOG_LIMIT, RELEASED_LIMIT, monKey } from './pokedex.js'
-import { mergeDust } from './shop.js'
+import { mergeDust, mergeEggs, mergeHatched } from './shop.js'
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)))
 const isGame = (g) => !!g && typeof g === 'object' && g.version === 2
@@ -291,7 +291,7 @@ const maxDay = (a, b) => (a && b ? (a > b ? a : b) : a || b || null)
  */
 const HANDLED = new Set([
   'version', 'caught', 'seen', 'trainer', 'mons', 'party', 'box', 'assign', 'projects', 'nextUid',
-  'encounters', 'sinceLegend', 'sinceMythical', 'attendedOn', 'log', 'daily', 'thrownAt', 'dust', 'shopFx',
+  'encounters', 'sinceLegend', 'sinceMythical', 'attendedOn', 'log', 'daily', 'thrownAt', 'dust', 'shopFx', 'eggs', 'hatched',
 ])
 
 /**
@@ -375,6 +375,9 @@ export function mergeGames(local, remote) {
     // 별의모래: each ledger entry once (server/shop.js), so a release or a purchase never counts twice
     dust: mergeDust(L.dust, R.dust),
   })
+  // 알: each once, the warmer copy; one hatched on either PC is gone on both
+  out.hatched = mergeHatched(L.hatched, R.hatched)
+  out.eggs = mergeEggs(L.eggs, R.eggs, out.hatched)
   if (L.daily !== undefined) out.daily = L.daily          // device-local: today's catch number (Premier Ball)
   if (L.thrownAt !== undefined) out.thrownAt = L.thrownAt // device-local: this PC's session starts
   if (L.shopFx !== undefined) out.shopFx = L.shopFx       // device-local: the shop's effects bought on this PC

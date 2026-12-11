@@ -16,6 +16,8 @@ type Parts =
   | { kind: 'wild'; project: string; terrain: string; route: string; night: boolean }
   | { kind: 'attendance' | 'evolve'; project: string }
   | { kind: 'start' }
+  | { kind: 'egg' }
+  | { kind: 'gift' }
   | { kind: 'text'; text: string }
 
 const TERRAINS: Record<string, [string, string, string]> = {
@@ -32,7 +34,7 @@ export function placeParts(place: string): Parts {
     const [kind, project = '', terrain = '', route = '', night = '0'] = place.slice(1).split('|')
     if (kind === 'wild') return { kind, project, terrain, route, night: night === '1' }
     if (kind === 'attendance' || kind === 'evolve') return { kind, project }
-    if (kind === 'start') return { kind }
+    if (kind === 'start' || kind === 'egg' || kind === 'gift') return { kind }
     return { kind: 'text', text: place }
   }
   // Korean, from before the codes
@@ -55,6 +57,8 @@ export function placeIn(place: string | null | undefined, lang: Lang): string {
   const pick = (ko: string, en: string, ja: string) => [ko, en, ja][I[lang]]
   switch (p.kind) {
     case 'start': return pick('여행의 시작', 'Journey’s start', '旅立ち')
+    case 'egg': return pick('알에서 부화', 'Hatched from an egg', 'タマゴから孵化')
+    case 'gift': return pick('이상한소포', 'Mystery Gift', 'ふしぎなおくりもの')
     case 'attendance': return pick(`${p.project || NO_NAME_TOWN} (오늘의 출석)`, `${p.project || 'Nameless Town'} (daily encounter)`, `${p.project || '名もなき町'}（今日の出会い）`)
     case 'evolve': return pick(`${p.project || SOMEWHERE} (진화)`, `${p.project || 'Somewhere'} (evolved)`, `${p.project || 'どこか'}（進化）`)
     case 'wild': {
