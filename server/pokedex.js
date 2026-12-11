@@ -30,7 +30,8 @@
 
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs'
 import { randomUUID } from 'crypto'
-import { dustBalance, rollDust, PRICES, EGG_STEPS } from './shop.js'
+import { dustBalance, rollDust, rollRange, PRICES, EGG_STEPS, EVO_ITEMS, EVO_PRICE, evoItemsFor, ITEM_ONLY, WALK_DUST_ODDS, WALK_DUST, FLEE_DUST } from './shop.js'
+import { knownMoves, remindable, battleData } from './moves.js'
 
 /**
  * The starters a new trainer's first partner is drawn from: the first form of every
@@ -229,6 +230,9 @@ export const placeCode = {
   attendance: (project) => `@attendance|${field(project)}`,
   egg: () => '@egg',
   gift: () => '@gift',
+  // 상점 › 무한의피리 (a 환상의 장소, soared to) and 굴레의항아리 (Hoopa's ring)
+  mirage: () => '@mirage',
+  ring: () => '@ring',
   evolve: (project) => `@evolve|${field(project)}`,
   start: () => '@start',
 }
@@ -334,7 +338,9 @@ function emptyState() {
   }
 }
 
-export function createPokedex({ file, species, natures = [], balls = [], stepSpacingMs = 0, sessionOf = () => null, broadcast, isActive = () => true, onChange = () => {}, now = () => Date.now(), random = Math.random, stepSaveMs = 30_000 }) {
+export function createPokedex({ file, species, natures = [], balls = [], stepSpacingMs = 0, sessionOf = () => null, broadcast, isActive = () => true, onChange = () => {}, now = () => Date.now(), random = Math.random, stepSaveMs = 30_000, battle = null }) {
+  // level-up moves and move names (server/battle-data.json): what a Pokémon knows, for the move evolutions
+  const moveData = () => battle ?? battleData()
   const byId = new Map(species.map(s => [s.id, s]))
   const byTier = {}
   for (const s of species) (byTier[s.tier] ??= []).push(s)
@@ -577,6 +583,7 @@ ${agentId}`
       boxLimit: BOX_LIMIT,
       dust: { balance: dustBalance(state.dust) },
       shopFx: state.shopFx ?? {},
+      shopCan: shopCan(),
       eggs: state.eggs ?? [],
       encounters: state.encounters,
       sinceLegend: state.sinceLegend,
@@ -833,12 +840,22 @@ ${agentId}`
     const night = hour >= 20 || hour < 5
     // 상점 › 만남파워 (that type ×3, as the terrain's are) and 반짝파워 (shiny ×3): wild meetings only, one each
     const fx = state.shopFx ?? (state.shopFx = {})
-    const lure = !attendance && fx.lure?.left > 0 ? fx.lure : null
+    // 상점 › 굴레의항아리 / 무한의피리: the next wild meeting is the one bought (the legendary through the ring, caught;
+    // an uncaught sub-legendary at a 환상의 장소, two tries)
+    const ringSp = !attendance && fx.ring?.dex ? byId.get(Number(fx.ring.dex)) : null
+    const bought = ringSp ? 'ring' : !attendance && fx.flute?.tries > 0 ? 'flute' : null
+    const lure = !attendance && !bought && fx.lure?.left > 0 ? fx.lure : null
     const sparkle = !attendance && fx.sparkle > 0
     const favoured = [...(night ? [...terrain.types, ...NIGHT_TYPES] : terrain.types), ...(lure ? [lure.type] : [])]
-    let { tier, pity } = rollTier(attendance)
+    let { tier, pity } = bought ? { tier: 'sub', pity: false } : rollTier(attendance)
     let sp
-    if (attendance) {
+    if (bought === 'ring') {
+      sp = ringSp
+      tier = sp.tier
+    } else if (bought === 'flute') {
+      const left = (byTier.sub ?? []).filter(s => !state.caught[s.id])
+      sp = left.length ? left[Math.floor(random() * left.length)] : pickSpecies('sub', favoured)
+    } else if (attendance) {
       const pick = uncaughtSpecies(tier)
       if (!pick) return null // only legendaries and mythicals left: those come from the wild
       tier = pick.tier
@@ -853,11 +870,16 @@ ${agentId}`
     if (lure) { lure.left -= 1; if (lure.left <= 0) delete fx.lure }
     if (sparkle) { fx.sparkle -= 1; if (fx.sparkle <= 0) delete fx.sparkle }
     state.encounters += 1
-    state.sinceMythical = tier === 'mythical' ? 0 : state.sinceMythical + 1
-    state.sinceLegend = tier === 'legendary' || tier === 'mythical' ? 0 : state.sinceLegend + 1
+    // (a bought meeting leaves the pity counters alone)
+    if (!bought) {
+      state.sinceMythical = tier === 'mythical' ? 0 : state.sinceMythical + 1
+      state.sinceLegend = tier === 'legendary' || tier === 'mythical' ? 0 : state.sinceLegend + 1
+    }
     markSeen(sp.id)
-    const caught = pity || random() < CATCH[tier]
-    const place = attendance ? placeCode.attendance(project) : placeName(project, terrain, night)
+    const caught = bought === 'ring' || pity || random() < CATCH[tier]
+    if (bought === 'ring') delete fx.ring
+    if (bought === 'flute') { fx.flute.tries -= 1; if (caught || fx.flute.tries <= 0) delete fx.flute }
+    const place = bought === 'ring' ? placeCode.ring() : bought === 'flute' ? placeCode.mirage() : attendance ? placeCode.attendance(project) : placeName(project, terrain, night)
     const level = wildLevel(sp, tier)
     // The session's first encounter (Quick Ball), counted even when it flees
     const first = !attendance && !encounteredIn.has(sessionId)
@@ -880,7 +902,7 @@ ${agentId}`
       })
       // 상점 › 볼 고르기: this catch comes in the ball bought
       if (fx.ball) { ball = fx.ball; delete fx.ball }
-      const info = { place, sessionId, project, how: pity ? 'pity' : attendance ? 'attendance' : 'wild', shiny, via, ball, level, gender }
+      const info = { place, sessionId, project, how: bought ?? (pity ? 'pity' : attendance ? 'attendance' : 'wild'), shiny, via, ball, level, gender }
       if (state.box.length >= BOX_LIMIT) {
         // A full box: the Pokédex still counts it, the individual goes to the professor
         toProfessor = true
@@ -894,8 +916,10 @@ ${agentId}`
         state.box.push(uid)
       }
     }
+    // one that got away drops a little 별의모래
+    const fleeDust = caught ? 0 : addDust(`flee:${sp.id}:${now()}:${state.encounters}`, rollRange(FLEE_DUST, random), 'flee', { dex: sp.id })
     const fresh = uid ? state.mons[uid] : null
-    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, pity, attendance, uid, toProfessor, ...(professorDust ? { dust: professorDust } : {}), ...(helper ? { helper: true } : {}), at: now() }
+    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, ...(mon?.moves?.length ? { partnerMoves: [...mon.moves] } : {}), pity, attendance, uid, toProfessor, ...(professorDust || fleeDust ? { dust: professorDust || fleeDust } : {}), ...(bought ? { shop: bought } : {}), ...(helper ? { helper: true } : {}), at: now() }
     pushLog(event)
     return event
   }
@@ -953,7 +977,13 @@ ${agentId}`
     const mon = step.uid ? state.mons[step.uid] : null
     if (!mon) return null
     // A helper session meets as often as any: encounters follow the work done (steps), not the session count
-    if (random() >= ENCOUNTER_PER_STEP) return null
+    const roll = random()
+    if (roll >= ENCOUNTER_PER_STEP) {
+      // no meeting: now and then the step finds 별의모래 on the way instead (the same roll, so meetings keep their odds)
+      if (roll >= ENCOUNTER_PER_STEP + WALK_DUST_ODDS) return null
+      const n = addDust(`walk:${mon.uid}:${mon.steps}:${now()}`, rollRange(WALK_DUST, random), 'walk', { dex: mon.dex })
+      return n ? pushLog({ kind: 'find', id: mon.dex, name: byId.get(mon.dex)?.ko, uid: mon.uid, sessionId, dust: n, at: now() }) : null
+    }
     return encounter(sessionId, mon, step.tool, false, step.via, step.helper === true)
   }
 
@@ -998,43 +1028,86 @@ ${agentId}`
     return !nextOf.has(dex)
   }
 
+  /** The moves it knows now (its last four by level, and the ones remembered with 하트비늘) */
+  function movesOf(mon) {
+    return knownMoves(mon.dex, levelOf(mon), moveData(), mon.moves ?? [])
+  }
+  function knowsType(mon, type) {
+    const data = moveData()
+    const t = data.types.findIndex(x => x.id === type)
+    return movesOf(mon).some(m => data.moves[String(m)]?.t === t)
+  }
+  /** Friendship maxed: raised BOND_LEVELS levels by the trainer, or 평온의방울 (상점) */
+  function bondedOf(mon) {
+    return !!mon.friend || levelOf(mon) - (mon.metLevel ?? STARTER_LEVEL) >= BOND_LEVELS
+  }
+  const genderOk = (mon, sp) => !sp?.evolveGender || mon.gender === (sp.evolveGender === 1 ? 'female' : 'male')
+
   /**
-   * Which form a Pokémon evolves into at this level-up, if any. Like the games,
-   * kept simple:
-   *  - level evolutions at their level (Charmander 16)
-   *  - friendship and other level-up conditions: once the trainer has raised it
-   *    BOND_LEVELS levels ("friendship maxed"), at the next level-up
-   *  - trade evolutions: after it was traded (a swap onto a session, or a
-   *    1.5.4 PC exchange), at the next level-up
-   *  - stones and the rest: level 30 (first evolution) / 40 (second)
-   *  - Eevee from level 30: friendship maxed → Espeon by day, Umbreon at night;
-   *    working in the forest (Read) → Leafeon; in a cave (Bash) at night →
-   *    Glaceon; otherwise one of the three stone forms
+   * Which form a Pokémon evolves into at this level-up, if any, the games' way:
+   *  - level evolutions at their level (Charmander 16), a gender one only for that gender (Combee: female)
+   *  - a move it must know (Yanma: Ancient Power): while it knows it (server/moves.js; 하트비늘 remembers one)
+   *  - friendship: maxed (raised BOND_LEVELS levels, or 평온의방울); other level-up conditions (a place, a held
+   *    item…) stand in the same way
+   *  - trade evolutions: after it was traded (a swap onto a session, or a 1.5.4 PC exchange)
+   *  - stones and items (and the item-like special ones): never by level — 상점 sells them (buy 'evo')
+   *  - the other special ones (spins, critical hits…): level 30 (first evolution) / 40 (second)
+   *  - Eevee: friendship maxed → Sylveon if it knows a fairy move, else Espeon by day, Umbreon at night; from
+   *    level 30 working in the forest (Read) → Leafeon, in a cave (Bash) at night → Glaceon; stones in the shop
    */
   function evolutionFor(mon, where) {
     const level = levelOf(mon)
-    const raised = level - (mon.metLevel ?? STARTER_LEVEL)
-    const bonded = raised >= BOND_LEVELS
+    const bonded = bondedOf(mon)
     if (mon.dex === EEVEE) {
+      if (bonded) return knowsType(mon, 'fairy') ? 700 : where.night ? 197 : 196
       if (level < 30) return null
-      if (bonded) return where.night ? 197 : 196
       if (where.terrain === '숲') return 470
       if (where.terrain === '동굴' && where.night) return 471
-      // Otherwise one of the stone forms or Sylveon (its fairy-move route has no stand-in here), at random
-      return [134, 135, 136, 700][Math.floor(random() * 4)]
+      return null
     }
     const ok = (nextOf.get(mon.dex) ?? []).filter((id) => {
       const sp = byId.get(id)
+      if (!genderOk(mon, sp)) return false
       const at = sp?.evolveLevel ?? 30
-      switch (sp?.evolveHow) {
+      const how = sp?.evolveHow
+      if (ITEM_ONLY.has(how)) return false
+      if (sp?.evolveMove) return movesOf(mon).includes(sp.evolveMove)
+      switch (how) {
         case 'level': return level >= at
-        case 'level-up': return bonded
+        case 'level-up': return sp?.evolveMoveType ? bonded && knowsType(mon, sp.evolveMoveType) : bonded
         case 'trade': return !!mon.traded
         default: return level >= at
       }
     })
     if (!ok.length) return null
     return ok[Math.floor(random() * ok.length)]
+  }
+
+  /** The forms this item evolves the Pokémon into (상점 › 진화 아이템) */
+  function evoTargets(mon, item) {
+    if (mon.dex === EEVEE) {
+      const forms = { 'water-stone': 134, 'thunder-stone': 135, 'fire-stone': 136, 'leaf-stone': 470, 'ice-stone': 471 }
+      return forms[item] && byId.has(forms[item]) ? [forms[item]] : []
+    }
+    return (nextOf.get(mon.dex) ?? []).filter(id => { const sp = byId.get(id); return evoItemsFor(sp).includes(item) && genderOk(mon, sp) })
+  }
+  /** A friendship evolution waiting (평온의방울 would do it) */
+  function friendWaits(mon) {
+    if (bondedOf(mon)) return false
+    if (mon.dex === EEVEE) return true
+    return (nextOf.get(mon.dex) ?? []).some(id => { const sp = byId.get(id); return sp?.evolveHow === 'level-up' && !sp.evolveMove && genderOk(mon, sp) })
+  }
+  /** The shop's counts: how many box Pokémon each evolution item, and 평온의방울, would evolve */
+  function shopCan() {
+    const evo = {}
+    let bell = 0
+    for (const uid of state.box) {
+      const mon = state.mons[uid]
+      if (!mon) continue
+      for (const item of Object.keys(EVO_ITEMS)) if (evoTargets(mon, item).length) evo[item] = (evo[item] ?? 0) + 1
+      if (friendWaits(mon)) bell += 1
+    }
+    return { evo, sootheBell: bell }
   }
 
   /**
@@ -1289,10 +1362,19 @@ ${agentId}`
    * then one negative ledger entry, then applied. candy { uid }, stone { uid, to? }, ball { ball }, lure { type },
    * sparkle {}.
    */
+  /** Box Pokémon (uids) a picker offers */
+  const boxWhere = (ok) => state.box.filter(u => state.mons[u] && ok(state.mons[u]))
+
+  /**
+   * 상점: refused before paying when it cannot work. An item that needs a Pokémon, a form or a move and was given
+   * none answers with what can be picked: { reason: 'pick-mon', uids } / 'pick' (forms) / 'pick-move' (moves)
+   */
   function buy(item, arg = {}) {
-    const price = PRICES[item]
-    if (!['candy', 'stone', 'ball', 'lure', 'sparkle', 'eggRandom', 'eggType', 'eggCommon', 'eggRare', 'gift'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
+    const evoItem = item === 'evo' ? String(arg.item ?? '') : null
+    const price = item === 'evo' ? EVO_PRICE[EVO_ITEMS[evoItem]] : PRICES[item]
+    if (!['candy', 'evo', 'sootheBell', 'heartScale', 'ball', 'lure', 'sparkle', 'eggRandom', 'eggType', 'eggCommon', 'eggRare', 'flute', 'ring', 'gift'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
     const mon = arg.uid ? state.mons[String(arg.uid)] : null
+    if (arg.uid && !mon) return { ok: false, reason: 'unknown-pokemon' }
     let apply
     if (item === 'candy') {
       if (!mon) return { ok: false, reason: 'unknown-pokemon' }
@@ -1303,14 +1385,48 @@ ${agentId}`
         const lv = pushLog({ kind: 'levelup', id: mon.dex, name: byId.get(mon.dex)?.ko, level: levelOf(mon), uid: mon.uid, shiny: mon.shiny, candy: true, at: now() })
         return evolveIfDue(null, mon, {}) ?? lv
       }
-    } else if (item === 'stone') {
-      if (!mon) return { ok: false, reason: 'unknown-pokemon' }
-      const options = nextOf.get(mon.dex) ?? []
+    } else if (item === 'evo') {
+      // a stone or another evolution item: only the Pokémon (and the form) it evolves the games' way
+      if (!mon) { const uids = boxWhere(m => evoTargets(m, evoItem).length > 0); return uids.length ? { ok: false, reason: 'pick-mon', uids } : { ok: false, reason: 'no-one' } }
+      const options = evoTargets(mon, evoItem)
       if (!options.length) return { ok: false, reason: 'cannot-evolve' }
       const to = arg.to === undefined ? (options.length === 1 ? options[0] : null) : Number(arg.to)
       if (to === null) return { ok: false, reason: 'pick', options: [...options] }
       if (!options.includes(to)) return { ok: false, reason: 'bad-form', options: [...options] }
       apply = () => evolveTo(null, mon, to)
+    } else if (item === 'sootheBell') {
+      // friendship maxed: a friendship evolution happens now
+      if (!mon) { const uids = boxWhere(friendWaits); return uids.length ? { ok: false, reason: 'pick-mon', uids } : { ok: false, reason: 'no-one' } }
+      if (!friendWaits(mon)) return { ok: false, reason: 'cannot-evolve' }
+      apply = () => { mon.friend = true; return evolveIfDue(null, mon, { night: isNight(now()) }) }
+    } else if (item === 'heartScale') {
+      // 기술 떠올리기: a move it can learn by level (or one its evolution needs) kept among its four
+      if (!mon) return { ok: false, reason: 'unknown-pokemon' }
+      const data = moveData()
+      const needs = (nextOf.get(mon.dex) ?? []).map(id => byId.get(id)?.evolveMove).filter(Boolean)
+      const knows = movesOf(mon)
+      const list = remindable(mon.dex, data, needs).filter(m => !knows.includes(m))
+      if (arg.move === undefined) {
+        if (!list.length) return { ok: false, reason: 'no-move' }
+        const lv = new Map((data.learn[String(mon.dex)] ?? []).map(([m, l]) => [m, l]))
+        return { ok: false, reason: 'pick-move', moves: list.map(m => ({ id: m, n: data.moves[String(m)]?.n, t: data.types[data.moves[String(m)]?.t]?.id, lv: lv.get(m) ?? null })) }
+      }
+      const move = Number(arg.move)
+      if (!list.includes(move)) return { ok: false, reason: 'bad-move' }
+      apply = () => {
+        mon.moves = [...(mon.moves ?? []).filter(m => m !== move), move].slice(-4)
+        return evolveIfDue(null, mon, { night: isNight(now()) })
+      }
+    } else if (item === 'flute' || item === 'ring') {
+      // the meeting comes at the next wild one (encounter): one waiting at a time
+      if (state.shopFx?.flute || state.shopFx?.ring) return { ok: false, reason: 'waiting' }
+      if (item === 'ring') {
+        const sp = byId.get(Number(arg.dex))
+        if (!sp || sp.tier !== 'legendary') return { ok: false, reason: 'not-legendary' }
+        apply = () => { state.shopFx = { ...(state.shopFx ?? {}), ring: { dex: sp.id } }; return null }
+      } else {
+        apply = () => { state.shopFx = { ...(state.shopFx ?? {}), flute: { tries: 2 } }; return null }
+      }
     } else if (item.startsWith('egg')) {
       const type = item === 'eggType' ? String(arg.type ?? '') : null
       if (type !== null && !TYPES.has(type)) return { ok: false, reason: 'bad-type' }
@@ -1342,9 +1458,9 @@ ${agentId}`
       apply = () => { state.shopFx = { ...(state.shopFx ?? {}), sparkle: (state.shopFx?.sparkle ?? 0) + 10 }; return null }
     }
     if (dustBalance(state.dust) < price) return { ok: false, reason: 'short' }
-    const forDex = mon?.dex ?? (item === 'gift' ? Number(arg.dex) : 0)
-    addDust(`buy:${randomUUID()}`, -price, item, forDex ? { dex: forDex } : {})
-    const bought = { kind: 'buy', item, price, id: forDex, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, at: now() }
+    const forDex = mon?.dex ?? (item === 'gift' || item === 'ring' ? Number(arg.dex) : 0)
+    addDust(`buy:${randomUUID()}`, -price, item, { ...(forDex ? { dex: forDex } : {}), ...(evoItem ? { item: evoItem } : {}) })
+    const bought = { kind: 'buy', item, price, id: forDex, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, evoItem: evoItem ?? undefined, move: item === 'heartScale' ? Number(arg.move) : undefined, at: now() }
     pushLog(bought)
     const event = apply() ?? bought
     save()

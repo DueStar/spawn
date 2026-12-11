@@ -14,12 +14,12 @@ function setup() {
   const dex = createPokedex({ file: join(dir, 'p.json'), species: SPECIES, broadcast: () => {}, now: () => 1_800_000_000_000, random: () => 0.5 })
   dex.publicState()
   const st = (dex as any)._state()
-  st.dust.push({ id: 'g', n: 7000, why: 'test', at: 0 })
+  st.dust.push({ id: 'g', n: 70000, why: 'test', at: 0 })
   return { dex, st }
 }
 
 describe('이상한소포', () => {
-  it('the mythical chosen arrives, 3,000 spent', () => {
+  it('the mythical chosen arrives, 30,000 spent', () => {
     const { dex, st } = setup()
     expect(dex.buy('gift', { dex: 151 }).ok).toBe(true)
     const m = Object.values(st.mons).find((x: any) => x.dex === 151) as any
@@ -27,7 +27,7 @@ describe('이상한소포', () => {
     expect(st.box).toContain(m.uid)
     expect(st.caught[151].count).toBe(1)
     expect(st.log.at(-1)).toMatchObject({ kind: 'gift', id: 151, newSpecies: true })
-    expect(dex.publicState().dust.balance).toBe(4000)
+    expect(dex.publicState().dust.balance).toBe(40000)
   })
   it('only a mythical; not into a full box; not when short', () => {
     const { dex, st } = setup()

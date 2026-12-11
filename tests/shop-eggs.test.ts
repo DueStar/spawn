@@ -25,7 +25,7 @@ function setup(rand: () => number = () => 0.5) {
   const dex = createPokedex({ file: join(dir, 'p.json'), species: SPECIES, broadcast: () => {}, now: () => 1_800_000_000_000, random: rand })
   dex.publicState(); (dex as any)._state().attendedOn = '2099-01-01'
   const st = (dex as any)._state()
-  st.dust.push({ id: 'g', n: 1000, why: 'test', at: 0 })
+  st.dust.push({ id: 'g', n: 10000, why: 'test', at: 0 })
   const warm = (n: number) => { for (let i = 0; i < n; i++) (dex as any)._warmEggs() }
   return { dex, st, warm }
 }
@@ -37,7 +37,7 @@ describe('알', () => {
     st.caught = { 10: { count: 1 }, 16: { count: 1 } }
     expect(dex.buy('eggCommon', {}).ok).toBe(true)
     expect(dex.publicState().eggs).toMatchObject([{ tier: 'common', steps: 0, need: 150 }])
-    expect(dex.publicState().dust.balance).toBe(950)
+    expect(dex.publicState().dust.balance).toBe(9500)
     warm(149)
     expect(Object.values(st.mons).some((m: any) => m.how === 'egg')).toBe(false)
     warm(1)
@@ -62,7 +62,7 @@ describe('알', () => {
     const { dex, st, warm } = setup()
     st.caught = { 10: { count: 1 }, 16: { count: 1 }, 19: { count: 1 } }
     expect(dex.buy('eggCommon', {})).toEqual({ ok: false, reason: 'all-caught' })
-    expect(dex.publicState().dust.balance).toBe(1000)
+    expect(dex.publicState().dust.balance).toBe(10000)
     expect(dex.buy('eggCommon', { anyway: true }).ok).toBe(true)
     warm(150)
     expect(Object.values(st.mons).filter((m: any) => m.how === 'egg')).toHaveLength(1)

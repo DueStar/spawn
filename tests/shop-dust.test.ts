@@ -25,21 +25,21 @@ function setup(r = 0) {
 
 describe('별의모래', () => {
   it('a range per tier, ×10 for a shiny', () => {
-    expect(DUST).toEqual({ common: [1, 3], rare: [3, 6], sub: [10, 20], legendary: [30, 50], mythical: [50, 80] })
-    expect(dustRange('rare', true)).toEqual([30, 60])
-    expect(rollDust('common', false, () => 0)).toBe(1)
-    expect(rollDust('common', false, () => 0.9999)).toBe(3)
-    expect(rollDust('legendary', true, () => 0)).toBe(300)
+    expect(DUST).toEqual({ common: [10, 30], rare: [30, 60], sub: [100, 200], legendary: [300, 500], mythical: [500, 800] })
+    expect(dustRange('rare', true)).toEqual([300, 600])
+    expect(rollDust('common', false, () => 0)).toBe(10)
+    expect(rollDust('common', false, () => 0.9999)).toBe(30)
+    expect(rollDust('legendary', true, () => 0)).toBe(3000)
   })
   it('a release leaves one ledger entry and says how much', () => {
     const { dex, st, put } = setup(0)
     put('a', 10)
     const r = dex.release('a')
-    expect(r).toEqual({ ok: true, dust: 1 })
+    expect(r).toEqual({ ok: true, dust: 10 })
     expect(st.dust).toHaveLength(1)
-    expect(st.dust[0]).toMatchObject({ n: 1, why: 'release', dex: 10 })
-    expect(dex.publicState().dust).toEqual({ balance: 1 })
-    expect(dex.publicState().log.at(-1)).toMatchObject({ kind: 'release', dust: 1 })
+    expect(st.dust[0]).toMatchObject({ n: 10, why: 'release', dex: 10 })
+    expect(dex.publicState().dust).toEqual({ balance: 10 })
+    expect(dex.publicState().log.at(-1)).toMatchObject({ kind: 'release', dust: 10 })
   })
   it('releasing many: busy ones stay, shiny / legendary / mythical ask first', () => {
     const { dex, put } = setup(0)
@@ -53,8 +53,8 @@ describe('별의모래', () => {
     expect(r.ok).toBe(true)
     expect(r.released).toEqual(['c', 'sh', 'lg'])
     expect(r.kept).toEqual([{ uid: working, reason: 'busy' }, { uid: 'nope', reason: 'unknown-pokemon' }])
-    expect(r.dust).toBe(1 + 30 + 30)
-    expect(dex.publicState().dust.balance).toBe(61)
+    expect(r.dust).toBe(10 + 300 + 300)
+    expect(dex.publicState().dust.balance).toBe(610)
   })
   it('the ledger merges by id: an entry on both sides counts once', () => {
     const a = [{ id: 'x', n: 3, why: 'release', at: 1 }, { id: 'y', n: 5, why: 'release', at: 2 }]
@@ -69,6 +69,6 @@ describe('별의모래', () => {
     put('a', 10); dex.release('a')
     const local = dex.exportState()
     const remote = { ...JSON.parse(JSON.stringify(local)), dust: [...local.dust, { id: 'other', n: 6, why: 'release', at: 5 }] }
-    expect(dustBalance(mergeGames(local, remote).dust)).toBe(7)
+    expect(dustBalance(mergeGames(local, remote).dust)).toBe(16)
   })
 })

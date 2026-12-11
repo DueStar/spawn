@@ -877,6 +877,8 @@ app.post('/pokedex/buy', requireToken, (req, res) => {
     ...(a.anyway === true ? { anyway: true } : {}),
     ...(typeof a.ball === 'string' ? { ball: a.ball.slice(0, 40) } : {}),
     ...(typeof a.type === 'string' ? { type: a.type.slice(0, 20) } : {}),
+    ...(typeof a.item === 'string' ? { item: a.item.slice(0, 40) } : {}),
+    ...(Number.isInteger(a.move) ? { move: a.move } : {}),
   }))
 })
 // Put another Pokémon on a session (the desktop app sends it, with the token)

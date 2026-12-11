@@ -36,7 +36,7 @@ export type Beat =
 export interface BattleInput {
   wild: { dex: number; level: number }
   /** the Pokémon that met it; none known (a session with no partner): no scene */
-  mine: { dex: number; level: number } | null
+  mine: { dex: number; level: number; moves?: number[] } | null
   result: 'catch' | 'flee'
   seed: number
 }
@@ -85,11 +85,12 @@ export function effectiveness(moveType: number, defending: string[], data: Battl
 /**
  * What a Pokémon of a level knows: the newest four it learned by then (as the games hold four), newest last. One of
  * them hits (a Pokémon that learned nothing but status moves so far borrows its latest damaging one, or Tackle).
+ * `remembered`: moves kept with 하트비늘 (상점), after those. server/moves.js knownMoves is the same (a test keeps them so).
  */
-export function learnedMoves(dex: number, level: number, data: BattleData): number[] {
+export function learnedMoves(dex: number, level: number, data: BattleData, remembered: number[] = []): number[] {
   const upTo = (data.learn[String(dex)] ?? []).filter(([, lv]) => lv <= level).map(([m]) => m)
   const seen: number[] = []
-  for (const m of upTo) { const at = seen.indexOf(m); if (at >= 0) seen.splice(at, 1); seen.push(m) }
+  for (const m of [...upTo, ...remembered]) { const at = seen.indexOf(m); if (at >= 0) seen.splice(at, 1); seen.push(m) }
   const four = seen.slice(-4)
   const hits = (m: number) => (data.moves[String(m)]?.p ?? 0) > 0
   if (four.some(hits)) return four
@@ -122,7 +123,7 @@ export function battleBeats(input: BattleInput, data: BattleData, species: Speci
   const wildSp = species(wild.dex)
   const mineTypes = mineSp?.types ?? []
   const wildTypes = wildSp?.types ?? []
-  const mineMoves = learnedMoves(mine.dex, mine.level, data)
+  const mineMoves = learnedMoves(mine.dex, mine.level, data, mine.moves ?? [])
   const wildMoves = learnedMoves(wild.dex, wild.level, data)
   // yours first when as fast
   const mineFirst = (mineSp?.speed ?? 50) >= (wildSp?.speed ?? 50)

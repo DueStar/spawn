@@ -12,7 +12,9 @@
 
 .shop-shelf h3 { margin: 0 0 8px; font-size: var(--t-ui); font-weight: var(--w-name); color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
 .shop-shelf h3 small { font-size: var(--t-meta); font-weight: var(--w-body); color: var(--ink-3); }
-.shop-shelf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+/* three to a row on every shelf (two in a narrow window) */
+.shop-shelf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 900px) { .shop-shelf ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* a product: a small picture, its words beside it, the price and the button at the right */
 .shop-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); transition: border-color 0.12s ease; }
 .shop-item:hover { border-color: var(--line-hover); }
@@ -20,7 +22,8 @@
 .shop-icon { width: 24px; height: 24px; flex: none; display: grid; place-items: center; }
 .shop-icon img { width: 22px; height: 22px; object-fit: contain; }
 .shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.shop-text b { font-size: var(--t-ui); font-weight: var(--w-name); color: var(--ink); display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.shop-text b { font-size: var(--t-ui); font-weight: var(--w-name); display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.shop-text b:not([class*='type-']) { color: var(--ink); }
 .shop-text b small { font-size: var(--t-meta); font-weight: var(--w-body); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop-what { font-size: var(--t-meta); color: var(--ink-2); line-height: 1.45; }
 .shop-card-foot { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
@@ -39,3 +42,22 @@
 .shop-type { font: inherit; font-size: var(--t-ui); padding: 6px 12px; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
 .shop-type:hover { background: var(--hover); border-color: var(--line-hover); }
 .shop-have { opacity: 0.55; }
+
+/* the kinds of one thing (each stone, each type): small products, more to a row */
+.shop-shelf.mini ul { gap: 6px; }
+.shop-item.mini .shop-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-item.mini { padding: 8px 10px; gap: 8px; }
+.shop-item.mini .shop-card-foot { flex-direction: row; align-items: center; gap: 8px; }
+.shop-item.mini .shop-buy { min-width: 48px; padding: 4px 10px; }
+/* how many box Pokémon it works on: a small number by the name */
+.shop-can { font-style: normal; font-size: 10px; font-weight: var(--w-name); line-height: 16px; min-width: 16px; padding: 0 4px; border-radius: var(--r-s); background: var(--hover); color: var(--ink-2); text-align: center; flex: none; }
+.w-swap-cell.shop-off { opacity: 0.3; cursor: default; }
+
+/* 하트비늘: the moves it can remember */
+.shop-moves { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; max-height: 60vh; overflow-y: auto; }
+.shop-moves-who { margin: 0 0 6px; font-size: var(--t-meta); color: var(--ink-3); }
+.shop-move { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; text-align: left; font: inherit; font-size: var(--t-ui); padding: 7px 10px; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
+.shop-move:hover { background: var(--hover); border-color: var(--line-hover); }
+.shop-move b { font-weight: var(--w-name); }
+.shop-move span, .shop-move small { font-size: var(--t-meta); }
+.shop-move small { color: var(--ink-3); min-width: 72px; text-align: right; }

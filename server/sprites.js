@@ -37,12 +37,26 @@ const PARALLEL = 6
 const BALL_ID = /^[a-z]+-ball$/
 const BALL_SOURCE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items'
 /**
- * The shop's items (src/components/ShopView.tsx): the games' own item art, the Dream World set (one drawing style, large). Fetched on first use, trimmed and fitted to
- * ITEM_SIZE so every item shows at one size, kept on this PC; never in the repository (Nintendo's art).
+ * The shop's items (src/components/ShopView.tsx): the games' own item art — the Dream World drawing where the item
+ * has one, else its bag icon (the newer items have only that). Fetched on first use, trimmed and fitted to ITEM_SIZE
+ * so every item shows at one size, kept on this PC; never in the repository (Nintendo's art).
  */
 export const ITEM_ART = {
-  'rare-candy': 'dream-world/rare-candy', 'fire-stone': 'dream-world/fire-stone', honey: 'dream-world/honey',
-  'star-piece': 'dream-world/star-piece', stardust: 'dream-world/stardust',
+  'rare-candy': 'dream-world/rare-candy', 'honey': 'dream-world/honey', 'star-piece': 'dream-world/star-piece',
+  'stardust': 'dream-world/stardust', 'fire-stone': 'dream-world/fire-stone',
+  'water-stone': 'dream-world/water-stone', 'thunder-stone': 'dream-world/thunder-stone',
+  'leaf-stone': 'dream-world/leaf-stone', 'moon-stone': 'dream-world/moon-stone',
+  'sun-stone': 'dream-world/sun-stone', 'shiny-stone': 'dream-world/shiny-stone',
+  'dusk-stone': 'dream-world/dusk-stone', 'dawn-stone': 'dream-world/dawn-stone',
+  'oval-stone': 'dream-world/oval-stone', 'razor-claw': 'dream-world/razor-claw',
+  'razor-fang': 'dream-world/razor-fang', 'soothe-bell': 'dream-world/soothe-bell',
+  'heart-scale': 'dream-world/heart-scale',
+  'ice-stone': 'ice-stone', 'sweet-apple': 'sweet-apple', 'tart-apple': 'tart-apple', 'syrupy-apple': 'syrupy-apple',
+  'cracked-pot': 'cracked-pot', 'unremarkable-teacup': 'unremarkable-teacup', 'black-augurite': 'black-augurite',
+  'peat-block': 'peat-block', 'auspicious-armor': 'auspicious-armor', 'malicious-armor': 'malicious-armor',
+  'metal-alloy': 'metal-alloy', 'leaders-crest': 'leaders-crest', 'meltan-candy': 'meltan-candy',
+  'gimmighoul-coin': 'gimmighoul-coin', 'scroll-of-darkness': 'scroll-of-darkness',
+  'scroll-of-waters': 'scroll-of-waters', 'eon-flute': 'eon-flute', 'prison-bottle': 'prison-bottle',
 }
 const ITEM_SIZE = 96
 

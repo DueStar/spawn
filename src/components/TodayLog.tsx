@@ -12,7 +12,7 @@ import { iconUrl, spriteUrl, pokemonById } from '../theme'
 import { usePokedex, TIER_LABEL, ballName, genderMark, sourceText, placeText, type DexEvent } from '../pokedexStore'
 import { t, josa, locale, nameOf, useLang } from '../i18n'
 import { PokeBall } from './Icons'
-import { ITEM_NAME } from '../shop'
+import { EVO_ITEMS, ITEM_NAME } from '../shop'
 
 const time = (t: number) => new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 const dayOf = (t: number) => new Date(t).toDateString()
@@ -36,7 +36,9 @@ function line(e: DexEvent): React.ReactNode {
   const name = nameOf(pokemonById(e.id)) || e.name || `No.${e.id}`
   switch (e.kind) {
     case 'catch': return <>{withName(t('{name} 포획'), `${e.shiny ? '✦ ' : ''}${name}${genderMark(e.gender)}`)}{e.level ? ` · Lv.${e.level}` : ''}</>
-    case 'flee': return withName(t('{name}{iga} 도망쳤다', { iga: josa(name, '이가') }), name)
+    case 'flee': return e.dust
+      ? withName(t('{name}{iga} 도망치며 별의모래 {n}개를 떨어뜨렸다', { iga: josa(name, '이가'), n: e.dust }), name)
+      : withName(t('{name}{iga} 도망쳤다', { iga: josa(name, '이가') }), name)
     case 'evolve': {
       const from = nameOf(pokemonById(e.from ?? -1)) || e.fromName || ''
       const [a, b = ''] = t('{from} → {name} 진화').split('{from}')
@@ -49,7 +51,9 @@ function line(e: DexEvent): React.ReactNode {
     case 'hatch': return <>{withName(t('알에서 {name}{iga} 태어났다', { iga: josa(name, '이가') }), `${e.shiny ? '✦ ' : ''}${name}`)}</>
     case 'gift': return withName(t('이상한소포로 {name}{iga} 왔다', { iga: josa(name, '이가') }), name)
     // 상점: what was bought (the Pokémon it was for, when there was one)
-    case 'buy': return <>{t('상점에서 {item} 구입 (별의모래 {n}개)', { item: t(ITEM_NAME[e.item ?? ''] ?? e.item ?? ''), n: e.price ?? 0 })}{e.id ? <> · <b>{name}</b></> : null}</>
+    case 'buy': return <>{t('상점에서 {item} 구입 (별의모래 {n}개)', { item: t(e.evoItem ? EVO_ITEMS[e.evoItem]?.name ?? e.evoItem : ITEM_NAME[e.item ?? ''] ?? e.item ?? ''), n: e.price ?? 0 })}{e.id ? <> · <b>{name}</b></> : null}</>
+    // a step found some on the way
+    case 'find': return withName(t('{name}{iga} 길에서 별의모래 {n}개를 주웠다', { iga: josa(name, '이가'), n: e.dust ?? 0 }), name)
     // A cloud sync filled the box past its limit: the newest went to the professor (server/merge.js)
     case 'professor': return withName(t('박스가 꽉 차서 {name}{eul} 박사님께 보냈다', { eul: josa(name, '을를') }), name)
     default: return <><b>{name}</b></>

@@ -7,6 +7,9 @@
 import { useSyncExternalStore } from 'react'
 import type { AnswerChoice, AnswerRefusal, ChangeEdit, ChangeFile, ChangeSummary, ChatUpdate, EchoVerdict, Expect, ImageRefusal, InterruptRefusal, LinkCardData, RedrawRefusal, ScreenVerdict, SendRefusal, SubmitRefusal } from './chat/types'
 
+/** A move 하트비늘 (상점) can remember: names [ko, en, ja], type id, the level it is learned at (null: by no level) */
+export interface RemindMove { id: number; n?: [string, string, string]; t?: string; lv: number | null }
+
 export interface TerminalInfo {
   id: string
   sessionId: string
@@ -254,7 +257,7 @@ interface spawnBridge {
     throw(sessionId: string, uid: string): Promise<{ ok: boolean; reason?: string }>
     release(uid: string): Promise<{ ok: boolean; reason?: string; dust?: number }>
     /** 상점: an item bought with 별의모래 (server/pokedex.js buy) */
-    buy(item: string, arg?: { uid?: string; to?: number; ball?: string; type?: string; dex?: number; anyway?: boolean }): Promise<{ ok: boolean; reason?: string; options?: number[]; balance?: number }>
+    buy(item: string, arg?: { uid?: string; to?: number; ball?: string; type?: string; dex?: number; anyway?: boolean; item?: string; move?: number }): Promise<{ ok: boolean; reason?: string; options?: number[]; uids?: string[]; moves?: RemindMove[]; balance?: number }>
     /** the box's 놓아주기 for several: shiny / legendary / mythical come back as `ask` unless sure */
     releaseMany(uids: string[], sure?: boolean): Promise<{ ok: boolean; reason?: string; ask?: string[]; released?: string[]; kept?: { uid: string; reason: string }[]; dust?: number }>
     /** Kept for older pages; nothing calls it; always refused now that party is [] */

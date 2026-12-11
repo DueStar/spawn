@@ -18,7 +18,7 @@ function battleRows(entry: WildEntry, data: BattleData, idx: number): SceneLine[
   const species = (dex: number) => ({ types: pokemonById(dex)?.types ?? [], speed: data.speed[String(dex)] ?? 50 })
   const beats = battleBeats({
     wild: { dex: entry.dex, level: entry.level ?? 10 },
-    mine: { dex: entry.partner!, level: entry.partnerLevel ?? entry.level ?? 5 },
+    mine: { dex: entry.partner!, level: entry.partnerLevel ?? entry.level ?? 5, moves: entry.partnerMoves },
     result: entry.kind,
     seed: battleSeed(entry.at, entry.dex),
   }, data, species)

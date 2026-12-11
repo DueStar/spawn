@@ -31,7 +31,7 @@ function readLook(): Look {
   try { return localStorage.getItem(LOOK_KEY) === 'art' ? 'art' : 'icon' } catch { return 'icon' }
 }
 const TIER_RANK: Record<Tier, number> = { mythical: 0, legendary: 1, sub: 2, rare: 3, common: 4 }
-const HOW: Record<string, string> = { starter: '스타팅', gift: '여행의 시작', attendance: '출석 조우', pity: '야생', wild: '야생', egg: '알', mystery: '이상한소포' }
+const HOW: Record<string, string> = { starter: '스타팅', gift: '여행의 시작', attendance: '출석 조우', pity: '야생', wild: '야생', egg: '알', mystery: '이상한소포', flute: '환상의 장소', ring: '굴레의 고리' }
 
 const nameById = (dex: number) => nameOf(pokemonById(dex))
 

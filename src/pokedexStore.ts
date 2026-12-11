@@ -83,7 +83,7 @@ export interface Mon {
 }
 
 export interface DexEvent {
-  kind: 'catch' | 'flee' | 'evolve' | 'sendout' | 'swap' | 'release' | 'exchange' | 'levelup' | 'professor' | 'helper' | 'buy' | 'hatch' | 'gift'
+  kind: 'catch' | 'flee' | 'evolve' | 'sendout' | 'swap' | 'release' | 'exchange' | 'levelup' | 'professor' | 'helper' | 'buy' | 'hatch' | 'gift' | 'find'
   /** 상점: what was bought and for how much (kind 'buy') */
   item?: string
   price?: number
@@ -110,10 +110,14 @@ export interface DexEvent {
   /** The Pokémon of the session that met it (a wild meeting), and its level then: the chat's battle scene */
   partner?: number
   partnerLevel?: number
+  /** the partner's moves remembered with 하트비늘 (상점) */
+  partnerMoves?: number[]
   /** met by a Pokémon helping a subagent (server/pokedex.js) */
   helper?: boolean
   /** 별의모래 it left behind (a release, or a catch sent to the professor) */
   dust?: number
+  /** a 'buy' of an evolution item: which (server/shop.js EVO_ITEMS) */
+  evoItem?: string
   from?: number
   fromName?: string
   uid?: string
@@ -137,7 +141,9 @@ export interface DexState {
   /** 별의모래 (server/shop.js): the ledger's sum */
   dust?: { balance: number }
   /** this PC's bought effects (server/pokedex.js buy) */
-  shopFx?: { ball?: string; lure?: { type: string; left: number }; sparkle?: number }
+  shopFx?: { ball?: string; lure?: { type: string; left: number }; sparkle?: number; flute?: { tries: number }; ring?: { dex: number } }
+  /** How many box Pokémon each evolution item (and 평온의방울) would evolve now (server/pokedex.js shopCan) */
+  shopCan?: { evo: Record<string, number>; sootheBell: number }
   /** 상점 › 알 being warmed (server/pokedex.js warmEggs) */
   eggs?: { id: string; item: string; tier: 'common' | 'rare'; type?: string; steps: number; need: number; at: number }[]
   encounters: number

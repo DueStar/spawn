@@ -840,10 +840,10 @@ describe('pokedex', () => {
     add('eevee', 133, 29)
     grow('eevee', 'c', 'Read', 60)
     expect(st.mons.eevee.dex).toBe(470)
-    // Anywhere else (an Edit on the road), one of the stone forms or Sylveon at random (here the last: Sylveon)
+    // Anywhere else (an Edit on the road) it stays: the stone forms come from the shop's stones
     add('eevee2', 133, 29)
     grow('eevee2', 'd', 'Edit', 60)
-    expect(st.mons.eevee2.dex).toBe(700)
+    expect(st.mons.eevee2.dex).toBe(133)
   })
 
   it('steps wait their turn: a burst of tool calls is met one step at a time', () => {

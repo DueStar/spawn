@@ -3453,7 +3453,7 @@ const FLOWS = {
       const { page } = app
       await page.locator('.w-view-tabs button', { hasText: '박스' }).click()
       await page.locator('.box-grid .box-cell').nth(3).waitFor({ timeout: 10_000 })
-      if (!(await page.locator('.box-dust').first().innerText()).includes('5,234')) bad('no 별의모래 balance by the box count')
+      if (!(await page.locator('.box-dust').first().innerText()).includes('52,340')) bad('no 별의모래 balance by the box count')
       await page.locator('.box-many-btn').click()
       const free = page.locator('.box-grid .box-cell:not(.working)')
       const uids = []
@@ -3494,13 +3494,28 @@ const FLOWS = {
       await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
       await page.waitForSelector('.shop-item', { timeout: 10_000 })
       await sleep(300)
-      if (!(await page.locator('.shop-balance').innerText()).includes('5,234')) bad('no balance at the top')
-      if ((await page.locator('.shop-item').count()) !== 12) bad(`${await page.locator('.shop-item').count()} items, want 12`)
+      if (!(await page.locator('.shop-balance').innerText()).includes('52,340')) bad('no balance at the top')
+      // each kind its own product: 5 help items, 10 stones, 18 other evolution items, 18 만남파워, 3 + 18 eggs, 3 legendary
+      if ((await page.locator('.shop-item').count()) !== 75) bad(`${await page.locator('.shop-item').count()} items, want 75`)
+      const stone = page.locator('.shop-shelf', { hasText: '진화의 돌' })
+      if ((await stone.locator('.shop-item', { hasText: '달의돌' }).locator('.shop-can').innerText()).trim() !== '2') bad('달의돌 has no count by its name')
+      if (await stone.locator('.shop-item', { hasText: '불꽃의돌' }).locator('.shop-can').count()) bad('a stone no one can use shows a count')
+      // three to a row on every shelf
+      const cols = await page.evaluate(() => [...document.querySelectorAll('.shop-shelf ul')].map(u => getComputedStyle(u).gridTemplateColumns.split(' ').length))
+      if (cols.some(n => n !== 3)) bad(`columns per shelf: ${cols.join(',')}`)
       // (the item art comes from the server, fetched on its first use: wait for it)
       await page.waitForFunction(() => [...document.querySelectorAll('.shop img')].every(i => i.complete), null, { timeout: 15_000 }).catch(() => {})
       const broken = await page.evaluate(() => [...document.querySelectorAll('.shop img')].filter(i => !i.complete || i.naturalWidth === 0).map(i => i.getAttribute('src')))
       if (broken.length) bad(`pictures not found: ${broken.join(', ')}`)
-      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-tab.png'), animations: 'disabled', caret: 'hide' })
+      if (opts?.out) {
+        await page.screenshot({ path: join(opts.out, 'flow-shop-tab.png'), animations: 'disabled', caret: 'hide' })
+        // the shelves further down (the shop scrolls in its own pane)
+        for (const [i, shelf] of ['만남파워', '전설의 만남'].entries()) {
+          await page.locator('.shop-shelf h3', { hasText: shelf }).scrollIntoViewIfNeeded()
+          await sleep(200)
+          await page.screenshot({ path: join(opts.out, `flow-shop-tab-${i + 2}.png`), animations: 'disabled', caret: 'hide' })
+        }
+      }
       await page.keyboard.press('Control+Shift+H')
       await sleep(300)
       if (await page.locator('.w-view-tabs button', { hasText: '상점' }).count()) bad('상점 stays in 업무 모드')
@@ -3529,35 +3544,68 @@ const FLOWS = {
       if (b.length !== 1 || b[0][0] !== 'candy' || !b[0][1].uid) bad(`candy bought ${JSON.stringify(b)}`)
       if (await page.locator('.resume-modal').count()) bad('the picker stayed after buying')
       if (!/이상한사탕을 샀어요/.test(await page.locator('.shop-said').innerText().catch(() => ''))) bad('no word that it was bought')
-      // 진화의 돌 on a branch: the server asks which form, the forms show, the pick buys
-      await row('진화의 돌').locator('.shop-buy').click()
+      const uids = fixture.snapshot.pokedex.box.slice(0, 3)
+      await page.evaluate(u => { window.__SHOP_UIDS__ = u }, uids)
+      const shelf = name => page.locator('.shop-shelf', { has: page.locator('h3', { hasText: name }) })
+      // 평온의방울: the whole box shows, only the ones the server names can be picked
+      await row('평온의방울').locator('.shop-buy').click()
+      await page.waitForSelector('.resume-modal .w-swap-cell', { timeout: 5000 })
+      if ((await page.locator('.resume-modal .w-swap-cell:not(:disabled)').count()) !== 3) bad('평온의방울 does not turn on just the server\'s Pokémon')
+      if ((await page.locator('.resume-modal .w-swap-cell:disabled').count()) < 1) bad('the rest of the box is not shown off')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-pick.png'), animations: 'disabled', caret: 'hide' })
+      await page.locator('.resume-modal .w-swap-cell:not(:disabled)').first().click()
+      await sleep(150)
+      b = await bought()
+      if (b.at(-1)[0] !== 'sootheBell' || b.at(-1)[1].uid !== uids[0]) bad(`bell bought ${JSON.stringify(b.at(-1))}`)
+      // 하트비늘: a Pokémon, then the moves it can remember (the evolution's first)
+      await row('하트비늘').locator('.shop-buy').click()
       await page.locator('.resume-modal .w-swap-cell').first().click()
+      await page.waitForSelector('.shop-move', { timeout: 5000 })
+      // by level, no hint which one evolves it
+      if (!(await page.locator('.shop-move').first().innerText()).includes('몸통박치기')) bad('the moves are not by level')
+      if ((await page.locator('.shop-moves').innerText()).includes('진화')) bad('a move says it evolves')
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-moves.png'), animations: 'disabled', caret: 'hide' })
+      await page.locator('.shop-move', { hasText: '원시의힘' }).click()
+      await sleep(150)
+      b = await bought()
+      if (b.at(-1)[0] !== 'heartScale' || b.at(-1)[1].move !== 246) bad(`heart scale bought ${JSON.stringify(b.at(-1))}`)
+      // 달의돌 on a branch: who, then which form
+      await shelf('진화의 돌').locator('.shop-item', { hasText: '달의돌' }).locator('.shop-buy').click()
+      await page.locator('.resume-modal .w-swap-cell:not(:disabled)').first().click()
       await page.waitForSelector('.shop-forms .w-swap-cell', { timeout: 5000 })
-      if ((await page.locator('.shop-forms .w-swap-cell').count()) !== 3) bad('the forms are not shown')
+      if ((await page.locator('.shop-forms .w-swap-cell').count()) !== 2) bad('the forms are not shown')
       await page.locator('.shop-forms .w-swap-cell').nth(1).click()
       await sleep(150)
       b = await bought()
-      if (b.at(-1)[0] !== 'stone' || b.at(-1)[1].to !== 135) bad(`stone bought ${JSON.stringify(b.at(-1))}`)
+      if (b.at(-1)[0] !== 'evo' || b.at(-1)[1].item !== 'moon-stone' || b.at(-1)[1].to !== 34) bad(`stone bought ${JSON.stringify(b.at(-1))}`)
       // 볼 고르기: no Master Ball among the balls
       await row('볼 고르기').locator('.shop-buy').click()
       await page.waitForSelector('.shop-balls .w-swap-cell', { timeout: 5000 })
       if ((await page.locator('.shop-balls').innerText()).includes('마스터볼')) bad('the Master Ball can be picked')
       await page.locator('.shop-balls .w-swap-cell').nth(2).click()
-      // 만남파워: a type
-      await row('만남파워').locator('.shop-buy').click()
-      await page.locator('.shop-type', { hasText: '비행' }).click()
+      // 만남파워: each type its own product
+      await shelf('만남파워').locator('.shop-item', { hasText: '비행' }).locator('.shop-buy').click()
       await sleep(150)
       b = await bought()
       if (b.at(-1)[0] !== 'lure' || b.at(-1)[1].type !== 'flying') bad(`lure bought ${JSON.stringify(b.at(-1))}`)
-      // 반짝파워: asked once more, then bought
-      const sp = row('반짝파워').locator('.shop-buy')
-      await sp.click()
-      if ((await sp.innerText()).trim() !== '정말 사기') bad('반짝파워 did not ask')
-      await sp.click()
+      // 반짝파워 and 무한의피리: asked once more, then bought
+      for (const [name, key] of [['반짝파워', 'sparkle'], ['무한의피리', 'flute']]) {
+        const btn = row(name).locator('.shop-buy')
+        await btn.click()
+        if ((await btn.innerText()).trim() !== '정말 사기') bad(`${name} did not ask`)
+        await btn.click()
+        await sleep(150)
+        b = await bought()
+        if (b.at(-1)[0] !== key) bad(`${name} was not bought`)
+      }
+      // 굴레의항아리: a legendary
+      await row('굴레의항아리').locator('.shop-buy').click()
+      await page.waitForSelector('.shop-forms .w-swap-cell', { timeout: 5000 })
+      await page.locator('.shop-forms .w-swap-cell').first().click()
       await sleep(150)
       b = await bought()
-      if (b.at(-1)[0] !== 'sparkle') bad('반짝파워 was not bought')
-      if (b.length !== 6) bad(`${b.length} calls, want 6 (the stone asked once which form)`)
+      if (b.at(-1)[0] !== 'ring' || !Number.isInteger(b.at(-1)[1].dex)) bad(`ring bought ${JSON.stringify(b.at(-1))}`)
+      if (b.length !== 13) bad(`${b.length} calls, want 13`)
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
@@ -3577,8 +3625,7 @@ const FLOWS = {
       if (!(await page.locator('.shop-egg').first().innerText()).includes('212/300')) bad('no steps on the first egg')
       const row = name => page.locator('.shop-item', { hasText: name })
       const bought = async () => (await calls(page)).filter(c => c.fn === 'buy').map(c => c.args)
-      await row('타입 알').locator('.shop-buy').click()
-      await page.locator('.shop-type', { hasText: '드래곤' }).click()
+      await page.locator('.shop-shelf', { has: page.locator('h3', { hasText: '알' }) }).locator('.shop-item', { hasText: '드래곤' }).locator('.shop-buy').click()
       await sleep(150)
       let b = await bought()
       if (b.at(-1)?.[0] !== 'eggType' || b.at(-1)[1].type !== 'dragon') bad(`type egg bought ${JSON.stringify(b.at(-1))}`)
@@ -7149,7 +7196,7 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
 /** A snapshot whose game state also holds these events (in its log and, as the server's today overlaps it, its today) */
 function withDex(snap0, events) {
   // (별의모래: the fixture game holds some, so the box and the shop show a balance)
-  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 5234 }, eggs: [
+  const snap = snap0?.pokedex && !snap0.pokedex.dust ? { ...snap0, pokedex: { ...snap0.pokedex, dust: { balance: 52340 }, shopCan: { evo: { 'moon-stone': 2, 'thunder-stone': 1, 'water-stone': 1 }, sootheBell: 1 }, eggs: [
     { id: 'egg:1', item: 'eggType', tier: 'rare', type: 'dragon', steps: 212, need: 300, at: 1 },
     { id: 'egg:2', item: 'eggRandom', tier: 'common', steps: 31, need: 150, at: 2 },
   ] } } : snap0

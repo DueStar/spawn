@@ -343,7 +343,14 @@
       release: () => Promise.resolve({ ok: false, reason: 'harness' }),
       buy: (item, arg) => {
         record('buy', [item, arg || {}])
-        if (item === 'stone' && arg && arg.uid && arg.to === undefined) return Promise.resolve({ ok: false, reason: 'pick', options: [134, 135, 136] })
+        const a = arg || {}
+        // who an item works on comes from the server: the flow says which box Pokémon (window.__SHOP_UIDS__)
+        if ((item === 'evo' || item === 'sootheBell') && !a.uid) return Promise.resolve({ ok: false, reason: 'pick-mon', uids: window.__SHOP_UIDS__ || [] })
+        if (item === 'evo' && a.item === 'moon-stone' && a.to === undefined) return Promise.resolve({ ok: false, reason: 'pick', options: [31, 34] })
+        if (item === 'heartScale' && a.uid && a.move === undefined) return Promise.resolve({ ok: false, reason: 'pick-move', moves: [
+          { id: 33, n: ['몸통박치기', 'Tackle', 'たいあたり'], t: 'normal', lv: 1 },
+          { id: 246, n: ['원시의힘', 'Ancient Power', 'げんしのちから'], t: 'rock', lv: 33 },
+        ] })
         // (a common egg: its pool all caught, asked before buying)
         if (item === 'eggCommon' && !(arg && arg.anyway)) return Promise.resolve({ ok: false, reason: 'all-caught' })
         return Promise.resolve({ ok: true, balance: 1000 })
