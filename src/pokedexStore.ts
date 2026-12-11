@@ -83,7 +83,11 @@ export interface Mon {
 }
 
 export interface DexEvent {
-  kind: 'catch' | 'flee' | 'evolve' | 'sendout' | 'swap' | 'release' | 'exchange' | 'levelup' | 'professor' | 'helper'
+  kind: 'catch' | 'flee' | 'evolve' | 'sendout' | 'swap' | 'release' | 'exchange' | 'levelup' | 'professor' | 'helper' | 'buy'
+  /** 상점: what was bought and for how much (kind 'buy') */
+  item?: string
+  price?: number
+  type?: string
   id: number
   name?: string
   tier?: Tier
@@ -132,6 +136,8 @@ export interface DexState {
   boxLimit?: number
   /** 별의모래 (server/shop.js): the ledger's sum */
   dust?: { balance: number }
+  /** this PC's bought effects (server/pokedex.js buy) */
+  shopFx?: { ball?: string; lure?: { type: string; left: number }; sparkle?: number }
   encounters: number
   sinceLegend: number
   sinceMythical: number

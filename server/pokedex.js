@@ -29,7 +29,8 @@
  */
 
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs'
-import { dustBalance, rollDust } from './shop.js'
+import { randomUUID } from 'crypto'
+import { dustBalance, rollDust, PRICES } from './shop.js'
 
 /**
  * The starters a new trainer's first partner is drawn from: the first form of every
@@ -325,6 +326,7 @@ function emptyState() {
     log: [],
     released: {},           // monKey -> when: individuals let go, so a cloud copy cannot bring them back
     dust: [],               // 별의모래 ledger (server/shop.js): { id, n, why, at, dex? }, merged by id
+    shopFx: {},             // this PC's bought effects: { ball?, lure?: { type, left }, sparkle? } (device-local)
   }
 }
 
@@ -570,6 +572,7 @@ ${agentId}`
       helpers: [...helpers.values()].reduce((m, h) => { (m[h.sessionId] ??= []).push(h.uid); return m }, {}),
       boxLimit: BOX_LIMIT,
       dust: { balance: dustBalance(state.dust) },
+      shopFx: state.shopFx ?? {},
       encounters: state.encounters,
       sinceLegend: state.sinceLegend,
       sinceMythical: state.sinceMythical,
@@ -823,7 +826,11 @@ ${agentId}`
     const terrain = terrainFor(tool)
     const hour = new Date(now()).getHours()
     const night = hour >= 20 || hour < 5
-    const favoured = night ? [...terrain.types, ...NIGHT_TYPES] : terrain.types
+    // 상점 › 만남파워 (that type ×3, as the terrain's are) and 반짝파워 (shiny ×3): wild meetings only, one each
+    const fx = state.shopFx ?? (state.shopFx = {})
+    const lure = !attendance && fx.lure?.left > 0 ? fx.lure : null
+    const sparkle = !attendance && fx.sparkle > 0
+    const favoured = [...(night ? [...terrain.types, ...NIGHT_TYPES] : terrain.types), ...(lure ? [lure.type] : [])]
     let { tier, pity } = rollTier(attendance)
     let sp
     if (attendance) {
@@ -837,7 +844,9 @@ ${agentId}`
     } else {
       sp = pickSpecies(tier, favoured)
     }
-    const shiny = random() < SHINY_ODDS
+    const shiny = random() < SHINY_ODDS * (sparkle ? 3 : 1)
+    if (lure) { lure.left -= 1; if (lure.left <= 0) delete fx.lure }
+    if (sparkle) { fx.sparkle -= 1; if (fx.sparkle <= 0) delete fx.sparkle }
     state.encounters += 1
     state.sinceMythical = tier === 'mythical' ? 0 : state.sinceMythical + 1
     state.sinceLegend = tier === 'legendary' || tier === 'mythical' ? 0 : state.sinceLegend + 1
@@ -864,6 +873,8 @@ ${agentId}`
         minutes: sessionOpenedAt.has(sessionId) ? (now() - sessionOpenedAt.get(sessionId)) / 60000 : 0,
         partner: mon ? { dex: mon.dex, gender: mon.gender, level: levelOf(mon), metLevel: mon.metLevel ?? STARTER_LEVEL } : null,
       })
+      // 상점 › 볼 고르기: this catch comes in the ball bought
+      if (fx.ball) { ball = fx.ball; delete fx.ball }
       const info = { place, sessionId, project, how: pity ? 'pity' : attendance ? 'attendance' : 'wild', shiny, via, ball, level, gender }
       if (state.box.length >= BOX_LIMIT) {
         // A full box: the Pokédex still counts it, the individual goes to the professor
@@ -1029,6 +1040,9 @@ ${agentId}`
     if (isFinal(mon.dex)) return null
     const next = evolutionFor(mon, where)
     if (!next) return null
+    return evolveTo(sessionId, mon, next)
+  }
+  function evolveTo(sessionId, mon, next) {
     const from = mon.dex
     mon.dex = next
     mon.evos += 1
@@ -1224,6 +1238,54 @@ ${agentId}`
     return n
   }
 
+  const SHOP_BALLS = new Set(wildBalls.filter(b => b.id !== 'master-ball').map(b => b.id))
+  const TYPES = new Set(species.flatMap(s => s.types ?? []))
+  /**
+   * 상점 › 도움 아이템 (server/shop.js PRICES): checked first (short, unknown, cannot work: refused, nothing spent),
+   * then one negative ledger entry, then applied. candy { uid }, stone { uid, to? }, ball { ball }, lure { type },
+   * sparkle {}.
+   */
+  function buy(item, arg = {}) {
+    const price = PRICES[item]
+    if (!['candy', 'stone', 'ball', 'lure', 'sparkle'].includes(item) || !price) return { ok: false, reason: 'unknown-item' }
+    const mon = arg.uid ? state.mons[String(arg.uid)] : null
+    let apply
+    if (item === 'candy') {
+      if (!mon) return { ok: false, reason: 'unknown-pokemon' }
+      const { need, into } = levelFrom(mon.metLevel ?? STARTER_LEVEL, mon.workMs ?? 0)
+      if (need === null) return { ok: false, reason: 'max-level' }
+      apply = () => {
+        mon.workMs = (mon.workMs ?? 0) + Math.ceil((need - into) * 60000) + 1
+        const lv = pushLog({ kind: 'levelup', id: mon.dex, name: byId.get(mon.dex)?.ko, level: levelOf(mon), uid: mon.uid, shiny: mon.shiny, candy: true, at: now() })
+        return evolveIfDue(null, mon, {}) ?? lv
+      }
+    } else if (item === 'stone') {
+      if (!mon) return { ok: false, reason: 'unknown-pokemon' }
+      const options = nextOf.get(mon.dex) ?? []
+      if (!options.length) return { ok: false, reason: 'cannot-evolve' }
+      const to = arg.to === undefined ? (options.length === 1 ? options[0] : null) : Number(arg.to)
+      if (to === null) return { ok: false, reason: 'pick', options: [...options] }
+      if (!options.includes(to)) return { ok: false, reason: 'bad-form', options: [...options] }
+      apply = () => evolveTo(null, mon, to)
+    } else if (item === 'ball') {
+      if (!SHOP_BALLS.has(String(arg.ball))) return { ok: false, reason: 'bad-ball' }
+      apply = () => { state.shopFx = { ...(state.shopFx ?? {}), ball: String(arg.ball) }; return null }
+    } else if (item === 'lure') {
+      if (!TYPES.has(String(arg.type))) return { ok: false, reason: 'bad-type' }
+      apply = () => { state.shopFx = { ...(state.shopFx ?? {}), lure: { type: String(arg.type), left: 10 } }; return null }
+    } else {
+      apply = () => { state.shopFx = { ...(state.shopFx ?? {}), sparkle: (state.shopFx?.sparkle ?? 0) + 10 }; return null }
+    }
+    if (dustBalance(state.dust) < price) return { ok: false, reason: 'short' }
+    addDust(`buy:${randomUUID()}`, -price, item, mon ? { dex: mon.dex } : {})
+    const bought = { kind: 'buy', item, price, id: mon?.dex ?? 0, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' ? String(arg.type) : undefined, at: now() }
+    pushLog(bought)
+    const event = apply() ?? bought
+    save()
+    publish(event)
+    return { ok: true, balance: dustBalance(state.dust) }
+  }
+
   /** Let a resting Pokémon go (never one working a session or helping a subagent); it leaves 별의모래 */
   function release(uid) {
     const r = releaseOne(uid)
@@ -1302,5 +1364,5 @@ ${agentId}`
     return true
   }
 
-  return { noteEvent, tick, swap, throwBall, release, releaseMany, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
+  return { noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
 }

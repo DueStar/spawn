@@ -253,6 +253,8 @@ interface spawnBridge {
   game: {
     throw(sessionId: string, uid: string): Promise<{ ok: boolean; reason?: string }>
     release(uid: string): Promise<{ ok: boolean; reason?: string; dust?: number }>
+    /** 상점: an item bought with 별의모래 (server/pokedex.js buy) */
+    buy(item: string, arg?: { uid?: string; to?: number; ball?: string; type?: string }): Promise<{ ok: boolean; reason?: string; options?: number[]; balance?: number }>
     /** the box's 놓아주기 for several: shiny / legendary / mythical come back as `ask` unless sure */
     releaseMany(uids: string[], sure?: boolean): Promise<{ ok: boolean; reason?: string; ask?: string[]; released?: string[]; kept?: { uid: string; reason: string }[]; dust?: number }>
     /** Kept for older pages; nothing calls it; always refused now that party is [] */

@@ -291,7 +291,7 @@ const maxDay = (a, b) => (a && b ? (a > b ? a : b) : a || b || null)
  */
 const HANDLED = new Set([
   'version', 'caught', 'seen', 'trainer', 'mons', 'party', 'box', 'assign', 'projects', 'nextUid',
-  'encounters', 'sinceLegend', 'sinceMythical', 'attendedOn', 'log', 'daily', 'thrownAt', 'dust',
+  'encounters', 'sinceLegend', 'sinceMythical', 'attendedOn', 'log', 'daily', 'thrownAt', 'dust', 'shopFx',
 ])
 
 /**
@@ -377,5 +377,6 @@ export function mergeGames(local, remote) {
   })
   if (L.daily !== undefined) out.daily = L.daily          // device-local: today's catch number (Premier Ball)
   if (L.thrownAt !== undefined) out.thrownAt = L.thrownAt // device-local: this PC's session starts
+  if (L.shopFx !== undefined) out.shopFx = L.shopFx       // device-local: the shop's effects bought on this PC
   return out
 }

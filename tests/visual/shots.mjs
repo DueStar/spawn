@@ -3506,6 +3506,59 @@ const FLOWS = {
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
+  'shop-buy': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
+      await page.waitForSelector('.shop-item', { timeout: 10_000 })
+      const row = name => page.locator('.shop-item', { hasText: name })
+      const bought = async () => (await calls(page)).filter(c => c.fn === 'buy').map(c => c.args)
+      // 이상한사탕: a Pokémon from the box, bought on the pick
+      await row('이상한사탕').locator('.shop-buy').click()
+      await page.waitForSelector('.resume-modal .w-swap-cell', { timeout: 5000 })
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-shop-candy.png'), animations: 'disabled', caret: 'hide' })
+      await page.locator('.resume-modal .w-swap-cell').first().click()
+      await sleep(150)
+      let b = await bought()
+      if (b.length !== 1 || b[0][0] !== 'candy' || !b[0][1].uid) bad(`candy bought ${JSON.stringify(b)}`)
+      if (await page.locator('.resume-modal').count()) bad('the picker stayed after buying')
+      if (!/이상한사탕을 샀어요/.test(await page.locator('.shop-said').innerText().catch(() => ''))) bad('no word that it was bought')
+      // 진화의 돌 on a branch: the server asks which form, the forms show, the pick buys
+      await row('진화의 돌').locator('.shop-buy').click()
+      await page.locator('.resume-modal .w-swap-cell').first().click()
+      await page.waitForSelector('.shop-forms .w-swap-cell', { timeout: 5000 })
+      if ((await page.locator('.shop-forms .w-swap-cell').count()) !== 3) bad('the forms are not shown')
+      await page.locator('.shop-forms .w-swap-cell').nth(1).click()
+      await sleep(150)
+      b = await bought()
+      if (b.at(-1)[0] !== 'stone' || b.at(-1)[1].to !== 135) bad(`stone bought ${JSON.stringify(b.at(-1))}`)
+      // 볼 고르기: no Master Ball among the balls
+      await row('볼 고르기').locator('.shop-buy').click()
+      await page.waitForSelector('.shop-balls .w-swap-cell', { timeout: 5000 })
+      if ((await page.locator('.shop-balls').innerText()).includes('마스터볼')) bad('the Master Ball can be picked')
+      await page.locator('.shop-balls .w-swap-cell').nth(2).click()
+      // 만남파워: a type
+      await row('만남파워').locator('.shop-buy').click()
+      await page.locator('.shop-type', { hasText: '비행' }).click()
+      await sleep(150)
+      b = await bought()
+      if (b.at(-1)[0] !== 'lure' || b.at(-1)[1].type !== 'flying') bad(`lure bought ${JSON.stringify(b.at(-1))}`)
+      // 반짝파워: asked once more, then bought
+      const sp = row('반짝파워').locator('.shop-buy')
+      await sp.click()
+      if ((await sp.innerText()).trim() !== '정말 사기') bad('반짝파워 did not ask')
+      await sp.click()
+      await sleep(150)
+      b = await bought()
+      if (b.at(-1)[0] !== 'sparkle') bad('반짝파워 was not bought')
+      if (b.length !== 6) bad(`${b.length} calls, want 6 (the stone asked once which form)`)
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
   'box-drag': async ({ browser }) => {
     const problems = []
     const bad = m => problems.push(m)

@@ -44,3 +44,10 @@ export function pickDuplicates(mons: DupMon[], working: Set<string>): string[] {
   }
   return out
 }
+
+/** Each item's name (Korean; the page translates it) */
+export const ITEM_NAME: Record<string, string> = {
+  candy: '이상한사탕', stone: '진화의 돌', ball: '볼 고르기', lure: '만남파워', sparkle: '반짝파워',
+  eggRandom: '무작위 알', eggType: '타입 알', eggCommon: '일반 알', eggRare: '희귀 알',
+  wish: '소원의조각', adventure: '다이맥스 어드벤처', gift: '이상한소포',
+}

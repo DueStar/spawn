@@ -21,7 +21,7 @@ export function pickerList(dex: DexState, query: string): Mon[] {
   return q ? mons.filter(m => nameOf(pokemonById(m.dex)).toLowerCase().includes(q) || String(m.dex) === q) : mons
 }
 
-const Dialog: React.FC<{ label: string; title: React.ReactNode; onClose: () => void; children: React.ReactNode }> = ({ label, title, onClose, children }) => (
+export const Dialog: React.FC<{ label: string; title: React.ReactNode; onClose: () => void; children: React.ReactNode }> = ({ label, title, onClose, children }) => (
   <div className="resume-backdrop" onClick={onClose}>
     <div className="resume-modal" onClick={e => e.stopPropagation()} role="dialog" aria-label={label}>
       <div className="resume-head">

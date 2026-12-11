@@ -341,6 +341,7 @@
     game: {
       throw: () => Promise.resolve({ ok: false, reason: 'harness' }),
       release: () => Promise.resolve({ ok: false, reason: 'harness' }),
+      buy: (item, arg) => { record('buy', [item, arg || {}]); return Promise.resolve(item === 'stone' && arg && arg.uid && arg.to === undefined ? { ok: false, reason: 'pick', options: [134, 135, 136] } : { ok: true, balance: 1000 }) },
       releaseMany: (uids, sure) => { record('releaseMany', [uids, sure]); return Promise.resolve({ ok: true, released: uids, kept: [], dust: 7 }) },
       exchange: () => Promise.resolve({ ok: false, reason: 'harness' }),
       arrange: ids => { window.__ARRANGED__ = ids; return ok() },

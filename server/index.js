@@ -865,6 +865,18 @@ app.post('/pokedex/release-many', requireToken, (req, res) => {
   if (!Array.isArray(uids) || uids.length > 1200) return res.status(400).json({ ok: false, reason: 'bad-request' })
   res.json(pokedex.releaseMany(uids.map(u => String(u).slice(0, 40)), { sure: sure === true }))
 })
+// 상점: buy with 별의모래 (server/shop.js PRICES); refused before paying when it cannot work
+app.post('/pokedex/buy', requireToken, (req, res) => {
+  const { item, arg } = req.body ?? {}
+  if (typeof item !== 'string' || (arg !== undefined && (typeof arg !== 'object' || arg === null))) return res.status(400).json({ ok: false, reason: 'bad-request' })
+  const a = arg ?? {}
+  res.json(pokedex.buy(item.slice(0, 20), {
+    ...(typeof a.uid === 'string' ? { uid: a.uid.slice(0, 40) } : {}),
+    ...(Number.isInteger(a.to) ? { to: a.to } : {}),
+    ...(typeof a.ball === 'string' ? { ball: a.ball.slice(0, 40) } : {}),
+    ...(typeof a.type === 'string' ? { type: a.type.slice(0, 20) } : {}),
+  }))
+})
 // Put another Pokémon on a session (the desktop app sends it, with the token)
 app.post('/pokedex/swap', requireToken, (req, res) => {
   const { sessionId, uid } = req.body ?? {}

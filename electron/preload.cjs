@@ -215,6 +215,7 @@ contextBridge.exposeInMainWorld('spawn', {
   game: {
     throw: (sessionId, uid) => ipcRenderer.invoke('game:throw', { sessionId, uid }),
     release: (uid) => ipcRenderer.invoke('game:release', uid),
+    buy: (item, arg) => ipcRenderer.invoke('game:buy', { item: String(item), arg: arg && typeof arg === 'object' ? JSON.parse(JSON.stringify(arg)) : {} }),
     releaseMany: (uids, sure) => ipcRenderer.invoke('game:releaseMany', { uids: Array.isArray(uids) ? uids.map(String) : [], sure: sure === true }),
     // Kept for older pages; nothing calls it; always refused now that party is []
     exchange: (boxUid, partyUid) => ipcRenderer.invoke('game:exchange', { boxUid, partyUid }),

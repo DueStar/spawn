@@ -12,6 +12,7 @@ import { iconUrl, spriteUrl, pokemonById } from '../theme'
 import { usePokedex, TIER_LABEL, ballName, genderMark, sourceText, placeText, type DexEvent } from '../pokedexStore'
 import { t, josa, locale, nameOf, useLang } from '../i18n'
 import { PokeBall } from './Icons'
+import { ITEM_NAME } from '../shop'
 
 const time = (t: number) => new Date(t).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
 const dayOf = (t: number) => new Date(t).toDateString()
@@ -45,6 +46,8 @@ function line(e: DexEvent): React.ReactNode {
     case 'release': return e.dust
       ? withName(t('{name}{iga} 별의모래 {n}개를 두고 떠났다', { iga: josa(name, '이가'), n: e.dust }), name)
       : withName(t('{name}{eul} 놓아줬다', { eul: josa(name, '을를') }), name)
+    // 상점: what was bought (the Pokémon it was for, when there was one)
+    case 'buy': return <>{t('상점에서 {item} 구입 (별의모래 {n}개)', { item: t(ITEM_NAME[e.item ?? ''] ?? e.item ?? ''), n: e.price ?? 0 })}{e.id ? <> · <b>{name}</b></> : null}</>
     // A cloud sync filled the box past its limit: the newest went to the professor (server/merge.js)
     case 'professor': return withName(t('박스가 꽉 차서 {name}{eul} 박사님께 보냈다', { eul: josa(name, '을를') }), name)
     default: return <><b>{name}</b></>
