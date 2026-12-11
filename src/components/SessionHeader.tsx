@@ -147,7 +147,7 @@ export const SessionHeader: React.FC<{
             <button className="w-sess-tab-x" onClick={() => onTabClose?.(tb.sid)} title={t('탭 닫기 (세션은 계속 돌아요)')} aria-label={t('탭 닫기')}>×</button>
           </div>
         ) : (
-          <div key={tb.sid} className={`w-sess-tab mood-${tb.mood ?? 'idle'}`} role="tab" aria-selected="false" tabIndex={0} title={tb.title}
+          <div key={tb.sid} data-sid={tb.sid} className={`w-sess-tab mood-${tb.mood ?? 'idle'}`} role="tab" aria-selected="false" tabIndex={0} title={tb.title}
             onClick={() => onTab?.(tb.sid)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTab?.(tb.sid) } }}>
             {pictureOf(tb.picture, tb.sprite)}
             <span className="w-sess-tab-name">{tb.name}</span>

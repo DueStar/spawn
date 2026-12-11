@@ -1264,6 +1264,8 @@ function registerTerminalIpc() {
       typeForChat: (id, data) => terminals?.typeForChat(id, data) ?? false, clearAsking: (id) => terminals?.clearAsking(id),
       // the one-row resize nudge for a shown chat's hidden terminal (chatHost.cjs redraw decides; a resize only)
       redrawForChat: (id) => terminals?.redrawForChat(id) ?? false,
+      // a Codex tab's rollout log (codexLens.cjs reads it for the chat view)
+      codexFile: (id) => terminals?.codexFile(id) ?? null,
     },
     send: sendToWindows, userDataDir: app.getPath('userData'),
     // the version gate asks about the binary the sessions run, and remembers the verdict with that binary
@@ -1506,7 +1508,7 @@ function registerTerminalIpc() {
         lang: cardLang(appSettings().app.language, app.getLocale()), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
         spawn, writeJson: async (f, v) => fs.promises.writeFile(f, JSON.stringify(v)),
       })
-      const saved = { date, account, model: st.model, at: Date.now(), ...r }
+      const saved = { date, account, asked: st.account, model: st.model, at: Date.now(), ...r }
       try { await fs.promises.writeFile(todayFile(), JSON.stringify(saved)) } catch {}
       return saved
     })().catch(() => ({ ok: false, reason: 'fill' })).finally(() => { todayRun = null })
@@ -1914,10 +1916,10 @@ if (lockWaits < 0) {
         try { if (tray) { tray.dispose(); tray = null } } catch {}
         // the chat view's worker and hook endpoint (the sessions have ended by now)
         try { void chatHost?.close() } catch {}
-        try { void remoteHost?.stop() } catch {}
       })
       // the port free before the lock goes (the app quits right after this)
-      .then(() => stopServerAndWait(3000).catch(() => {}))
+      // (the phone server's port too, 1 s at most: an update restart would find it taken)
+      .then(() => Promise.all([stopServerAndWait(3000).catch(() => {}), remoteHost ? Promise.race([remoteHost.stop(), sleep(1000)]).catch(() => {}) : null]))
       .finally(() => {
         timer.mark('server-stopped')
         quitSequence = 'done'

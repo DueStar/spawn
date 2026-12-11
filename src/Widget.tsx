@@ -2182,7 +2182,9 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             <div className="w-sess-bar"
               // held and let go off the window: this session goes out to the session board (src/deck/)
               onPointerDown={e => {
-                const term = shown?.terminal
+                // a tab not shown, held: that tab's session goes, not the one on screen
+                const tabSid = (e.target as Element).closest('.w-sess-tab[data-sid]')?.getAttribute('data-sid')
+                const term = (tabSid ? rowById.get(tabSid) : shown)?.terminal
                 if (!term || (e.target as Element).closest('input, textarea, button')) return
                 const el = e.currentTarget, pid = e.pointerId
                 trackPointerDrag(e, { onStart: () => { try { el.setPointerCapture(pid) } catch { /* gone */ } }, onMove: () => {}, onDrop: p => { if (outsideWindow(p)) sendToDeck(term.id, p) }, onCancel: () => {} })

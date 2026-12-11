@@ -9,7 +9,9 @@
 
 const CAP = { selector: 300, html: 1500, text: 200, style: 120, styles: 24, url: 500 }
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
-const cut = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '')
+// control characters out (ESC would end the terminal's bracketed paste and the rest would be keystrokes); \n and \t stay
+const CTRL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g
+const cut = (v, n) => (typeof v === 'string' ? v.replace(CTRL, '').slice(0, n) : '')
 
 /** A pick from the window, made safe: known fields only, each capped; null when it names no element */
 function sanitizePick(raw) {
@@ -20,7 +22,7 @@ function sanitizePick(raw) {
   const styles = {}
   if (isObj(raw.styles)) {
     for (const [k, v] of Object.entries(raw.styles).slice(0, CAP.styles)) {
-      if (/^[a-z-]{1,40}$/.test(k) && typeof v === 'string' && v) styles[k] = v.slice(0, CAP.style)
+      if (/^[a-z-]{1,40}$/.test(k) && typeof v === 'string' && v) styles[k] = cut(v, CAP.style)
     }
   }
   const n = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0)

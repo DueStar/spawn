@@ -30,6 +30,8 @@ function createRemoteHost({ userDataDir, pageDir, chatHost, terminals, toPage, s
   let listening = false
   let reason = null
   const pending = new Map() // reqId → { resolve, timer }
+  // streams open per chat and phone: a reconnect opens the new one before the old one's close arrives
+  const streams = new Map() // `${id} ${device}` → count
 
   const owner = (device) => `remote:${device.id}`
   const termOf = (id) => { try { return terminals.list().find(t => t && t.id === id) ?? null } catch { return null } }
@@ -51,10 +53,21 @@ function createRemoteHost({ userDataDir, pageDir, chatHost, terminals, toPage, s
       if (!ID.test(String(id))) { emit('refused', { reason: 'id' }); end(); return () => {} }
       const r = chatHost.remoteOpen(id, owner(device))
       if (!r.ok) { emit('refused', { reason: r.reason }); end(); return () => {} }
+      const key = `${id} ${device.id}`
+      streams.set(key, (streams.get(key) ?? 0) + 1)
       const off = chatHost.onUpdate(u => { if (u.id === id) emit('update', u) })
       // the view again from the start: the phone's first update is a reset
       Promise.resolve(chatHost.resync(id)).catch(() => {})
-      return () => { off(); chatHost.remoteClose(id, owner(device)) }
+      let closed = false
+      return () => {
+        if (closed) return
+        closed = true
+        off()
+        const n = (streams.get(key) ?? 1) - 1
+        if (n > 0) { streams.set(key, n); return }
+        streams.delete(key)
+        chatHost.remoteClose(id, owner(device))
+      }
     },
     async send({ id, text, device }) {
       if (!termOf(id)) return { ok: false, reason: 'gone' }
@@ -115,7 +128,8 @@ function createRemoteHost({ userDataDir, pageDir, chatHost, terminals, toPage, s
   function apply(settings) {
     const want = settings?.remote?.on === true && settings?.session?.chatView === true ? settings.remote.port : null
     applying = applying.then(async () => {
-      if (want === port && (server || want === null)) return
+      // (a listen that failed is tried again)
+      if (want === port && (want === null || (server && listening))) return
       await stop()
       if (want !== null) await start(want)
     }).catch(() => {})

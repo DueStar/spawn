@@ -91,6 +91,7 @@ function installPicker(send, doc = document, win = window, lang = 'ko') {
   const swallow = (e) => { if (on && !mine(e.target)) { e.preventDefault(); e.stopPropagation() } }
   for (const type of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'auxclick']) doc.addEventListener(type, swallow, true)
   doc.addEventListener('click', (e) => {
+    if (!e.isTrusted) return // a page script's click() is never a pick
     if (!on || mine(e.target)) return
     e.preventDefault()
     e.stopPropagation()

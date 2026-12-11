@@ -14,6 +14,8 @@ export interface TodayResult {
   reason?: 'off' | 'init' | 'none' | 'fill' | 'timeout'
   date?: string
   account?: string
+  /** the account 설정 asked for (account is the one used: main when that one is gone) */
+  asked?: string
   model?: string
   at?: number
   data?: Record<TodaySection, TodayItem[]>
@@ -29,7 +31,7 @@ export function shouldAutoRun(o: { on: boolean; running: boolean; today: string;
   if (!o.on || o.running) return false
   const l = o.last
   if (!l || l.date !== o.today) return true
-  return l.account !== o.account || l.model !== o.model
+  return (l.asked ?? l.account) !== o.account || l.model !== o.model
 }
 
 /** One item's lines: the main text and a quiet line under it */

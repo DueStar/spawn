@@ -3573,6 +3573,30 @@ const FLOWS = {
       await row1.locator('.w-row-name').click()
       await sleep(200)
       if (!(await p2.evaluate(() => window.__CALLS__.some(c => c.fn === 'deck.focus')))) bad('a click on its row did not bring the board forward')
+      await app.ctx.close(); app = null
+      // two tabs (too narrow for panes): the tab held is the session that goes, not the one on screen
+      app = await openApp(browser, { chat: 'chat' })
+      const p3 = app.page
+      await p3.locator('.w-party .w-row').nth(1).click({ modifiers: ['Control'] })
+      await sleep(400)
+      await p3.setViewportSize({ width: 900, height: 900 })
+      await sleep(500)
+      const other = p3.locator('.w-sess-tabs .w-sess-tab:not(.on)').first()
+      if (!(await other.count())) bad('no second tab to hold')
+      else {
+        const drag3 = async (from) => {
+          await p3.mouse.move(from.x, from.y); await p3.mouse.down()
+          for (let k = 1; k <= 12; k++) await p3.mouse.move(from.x - ((from.x + 60) * k) / 12, from.y)
+          await sleep(80); await p3.mouse.up(); await sleep(200)
+        }
+        const b1 = await other.boundingBox()
+        await drag3({ x: b1.x + 20, y: b1.y + b1.height / 2 })
+        const on = await p3.locator('.w-sess-tabs .w-sess-tab.on').boundingBox()
+        await drag3({ x: on.x + 30, y: on.y + on.height / 2 })
+        const ids = (await p3.evaluate(() => window.__CALLS__.filter(c => c.fn === 'deck.add').map(c => c.args[0])))
+        if (ids.length !== 2) bad(`${ids.length} deck.add after holding two tabs off the window`)
+        else if (ids[0] === ids[1]) bad('the tab not shown, held off the window, sent the session on screen')
+      }
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
