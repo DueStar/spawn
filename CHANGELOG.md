@@ -2,6 +2,18 @@
 
 ## spawn
 
+### 1.12.0
+- 세션 보드: 왼쪽 세션 줄이나 세션 제목 줄을 창 밖으로 끌어다 놓으면 항상 위에 떠 있는 작은 보드 창에 들어가요. 여러 개를 띄워 두고 자동·1×n·2×n·3×n으로 배치할 수 있고, 칸마다 채팅이나 터미널로 바로 써요. 칸 머리를 메인 창으로 끌거나 ↩를 누르면 돌아오고, 보드를 닫으면 모두 돌아와요.
+- 왼쪽 사용량을 누르면 계정별 5시간·주간 한도와 주간 Fable 같은 모델별 주간 한도를 한 번에 보여 줘요.
+- 폰에서 쓰기(미리보기, 기본 꺼짐): 설정 › 세션에서 켜고 폰을 연결하면 폰에서 세션 목록을 보고 채팅을 읽고 보내고 확인 카드에 답할 수 있어요. Tailscale로 여는 버튼도 있어요.
+- 빠른 이동 Ctrl+Shift+K로 어느 세션으로든 바로 가고, Ctrl+Shift+J로 확인을 기다리는 다음 세션으로 가요.
+- 작업 폴더 나눠서 새 세션: 시작 카드의 브랜치 버튼으로 git worktree를 새로 만들어 그 안에서 세션을 열어요. 남은 폴더는 설정 › 세션 › 작업 폴더 정리에서 보고 지울 수 있어요(바뀐 파일이 있으면 지우지 않아요).
+- 디자인 모드: 위 막대의 커서 버튼으로 내 페이지를 열고 요소를 누르면 그 정보가 세션 입력칸에 들어가요.
+- 오늘 할 일(기본 꺼짐): 연결된 일정·메일·Slack·이슈에서 오늘 할 일을 모아 보여 줘요.
+- Codex 탭도 채팅으로 읽을 수 있고(읽기만), 설정 › 계정에서 계정마다 연결된 앱을 볼 수 있어요. 박스에서 "이 포켓몬과 새 세션"을 고를 수 있어요.
+- 채팅의 그림을 바로 복사할 수 있고, Claude Code가 읽지 못하는 파일은 첨부 전에 알려 줘요. 입력칸에서 Ctrl+Enter는 목록을 빠져나오기만 하고 글을 지우지 않아요.
+- 이름 붙은 세션에서 보낸 번호 목록이 선택 카드로 잘못 뜨던 문제를 고쳤고, 선택 카드는 언제든 닫을 수 있어요.
+
 ### 1.11.3
 - 대화가 잘 읽히는데도 "이 세션을 채팅으로 읽지 못하고 있어요" 경고가 뜨고 화면이 흐려지던 문제를 고쳤어요. 최근 Claude Code가 기록에 쓰는 내부 줄을 모르는 줄로 세고 있었어요.
 - 서브에이전트가 많아도 입력창 위 칩이 잘리지 않아요. 칩은 2개까지 같은 폭으로 보이고, 3개부터는 "+N"을 눌러 전체 목록을 열어요. 허락을 기다리는 서브에이전트는 항상 칩으로 보여요.
@@ -620,6 +632,18 @@
 
 ## spawn (English)
 
+### 1.12.0
+- Session board: drag a session's row or title bar out of the window and it goes into a small board window that stays on top. Keep several there, laid out Auto, 1×n, 2×n or 3×n, each usable as chat or terminal. Drag a tile's header back onto the main window or press ↩ to bring it back; closing the board brings them all back.
+- Click the usage area to see each account's 5-hour and weekly limits, plus per-model weekly limits such as weekly Fable, in one place.
+- Use spawn from your phone (preview, off by default): turn it on in Settings › Session and pair a phone to see sessions, read and send chat, and answer question cards. There is a button to open it over Tailscale.
+- Quick jump: Ctrl+Shift+K goes to any session, Ctrl+Shift+J to the next one waiting for you.
+- New session in its own work folder: the branch button on the start card makes a git worktree and opens the session there. Settings › Session › Clean up work folders lists them and removes them (never one with changes).
+- Design mode: the cursor button in the top bar opens your page; click an element and its details go into the session's chat box.
+- Today (off by default): gathers today's calendar, mail, Slack and issues from your connected apps.
+- Codex tabs can be read as chat (read only), Settings › Accounts shows each account's connected apps, and the Box can start a new session with the picked Pokémon.
+- Pictures in the chat can be copied directly, and files Claude Code cannot read are flagged before they are attached. Ctrl+Enter in the chat box only leaves a list and never clears what you wrote.
+- A numbered list sent in a named session no longer shows up as a choice card, and choice cards can always be closed.
+
 ### 1.11.3
 - The "can't read this session as chat" warning no longer shows (dimming the view) when the conversation is read fine: the bookkeeping lines recent Claude Code versions write were being counted as unknown.
 - Many sub-agents no longer cut off the chips above the chat box: two chips at most, the same width, and a "+N" that opens the full list. A sub-agent waiting for permission is always one of the chips.
@@ -1097,6 +1121,18 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.12.0
+- セッションボード: 左のセッション行やセッションのタイトル行をウィンドウの外へドラッグすると、常に手前に表示される小さなボードウィンドウに入ります。複数並べて自動・1×n・2×n・3×n で配置でき、各マスでチャットやターミナルをそのまま使えます。マスの見出しをメインウィンドウへドラッグするか ↩ で戻り、ボードを閉じるとすべて戻ります。
+- 左の使用量を押すと、アカウントごとの 5 時間・週間の上限と、週間 Fable などモデル別の週間上限をまとめて表示します。
+- スマホから使う(プレビュー、初期はオフ): 設定 › セッションでオンにしてスマホを登録すると、セッション一覧を見たり、チャットを読んで送ったり、確認カードに答えたりできます。Tailscale で開くボタンもあります。
+- クイック移動: Ctrl+Shift+K で任意のセッションへ、Ctrl+Shift+J で確認待ちの次のセッションへ移動します。
+- 作業フォルダを分けて新しいセッション: 開始カードのブランチボタンで git worktree を作り、その中でセッションを開きます。設定 › セッション › 作業フォルダの整理で一覧を見て削除できます(変更のあるフォルダは削除しません)。
+- デザインモード: 上部バーのカーソルボタンでページを開き、要素を押すとその情報がセッションの入力欄に入ります。
+- 今日やること(初期はオフ): 連携した予定・メール・Slack・イシューから今日やることを集めて表示します。
+- Codex タブもチャットで読めるようになり(読み取りのみ)、設定 › アカウントでアカウントごとの連携アプリを確認できます。ボックスから「このポケモンで新しいセッション」を選べます。
+- チャットの画像をそのままコピーでき、Claude Code が読めないファイルは添付前に知らせます。入力欄の Ctrl+Enter はリストを抜けるだけで、書いた内容を消しません。
+- 名前付きセッションで送った番号付きリストが選択カードとして誤って表示される問題を直し、選択カードはいつでも閉じられるようになりました。
 
 ### 1.11.3
 - 会話は読めているのに「このセッションをチャットで読めていません」の警告が出て画面が暗くなる問題を直しました。最近の Claude Code が記録に書く内部の行を、知らない行として数えていました。
