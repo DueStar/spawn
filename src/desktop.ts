@@ -113,6 +113,8 @@ interface spawnBridge {
     resync(id: string): Promise<{ ok: boolean }>
     /** A sub-agent's items, under its Agent row (`parent: toolId`), as an upsert */
     agent(id: string, toolId: string): Promise<{ ok: boolean }>
+    /** Remote Control on or off in the session (its transcript: electron/remoteControl.cjs) */
+    remote?(id: string): Promise<{ ok: true; state: 'on' | 'off' | 'unknown'; url?: string; reason?: string } | { ok: false }>
     /** "전체 보기": one item read again whole from the transcript (main caps it at 2 000 000 characters) */
     full(id: string, itemId: string): Promise<{ ok: true; text: string; truncated: boolean; md: boolean } | { ok: false; reason: 'gone' | 'unknown' | 'none' }>
     /** A picture this conversation names (electron/chatPictures.cjs), for its thumbnail */

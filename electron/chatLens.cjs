@@ -25,6 +25,7 @@
 
 const path = require('path')
 const { quickSkip, checkLine, classify, versionVerdict, queueOp } = require('./chatSchema.cjs')
+const { createTracker: createRemoteTracker } = require('./remoteControl.cjs')
 const { createItemBuilder, toolInput, CAPS, LIVE_BASE, LIVE_ORDER, unwrapPasted, alwaysRules, ruleLabel, permissionDiff } = require('./chatItems.cjs')
 const { createTail } = require('./chatTail.cjs')
 const { CHANGE_CAPS, createChangeIndex, scanChanges, readEdit, hashOf } = require('./chatChanges.cjs')
@@ -1696,6 +1697,7 @@ function createLens({
   function disposeTerm(t) {
     t.open = false
     t.disposed = true
+    remotes.delete(t.id)
     for (const name of Object.keys(t.timers)) stopTimer(t, name)
     stopFollowing(t)
   }
@@ -1771,6 +1773,60 @@ function createLens({
       if (removes.size) ops.unshift({ op: 'remove', ids: [...removes] })
       flush(t, ops)
     }).then(() => ({ ok: true, loaded }))
+  }
+
+  // ---- Remote Control's state (the session header's 원격 pill: electron/remoteControl.cjs) ----------
+
+  /** terminal id → its scan: the conversation and file read, how far, the tracker, a scan running */
+  const remotes = new Map()
+  const REMOTE_CHUNK = 1 << 20
+
+  /**
+   * Whether Remote Control is on in a terminal's conversation: its transcript read from where the last ask stopped
+   * (the whole file the first time: the last word on it may be far back), on its own, whether its view is open or
+   * not. A /clear or a resume (another conversation) starts over. { ok: true, state: 'on' | 'off' | 'unknown', url?, reason? }
+   */
+  function remote(id) {
+    const t = terms.get(id)
+    if (!t || t.disposed) return Promise.resolve({ ok: false })
+    let r = remotes.get(id)
+    if (r && r.running) return r.running
+    if (!r) { r = { conv: null, path: null, offset: 0, rest: '', tracker: null, running: null }; remotes.set(id, r) }
+    const run = (async () => {
+      followLink(t)
+      const conv = conversationOf(t, readLink)
+      if (r.conv !== conv || !r.path) {
+        const file = await findTranscript(conv, roots, fs)
+        r.conv = conv; r.path = file; r.offset = 0; r.rest = ''; r.tracker = createRemoteTracker()
+        if (!file) return { ok: true, state: 'unknown' }
+      }
+      let h
+      try {
+        h = await fs.promises.open(r.path, 'r')
+        const size = (await h.stat()).size
+        if (size < r.offset) { r.offset = 0; r.rest = ''; r.tracker = createRemoteTracker() }
+        const buf = Buffer.alloc(REMOTE_CHUNK)
+        while (r.offset < size) {
+          const { bytesRead } = await h.read(buf, 0, Math.min(REMOTE_CHUNK, size - r.offset), r.offset)
+          if (!bytesRead) break
+          r.offset += bytesRead
+          const lines = (r.rest + buf.toString('utf8', 0, bytesRead)).split('\n')
+          r.rest = lines.pop() ?? ''
+          // (a line longer than a few chunks is an image or a long output: never one of these)
+          if (r.rest.length > 4 * REMOTE_CHUNK) r.rest = ''
+          for (const line of lines) {
+            if (!r.tracker.want(line)) continue
+            try { r.tracker.feed(JSON.parse(line)) } catch { /* a torn or odd line: not one of these */ }
+          }
+        }
+      } catch (err) {
+        logOnce(t, 'remote-read', `chat lens: remote control state not read (${errWord(err)})`)
+        return { ok: false }
+      } finally { try { await h?.close() } catch { /* closed */ } }
+      return { ok: true, ...r.tracker.state() }
+    })()
+    r.running = run.finally(() => { r.running = null })
+    return r.running
   }
 
   function agent(id, toolId) {
@@ -2140,7 +2196,7 @@ function createLens({
     return false
   }
 
-  return { setTerminals, setRoots, hook, holdState, open, close, older, reload, resync, agent, changes, changeFile, full, picture, userImage, idle, dispose, sizes, setVersion, linkInView }
+  return { setTerminals, setRoots, hook, holdState, open, close, older, reload, resync, agent, remote, changes, changeFile, full, picture, userImage, idle, dispose, sizes, setVersion, linkInView }
 }
 
 module.exports = { createLens, conversationOf, terminalFor, transcriptAllowed, findTranscript, liveMatches, LIVE_BASE, LIVE_ORDER }

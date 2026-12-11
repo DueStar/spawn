@@ -1206,6 +1206,8 @@ function createChatHost({
     // a page that lost an update: the view again as it is (reload is the banner's 다시 읽기)
     ipcMain.handle('chat:resync', guard((id) => resync(idOf(id))))
     ipcMain.handle('chat:agent', guard((arg) => request('agent', { id: idOf(arg?.id), toolId: idOf(arg?.toolId) }, { ok: false })))
+    // Remote Control on or off in a session (its transcript, read by the worker): the session header's 원격 pill
+    ipcMain.handle('chat:remote', guard((id) => request('remote', { id: idOf(id) }, { ok: false })))
     // the changes panel: the worker's change index; a file's edits read again from the transcript
     ipcMain.handle('chat:changes', guard((id) => request('changes', { id: idOf(id) }, { ok: false })))
     // "전체 보기": an item read again whole from the transcript, in place of "see the terminal"

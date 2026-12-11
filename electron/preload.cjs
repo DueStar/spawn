@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld('spawn', {
     reload: (id) => ipcRenderer.invoke('chat:reload', String(id)),
     resync: (id) => ipcRenderer.invoke('chat:resync', String(id)),
     agent: (id, toolId) => ipcRenderer.invoke('chat:agent', { id: String(id), toolId: String(toolId) }),
+    remote: (id) => ipcRenderer.invoke('chat:remote', String(id)),
     full: (id, itemId) => ipcRenderer.invoke('chat:full', { id: String(id), itemId: String(itemId) }),
     localImage: (id, path) => ipcRenderer.invoke('chat:local-image', { id: String(id), path: String(path) }),
     userImage: (id, itemId, index) => ipcRenderer.invoke('chat:user-image', { id: String(id), itemId: String(itemId), index: Number(index) }),

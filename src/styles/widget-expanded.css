@@ -133,7 +133,7 @@
 }
 .w-sess-head { display: flex; align-items: baseline; align-self: stretch; gap: 8px; flex: 1 1 auto; min-width: 0; padding-left: 4px; }
 /* the words share a baseline (1.6.1: the mono branch sat higher than the folder); the picture, the field and the tools stay centred */
-.w-sess-head > .w-sess-head-pic, .w-sess-head > .w-sess-head-rename, .w-sess-head > .w-chat-tools, .w-sess-head > .w-sess-head-close, .w-sess-head > .w-lens { align-self: center; }
+.w-sess-head > .w-sess-head-pic, .w-sess-head > .w-sess-head-rename, .w-sess-head > .w-chat-tools, .w-sess-head > .w-sess-head-close, .w-sess-head > .w-lens, .w-sess-head > .w-remote { align-self: center; }
 /* …and sit mid-bar beside them (1.6.2: a baseline row starts at the top, so the words had gone up). The head spans
    the bar and each word's line is the bar's height less its border: the line's half-leading centres the words */
 .w-sess-head > .w-sess-head-name, .w-sess-head > .w-sess-head-branch, .w-sess-head > .w-sess-head-proj { line-height: calc(var(--sess-bar-h) - 1px); }
@@ -181,6 +181,27 @@
 @media (max-width: 760px) {
   .w-lens button { padding: 4px 6px; }
   .w-lens-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* 원격 (RemoteChip.tsx): a session's Remote Control, one pill as tall as the 채팅 / 터미널 pair, its dot the state */
+.w-remote { position: relative; flex: none; display: inline-flex; align-self: center; margin-right: 6px; -webkit-app-region: no-drag; }
+.w-remote-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 4px 9px; box-sizing: border-box;
+  font: inherit; font-size: var(--t-ui); font-weight: 400; line-height: 1; color: var(--ink-3); white-space: nowrap;
+  background: none; border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer; -webkit-app-region: no-drag;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.w-remote-btn:hover { background: var(--hover); color: var(--ink-2); }
+.w-remote-btn.on { color: var(--ink-2); }
+.w-remote-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.w-remote-btn.busy { cursor: progress; opacity: 0.7; }
+.w-remote-dot { width: 6px; height: 6px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--ink-3); transition: background-color 160ms ease, border-color 160ms ease; }
+.w-remote-btn.on .w-remote-dot { background: var(--green); border-color: var(--green); }
+.w-remote-btn.off .w-remote-dot { background: var(--ink-3); }
+.w-remote-note { right: 0; }
+@media (prefers-reduced-motion: reduce) { .w-remote-btn, .w-remote-dot { transition: none; } }
+@media (max-width: 760px) {
+  .w-remote-btn { padding: 4px 7px; }
+  .w-remote-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* the chat view fills the terminal's place; the terminals stay mounted underneath (display: none) */
 /* opaque, also while ChatView loads: the shown session's terminal may be active under it (src/chat/termWarm.ts) */

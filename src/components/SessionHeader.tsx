@@ -112,7 +112,9 @@ export const SessionHeader: React.FC<{
   renameValue?: string | null
   /** with several accounts: the account the session runs under, just before the × (AccountSwitch.tsx) */
   account?: React.ReactNode
-}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account }) => {
+  /** a Claude Code session's 원격 pill (RemoteChip.tsx), before the flip (absent: the header as before) */
+  remote?: React.ReactNode
+}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account, remote }) => {
   const head = (
     <>
     {pictureOf(parts.picture, sprite)}
@@ -162,6 +164,7 @@ export const SessionHeader: React.FC<{
     </>}
     <span className="w-sess-head-spacer" />
     {chatTools && <div className="w-chat-tools">{chatTools}</div>}
+    {remote}
     {lens && <LensSwitch lens={lens} />}
     {account}
     <button

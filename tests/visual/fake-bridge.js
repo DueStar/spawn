@@ -146,6 +146,12 @@
         if (items) window.__CHAT_PUSH__(id, [{ op: 'upsert', items }])
         return ok()
       },
+      // Remote Control's state (the header's 원격 pill): shot.chatRemote[id], or window.__REMOTE__[id] set by a flow
+      remote: (id) => {
+        record('chat.remote', [id])
+        const r = (window.__REMOTE__ || {})[id] || (shot.chatRemote || {})[id]
+        return Promise.resolve(r ? Object.assign({ ok: true }, r) : { ok: true, state: 'unknown' })
+      },
       onUpdate: (fn) => { chatListeners.add(fn); return () => chatListeners.delete(fn) },
       send: (p) => {
         record('chat.send', [p])

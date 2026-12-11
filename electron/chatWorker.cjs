@@ -12,7 +12,7 @@
  *                                                     body's bytes, capped, parsed here; id: the terminal its URL named)
  *                { t: 'hold-state', holdId, state, choice? }  (a held request ended: sent, timeout, terminal)
  *                { t: 'open' | 'close', id }
- *                { t: 'older' | 'reload' | 'resync', id, req? }  { t: 'agent', id, toolId, req? }
+ *                { t: 'older' | 'reload' | 'resync', id, req? }  { t: 'agent', id, toolId, req? }  { t: 'remote', id, req }
  *                { t: 'changes', id, req }  { t: 'change-file', id, file, before?, req }  (the change index)
  *                { t: 'preview', id, url, req }  { t: 'previews', on }  (link previews, only for a link
  *                                                     in an answer of terminal id's open view; `init` carries
@@ -169,6 +169,8 @@ parentPort.on('message', async (m) => {
     case 'reload': reply(m, isCodex(m.id) ? await codex.resync(m.id) : lens ? await lens.reload(m.id) : { ok: false }); return
     case 'resync': reply(m, isCodex(m.id) ? await codex.resync(m.id) : lens ? await lens.resync(m.id) : { ok: false }); return
     case 'agent': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.agent(m.id, m.toolId) : { ok: false }); return
+    // Remote Control's state (the session header's 원격 pill): Claude Code only
+    case 'remote': reply(m, isCodex(m.id) ? { ok: false } : lens ? await lens.remote(m.id) : { ok: false }); return
     // the change index (counts and offsets; a file's edits read again from the transcript)
     case 'changes': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.changes(m.id) : { ok: false }); return
     case 'change-file': reply(m, isCodex(m.id) ? codex.unsupported() : lens ? await lens.changeFile(m.id, m.file, m.before) : { ok: false, reason: 'gone' }); return

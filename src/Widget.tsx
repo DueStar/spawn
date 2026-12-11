@@ -44,6 +44,7 @@ import { restorePicks } from './resting'
 import { autoPartner, hideTitleKey, sessionLabel, sessionRowParts, shouldToast, viewIn, visibleViews, VIEWS, type View } from './workMode'
 import { SwapPicker, ThrowPicker } from './components/PartyPickers'
 import { LensSwitch, SessionHeader } from './components/SessionHeader'
+import RemoteChip from './components/RemoteChip'
 import { DexRecent } from './components/DexRecent'
 import { clampSideWidth, readSideWidth, sideMin, SIDE_DEFAULT, SIDE_MAX, writeSideWidth } from './sideWidth'
 import { autoFold, canOpen, changesWidthFor, clampChangesWidth, CH_MAX, RAIL_W, readChangesWidth, readOpen, writeChangesWidth, writeOpen } from './changesWidth'
@@ -2262,6 +2263,9 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                   activeTab={shown.sessionId}
                   onTab={sid => { shownTab.current = sid; setTarget(sid) }}
                   onTabClose={closeTabOf}
+                  // 원격 (RemoteChip.tsx): a Claude Code session the chat speaks to, in either view
+                  remote={lens.show && lens.enabled && (shown.terminal.tool ?? 'claude') === 'claude'
+                    ? <RemoteChip key={shown.terminal.id} id={shown.terminal.id} name={shown.terminal.title ?? null} /> : undefined}
                   chatTools={lensMode === 'chat' && lens.show ? (
                     <Suspense fallback={null}>
                       <DensityMenu />

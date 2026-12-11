@@ -163,6 +163,7 @@ Before: npx vite build   (the harness reads dist/, it never builds)
                               a status update keeps the card's state; 보내기 sends tick + words
                    chat-question-hidden  the flip to 터미널 → chat.visible(null); a card handed to the terminal is read-only
                    chat-question-flip  터미널 / 채팅 three times, then the question from the screen (2.1.328's) answers
+                   remote-chip  the header's 원격 pill: unknown → on (its link) → off (why), in both views; a click sends /rc
                    chat-plan  read-only: no answer button, 더 보기, 터미널에서 답하기 flips
                    chat-ask-a11y  a card arriving mid-composition moves nothing; between the list and the composer;
                               its group named; announced once; Shift+Tab from the composer reaches it; buttons ≥ 22px
@@ -1389,8 +1390,11 @@ const FLOWS = {
     await run('채팅', { chat: 'chat', chatMode: false }, async ({ page }, bad) => {
       await page.locator('.w-win-controls .w-win-close').focus()
       await page.keyboard.press('Tab')
+      // (the 원격 pill first, then the flip)
+      if (!(await page.evaluate(() => !!document.activeElement?.closest('.w-remote')))) bad('Tab after the window buttons does not land on the 원격 pill')
+      await page.keyboard.press('Tab')
       const onFlip = await page.evaluate(() => ({ flip: !!document.activeElement?.closest('.w-lens'), text: document.activeElement?.textContent ?? '' }))
-      if (!onFlip.flip || onFlip.text !== '채팅') bad(`Tab after the window buttons lands on "${onFlip.text}", not the flip's 채팅`)
+      if (!onFlip.flip || onFlip.text !== '채팅') bad(`Tab after the 원격 pill lands on "${onFlip.text}", not the flip's 채팅`)
       await page.keyboard.press('Enter')
       await page.waitForSelector('.chat .chat-row', { timeout: 10_000 }).catch(() => bad('Enter on 채팅 did not open the chat'))
       if (await page.locator('.w-lens button[aria-pressed="true"]').innerText() !== '채팅') bad('after Enter the flip does not say 채팅')
@@ -1777,6 +1781,56 @@ const FLOWS = {
     } finally {
       if (app) await app.ctx.close()
     }
+    return problems
+  },
+
+  /**
+   * 원격 (RemoteChip.tsx): the header's pill for an armed Claude Code session, in the terminal view and the chat;
+   * unknown at first, then on (green dot, the session page in its title), then off with why in the user's words;
+   * a click while on sends /rc (no echo nor panel on this screen: a note says so)
+   */
+  'remote-chip': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat', chatMode: false, smoke: true })
+      const { page, shot: seed } = app
+      const shot = async (name, el) => { if (opts?.out) await (el ?? page).screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+      const t1 = seed.terminals[0].id
+      const pill = page.locator('.w-sess-head .w-remote-btn')
+      await page.waitForSelector('.w-sess-head .w-remote-btn', { timeout: 15_000 })
+      if (!(await pill.getAttribute('class')).includes('unknown')) bad(`at first: ${await pill.getAttribute('class')}`)
+      const url = 'https://claude.ai/code/session_01FixtureRemote01'
+      await page.evaluate(([id, u]) => { window.__REMOTE__ = { [id]: { state: 'on', url: u } } }, [t1, url])
+      await page.waitForSelector('.w-sess-head .w-remote-btn.on', { timeout: 6000 })
+      if (!(await pill.getAttribute('title')).includes(url)) bad('the on pill does not name the session page')
+      await shot('remote-on.png', page.locator('.w-sess-head'))
+      // the chat view: the same pill, before the flip
+      await page.locator('.w-lens button', { hasText: '채팅' }).click()
+      await sleep(400)
+      if (!(await pill.count())) bad('no pill in the chat view')
+      const order = await page.evaluate(() => { const h = document.querySelector('.w-sess-head'); const r = h.querySelector('.w-remote'); const l = h.querySelector('.w-lens'); return !!(r && l && (r.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) })
+      if (!order) bad('the pill is not before 채팅 / 터미널')
+      await shot('remote-on-chat.png', page.locator('.w-sess-head'))
+      await page.evaluate(([id]) => { window.__REMOTE__ = { [id]: { state: 'off', reason: 'Session creation failed — see debug log' } } }, [t1])
+      await page.waitForSelector('.w-sess-head .w-remote-btn.off', { timeout: 6000 })
+      if (!(await pill.getAttribute('title')).includes('시작할 때 연결하지 못했어요')) bad(`the off title: ${await pill.getAttribute('title')}`)
+      await shot('remote-off.png', page.locator('.w-sess-head'))
+      // on again, and a click: /rc goes (as the composer sends it), the note says where to pick Disconnect
+      await page.evaluate(([id, u]) => { window.__REMOTE__ = { [id]: { state: 'on', url: u } } }, [t1, url])
+      await page.waitForSelector('.w-sess-head .w-remote-btn.on', { timeout: 6000 })
+      // (the prompt box empty on the screen, as the composer needs it to send)
+      await screenTo(page, t1, 'idle-empty')
+      await pill.click()
+      await page.waitForFunction(() => (document.querySelector('.w-remote-note')?.textContent ?? '') !== '', null, { timeout: 8000 })
+      const sends = (await callsOf(page, 'chat.send')).map(c => c.args[0].text)
+      const note = await page.locator('.w-remote-note').innerText()
+      // (the fixture's screen never echoes /rc, so the send stops at its echo here: a note either way, never silence)
+      if (!note) bad(`after the click: no note (sends ${JSON.stringify(sends)})`)
+      if (!sends.includes('/rc')) bad(`/rc was not sent (note: ${note})`)
+      await shot('remote-note.png', page.locator('.w-sess-head'))
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
 

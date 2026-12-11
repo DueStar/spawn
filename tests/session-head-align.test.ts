@@ -20,6 +20,6 @@ describe('the session header line', () => {
 
   it('its words have the bar\'s line height (less its 1px border), the picture and the controls stay centred', () => {
     expect(css).toContain('.w-sess-head > .w-sess-head-name, .w-sess-head > .w-sess-head-branch, .w-sess-head > .w-sess-head-proj { line-height: calc(var(--sess-bar-h) - 1px); }')
-    expect(css).toContain('.w-sess-head > .w-sess-head-pic, .w-sess-head > .w-sess-head-rename, .w-sess-head > .w-chat-tools, .w-sess-head > .w-sess-head-close, .w-sess-head > .w-lens { align-self: center; }')
+    expect(css).toContain('.w-sess-head > .w-sess-head-pic, .w-sess-head > .w-sess-head-rename, .w-sess-head > .w-chat-tools, .w-sess-head > .w-sess-head-close, .w-sess-head > .w-lens, .w-sess-head > .w-remote { align-self: center; }')
   })
 })

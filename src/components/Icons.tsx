@@ -25,6 +25,7 @@ import { CursorClickIcon as CursorClick } from '@phosphor-icons/react/dist/csr/C
 import { GitBranchIcon as GitBranch } from '@phosphor-icons/react/dist/csr/GitBranch'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
 import { CornersOutIcon as CornersOut } from '@phosphor-icons/react/dist/csr/CornersOut'
+import { DeviceMobileIcon as DeviceMobile } from '@phosphor-icons/react/dist/csr/DeviceMobile'
 import { FolderIcon as Folder } from '@phosphor-icons/react/dist/csr/Folder'
 import { GearIcon as Gear } from '@phosphor-icons/react/dist/csr/Gear'
 import { MagnifyingGlassIcon as MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
@@ -101,6 +102,8 @@ export const DesignIcon = ph(CursorClick)
 export const BranchIcon = ph(GitBranch)
 /** A trophy: 랭킹 */
 export const RankIcon = ph(Trophy)
+/** A phone: a session's Remote Control (원격) */
+export const RemoteIcon = ph(DeviceMobile)
 /** A line: minimize the window (as Windows draws it) */
 export const MinimizeIcon: React.FC<P> = (p) => (
   <Svg {...p}><path d="M3.5 8h9" /></Svg>
