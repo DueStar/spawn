@@ -416,6 +416,8 @@ const CONVERSATIONS = {
   'chat-link': () => ({ items: build([...timed(lineObjs('basic.jsonl'), minutes(24 * 60 + 30)), ...linkTurn(minutes(40)), ...workTurn(minutes(28)), ...labTurn(minutes(8))]), status: status() }),
   'chat-link-long': () => ({ items: linkLongItems(), status: status({ hasOlder: true }) }),
   'chat-wild': () => ({ items: wildItems(), status: status() }),
+  // a long message of yours (40 lines pasted), folded, then a short answer
+  'chat-long-prompt': () => ({ items: build([...timed(lineObjs('basic.jsonl'), minutes(30)), user(['이 로그를 보고 원인을 찾아 주세요.', '', ...Array.from({ length: 38 }, (_, i) => `[12:0${i % 10}:${String(i).padStart(2, '0')}] GET /cart 200 ${40 + i}ms`)].join('\n'), minutes(4)), answer('로그를 보면 /cart 요청은 모두 200이에요. 빈 화면은 응답 뒤 리다이렉트에서 생겨요.', minutes(3)), turnEnd(9000, minutes(3))]), status: status() }),
   'chat-foot': () => ({ items: footItems(), status: status() }),
   // /remote-control's "active" with its link and /login's words, as notices after a turn (2026-11-23)
   'chat-remote': () => ({ items: build([...timed(lineObjs('basic.jsonl'), minutes(20)), ...timed(lineObjs('remote.jsonl'), minutes(3))]), status: status() }),

@@ -17,6 +17,8 @@ import { PictureRow, type PictureSource } from './Pictures'
 import { FileRef } from './FileChips'
 import { FullButton } from './FullView'
 import { leadingRefs, splitMentions } from '../../chat/mentions'
+import { isLongPrompt, promptLines } from '../../chat/promptFold'
+import { Button } from '@spawn-ui/react'
 
 /** A sent message's pictures, read again from its transcript line when the row is drawn */
 const SentPictures: React.FC<{ itemId: string; count: number; load(itemId: string, index: number): Promise<{ type: string; bytes: Uint8Array } | null> }> = ({ itemId, count, load }) => {
@@ -35,6 +37,9 @@ export const UserMessage: React.FC<{ item: UserItem; time: string | null }> = ({
   const { refs, body: raw } = leadingRefs(item.text)
   // Claude Code writes a pasted picture as `[Image #n]` in the text: the picture shows above, the marker never
   const body = item.images > 0 ? raw.replace(/[ \t]*\[Image #\d+\][ \t]*/g, ' ').replace(/ {2,}/g, ' ').trim() : raw
+  // a long one is drawn folded (its start and a fade) until opened; the text is all there either way
+  const [open, setOpen] = React.useState(false)
+  const long = isLongPrompt(body)
   return (
     <div className={`chat-user${item.pending ? ` pending ${item.pending}` : ''}`}>
       {pics.length > 0
@@ -52,7 +57,8 @@ export const UserMessage: React.FC<{ item: UserItem; time: string | null }> = ({
           ? <SentPictures itemId={item.id} count={item.images} load={loadUserImage} />
           : <span className="chat-img-chip">{t('이미지 {n}', { n: item.images })}</span>)}
       {refs.length > 0 && <div className="chat-user-files">{refs.map(f => <FileRef key={f} path={f} />)}</div>}
-      {body.trim() && <div className="chat-bubble">{splitMentions(body).map((g, i) => g.kind === 'file' ? <FileRef key={i} path={g.path} /> : g.text)}</div>}
+      {body.trim() && <div className={`chat-bubble${long && !open ? ' folded' : ''}`}>{splitMentions(body).map((g, i) => g.kind === 'file' ? <FileRef key={i} path={g.path} /> : g.text)}</div>}
+      {long && <Button variant="link" className="chat-link-btn chat-bubble-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('접기') : t('전체 보기 · {n}줄', { n: promptLines(body) })}</Button>}
       {item.truncated && <span className="chat-time">{t('글이 길어서 앞부분만 보여요')} <FullButton itemId={item.id} title={t('보낸 메시지 전체')} /></span>}
       {item.pending === 'sending' && <span className="chat-pending">{t('보내는 중…')}</span>}
       {/* sent while Claude works: it waits its turn in Claude Code's queue */}

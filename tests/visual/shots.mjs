@@ -412,6 +412,7 @@ const SURFACES = {
   // Wild Pokémon (the reference design's .wild): the reference design's work turn with a new Rattata caught after the edit (잡았다 ·
   // Lv.6 · 새로 등록), a rare Dratini that got away, a shiny Eevee after the turn, from the game's own events in the snapshot
   // (chatFixture.mjs wild); another session's catch and a level-up make no row. -work: no row at all, the same turn
+  'chat-long-prompt': { view: 'terminal', chat: 'chat-long-prompt', ready: '.chat .chat-bubble.folded' },
   'chat-wild': { view: 'terminal', chat: 'chat-wild', ready: '.chat .chat-foot',
     open: async page => {
       const work = await page.evaluate(() => !!window.__SHOT__.workMode)

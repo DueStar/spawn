@@ -178,6 +178,9 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 /* the user's messages: right-aligned quiet blocks */
 .chat-user { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: auto; max-width: 78%; width: fit-content; }
 .chat-bubble { background: var(--card-2); color: var(--ink); font-size: var(--t-prose); line-height: 1.6; padding: 8px 12px; border-radius: var(--r-l); white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: isolate; }
+/* a long message of yours: the start and a fade (the line height is 1.6: 12 lines ≈ 19em), opened by its button */
+.chat-bubble.folded { max-height: 19em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent); mask-image: linear-gradient(to bottom, #000 75%, transparent); }
+.chat-bubble-more { font-size: var(--t-meta); color: var(--ink-3); }
 .chat-img-chip { font-size: var(--t-meta); color: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r-s); padding: 1px 8px; }
 .chat-time { font-size: var(--t-micro); color: var(--ink-3); }
 
