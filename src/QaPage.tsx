@@ -9,14 +9,13 @@
 import React from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
-import { Meter } from '@spawn-ui/react'
+import { Meter, UpdateButton, UsageBars, UsageRow } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
 import './styles/pokedex.css'
 import './styles/toast.css'
 import { bridge } from './desktop'
-import { usageTone } from './meters'
 import { iconUrl, pokemonById } from './theme'
 import { ToastCard } from './Toast'
 import TodayLog from './components/TodayLog'
@@ -216,22 +215,18 @@ const QaPage: React.FC = () => (
 
     <Section title="위젯: 사용량">
       <div className="qa-item qa-narrow">
-        <section className="w-card w-limits idle"><span className="w-label">사용량</span><span className="w-limits-hint">세션을 열면 5시간·주간 사용량을 볼 수 있어요</span></section>
+        <UsageBars as="section" className="w-card w-limits idle" idleLabel="사용량" idle="세션을 열면 5시간·주간 사용량을 볼 수 있어요" />
       </div>
       <div className="qa-item qa-narrow">
-        <section className="w-card w-limits">
-          {['5시간', '주간'].map(l => (
-            <div key={l} className="w-limit tone-ok loading"><span className="w-label">{l}</span><div className="w-bar"><span style={{ width: 0 }} /></div><span className="w-limit-pct" /><span className="w-limit-reset" /></div>
-          ))}
-        </section>
+        <UsageBars as="section" className="w-card w-limits">
+          {['5시간', '주간'].map(l => <UsageRow key={l} label={l} value={undefined} />)}
+        </UsageBars>
       </div>
       <div className="qa-item qa-narrow">
-        <section className="w-card w-limits">
-          {/* the three tones: grey, amber from 80 %, red from 90 % (usageTone) */}
-          {([['5시간', 43, '↻ 15:20'], ['주간', 82, '↻ 11/9'], ['Codex 주간', 93, '↻ 11/12']] as const).map(([l, v, r]) => (
-            <div key={l} className={`w-limit tone-${usageTone(v)}`}><span className="w-label">{l}</span><div className="w-bar"><span style={{ width: `${v}%` }} /></div><span className="w-limit-pct">{v}<small>%</small></span><span className="w-limit-reset">{r}</span></div>
-          ))}
-        </section>
+        <UsageBars as="section" className="w-card w-limits">
+          {/* the three tones: grey, amber from 80 %, red from 90 % (spawn-ui UsageRow, plan 5c) */}
+          {([['5시간', 43, '↻ 15:20'], ['주간', 82, '↻ 11/9'], ['Codex 주간', 93, '↻ 11/12']] as const).map(([l, v, r]) => <UsageRow key={l} label={l} value={v} reset={r} />)}
+        </UsageBars>
       </div>
     </Section>
 
@@ -242,10 +237,11 @@ const QaPage: React.FC = () => (
 
     <Section title="위젯: 업데이트 버튼">
       <div className="qa-item qa-row">
-        <button className="w-update available">업데이트</button>
-        <button className="w-update downloading" disabled>받는 중 42%</button>
-        <button className="w-update ready">재시작해서 적용</button>
-        <button className="w-update available">새 버전 받기</button>
+        {/* (spawn-ui UpdateButton, plan 5c; words only, as this sheet always showed them) */}
+        <UpdateButton state="available" label="업데이트" icon={null} onClick={() => {}} />
+        <UpdateButton state="downloading" label="받는 중 42%" icon={null} onClick={() => {}} />
+        <UpdateButton state="ready" label="재시작해서 적용" icon={null} onClick={() => {}} />
+        <UpdateButton state="available" label="새 버전 받기" icon={null} onClick={() => {}} />
       </div>
     </Section>
   </div>

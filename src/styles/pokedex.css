@@ -289,13 +289,7 @@
 .w-setup-again:disabled { opacity: 0.5; }
 
 /* ---------- Account (Google sign-in) ---------- */
-.w-signin {
-  -webkit-app-region: no-drag; flex: none;
-  /* 10px each side: the 400 weight sets narrower than main's 700, so this keeps main's target (ko, en and ja) */
-  font: inherit; font-size: var(--t-meta); font-weight: var(--w-body); padding: 3px 10px; border-radius: var(--r-s); border: 0; white-space: nowrap;
-  background: none; color: var(--ink-2); cursor: pointer;
-}
-.w-signin:hover { background: var(--hover); color: var(--ink); }
+/* (the header's 로그인 and profile: spawn-ui Account, plan 5c; .w-account below is the rail's profile picture until the rail moves) */
 .w-account {
   -webkit-app-region: no-drag; flex: none;
   width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); padding: 0; overflow: hidden;

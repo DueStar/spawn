@@ -159,15 +159,15 @@ describe('segmented groups → SegmentedControl', () => {
     expect(n(src('components', 'PokedexView.tsx'))).toBe(2)
     expect(n(src('components', 'BoxView.tsx'))).toBe(2)
     expect(n(src('components', 'SettingsView.tsx'))).toBe(1)
-    expect(n(src('Widget.tsx'))).toBe(1)
+    expect(n(src('Widget.tsx'))).toBe(0) // (plan 5c: the list mode is inside spawn-ui's ListHead)
     for (const f of ['PokedexView.tsx', 'BoxView.tsx', 'SettingsView.tsx']) expect(src('components', f), f).toMatch(/import \{[^}]*\bSegmentedControl\b[^}]*\} from '@spawn-ui\/react'/)
-    expect(src('Widget.tsx')).toMatch(/import \{[^}]*\bSegmentedControl\b[^}]*\} from '@spawn-ui\/react'/)
+    expect(src('Widget.tsx')).toMatch(/import \{[^}]*\bListHead\b[^}]*\} from '@spawn-ui\/react'/)
   })
   it('their hooks stay (.dex-seg, .w-list-mode) for the harness; no hand-made group left among them', () => {
     expect(src('components', 'PokedexView.tsx')).not.toMatch(/<div className="dex-seg">/)
     expect((src('components', 'BoxView.tsx').match(/<div className="dex-seg"/g) ?? []).length).toBe(1) // the shiny toggle: one switch, not a choice
     expect(src('Widget.tsx')).not.toMatch(/<span className="w-list-mode"/)
-    expect(src('Widget.tsx')).toMatch(/size="xs"[^>]*className="w-list-mode"|className="w-list-mode"[^>]*size="xs"/)
+    expect(src('Widget.tsx')).toMatch(/<ListHead className="w-list-head"/) // (plan 5c: ListHead's own xs segment; the harness reaches it as .w-list-head .sp-segmented)
   })
   it('spawn\'s own .w-list-mode rules are gone (the xs look is spawn-ui\'s)', () => {
     expect(css('widget.css')).not.toMatch(/\.w-list-mode button/)

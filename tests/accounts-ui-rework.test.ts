@@ -29,12 +29,12 @@ describe('the usage card with several accounts', async () => {
   } }
   const h = renderToStaticMarkup(React.createElement(AccountLimits, { info, meters: meters as any, now }))
   it('the old rows for each account in turn: 5 hours and weekly, with the reset', () => {
-    expect((h.match(/class="w-limit /g) ?? []).length).toBe(4)
+    expect((h.match(/class="sp-usage__row[ "]/g) ?? []).length).toBe(4) // (plan 5c: spawn-ui UsageRow)
     expect(h.indexOf('회사')).toBeLessThan(h.indexOf('개인'))
     expect(h).toContain('↻')
   })
   it('a hairline group per account; its name is there (shown on hover only), no badge column', () => {
-    expect((h.match(/<section class="w-card w-limits w-limits-accts w-acct"/g) ?? []).length).toBe(2)
+    expect((h.match(/<section class="sp-usage sp-usage--accounts w-card w-limits w-limits-accts w-acct"/g) ?? []).length).toBe(2)
     expect((h.match(/class="w-acct-name"/g) ?? []).length).toBe(2)
     expect(h).not.toContain('w-acct-badge')
   })
@@ -86,6 +86,6 @@ describe('the widget and settings', () => {
     expect(w).toContain('w-switching')
   })
   it("with several accounts Codex's limits still show, in a section after the accounts", () => {
-    expect(w).toMatch(/<AccountLimits [^>]*\/>\s*\{\/\*[^*]*\*\/\}\s*\{codexRows\.length > 0 && <section/)
+    expect(w).toMatch(/<AccountLimits [^>]*\/>\s*\{\/\*[^*]*\*\/\}\s*\{codexRows\.length > 0 && <UsageBars as="section"/) // (plan 5c: spawn-ui UsageBars)
   })
 })

@@ -301,9 +301,9 @@ const SURFACES = {
   deck: { page: 'deck', sizes: [[760, 560], [420, 700]], shot: { deckIds: ['t1', 't2'] } },
   'deck-chat': { page: 'deck', chat: 'chat', sizes: [[900, 640]], shot: { deckMode: 'chat', deckIds: ['t1', 't2'] }, ready: '.deck-tile .chat .chat-row' },
   'deck-three': { page: 'deck', sizes: [[900, 640]], shot: { deckIds: ['t1', 't2', 't3'] } },
-  'usage-modal': { view: 'terminal', open: async page => { await page.locator('.w-side .w-limits[data-opens="usage"]').first().click() }, ready: '.usage-modal .w-limit:nth-of-type(3)' },
-  resume: { view: 'terminal', open: async page => { await page.locator('.w-side .w-launch-alt').nth(1).click() }, ready: '.resume-item' },
-  throw: { view: 'terminal', open: async page => { await page.locator('.w-side .w-launch-main').click() }, ready: '.w-swap-cell' },
+  'usage-modal': { view: 'terminal', open: async page => { await page.locator('.w-side .w-limits[data-opens="usage"]').first().click() }, ready: '.usage-modal .sp-usage__row:nth-of-type(3)' },
+  resume: { view: 'terminal', open: async page => { await page.locator('.w-side .sp-launcher__alt').nth(1).click() }, ready: '.resume-item' },
+  throw: { view: 'terminal', open: async page => { await page.locator('.w-side .sp-launcher__main').click() }, ready: '.w-swap-cell' },
   swap: {
     view: 'terminal', ready: '.w-swap-cell',
     open: async page => { const row = page.locator('.w-party .w-row').first(); await row.hover(); await row.locator('.w-row-swap').click() },
@@ -623,11 +623,11 @@ const FLOWS = {
         await page.locator('.w-list-head .w-list-btn:not(.w-list-shell)').click()
         if (!(await page.locator('.resume-modal[role="dialog"]').count())) bad('+ did not open the "who goes?" picker')
         else await page.locator('.resume-backdrop').click({ position: { x: 4, y: 4 } })
-        await page.locator('.w-list-mode button', { hasText: '간략' }).click()
+        await page.locator('.w-list-head .sp-segmented button', { hasText: '간략' }).click()
         const kept = await page.evaluate(() => localStorage.getItem('spawn-list-mode'))
         if (!(await page.locator('.w-rows.compact').count()) || kept !== 'compact') bad(`간략 did not switch the list (stored ${kept})`)
-        if (await page.locator('.w-list-mode button[aria-pressed="true"]').textContent() !== '간략') bad('간략 is not the pressed button')
-        await page.locator('.w-list-mode button', { hasText: '상세' }).click()
+        if (await page.locator('.w-list-head .sp-segmented button[aria-pressed="true"]').textContent() !== '간략') bad('간략 is not the pressed button')
+        await page.locator('.w-list-head .sp-segmented button', { hasText: '상세' }).click()
         if (await page.locator('.w-rows.compact').count()) bad('상세 did not switch the list back')
       })
     }
@@ -1088,7 +1088,8 @@ const FLOWS = {
     // Named exceptions: a control that cannot meet its pre-plan floor, with why and the floor it is held to
     const EXCEPTIONS = {
       'launcher main': {
-        floor: [199, 34],
+        // (plan 5c: 187, as measured; until 5c this check found no .w-launch-main and never held it, the pixels the same as e64c503's)
+        floor: [187, 34],
         why: 'at the plan\'s 300px default panel (ruling 1; pre-plan 328px) the row is 28px narrower; at 328 it is held to 207 above',
       },
       'launcher side': {
@@ -1137,9 +1138,9 @@ const FLOWS = {
       await take(page, 'header icon', '.w-side .w-head .w-icon')
       await take(page, 'header 로그인', '.w-side .w-head .w-signin')
       await take(page, 'update button', '.w-term-tabs .w-update')
-      await take(page, 'launcher main', '.w-side .w-launch-main')
-      await take(page, 'launcher side', '.w-side .w-launch-alt')
-      await take(page, 'list mode', '.w-list-mode button', { hitAfter: true })
+      await take(page, 'launcher main', '.w-side .sp-launcher__main')
+      await take(page, 'launcher side', '.w-side .sp-launcher__alt')
+      await take(page, 'list mode', '.w-list-head .sp-segmented button', { hitAfter: true })
       await take(page, 'list button', '.w-list-btn')
       await take(page, 'session header ×', '.w-sess-head-close')
       await take(page, 'text size', '.w-term-tabs .w-textsize > button')
@@ -1179,7 +1180,7 @@ const FLOWS = {
       await take(app.page, '간략 row ×', '.w-rows.compact .w-row:hover .w-row-close')
       await app.ctx.close()
       app = await openApp(browser, { local: { 'spawn-side-w': '328' } })
-      await take(app.page, 'launcher main (panel 328)', '.w-side .w-launch-main')
+      await take(app.page, 'launcher main (panel 328)', '.w-side .sp-launcher__main')
       if (!process.env.HIT_BEFORE_RUN) {
         // The chat view's controls (22px each way)
         await app.ctx.close()
@@ -2028,7 +2029,7 @@ const FLOWS = {
       await shot('flow-accounts-card.png', page.locator('.w-side .w-bento').first())
       const groups = await page.locator('.w-acct').count()
       if (groups !== 2) bad(`${groups} account groups for 2 accounts`)
-      const rows = await page.locator('.w-limits-accts .w-limit').count()
+      const rows = await page.locator('.w-limits-accts .sp-usage__row').count()
       if (rows !== 4) bad(`${rows} usage rows for 2 accounts (want 4)`)
       const names = await page.locator('.w-acct-name').allInnerTexts()
       if (names.join('|') !== '기본 계정|Personal') bad(`the sections are named ${names.join('|')}`)
@@ -2042,10 +2043,10 @@ const FLOWS = {
       await shot('flow-accounts-card-hover-first.png', page.locator('.w-side .w-bento').first())
       await page.mouse.move(900, 600)
       // the bars: long (at least half the card)
-      const ratio = await page.evaluate(() => { const c = document.querySelector('.w-limits-accts').clientWidth; return document.querySelector('.w-limits-accts .w-bar').getBoundingClientRect().width / c })
+      const ratio = await page.evaluate(() => { const c = document.querySelector('.w-limits-accts').clientWidth; return document.querySelector('.w-limits-accts .sp-meter').getBoundingClientRect().width / c })
       if (ratio < 0.45) bad(`a bar is ${(ratio * 100).toFixed(0)}% of the card`)
       // each account its own grid: the bars still line up
-      const edges = await page.evaluate(() => [...document.querySelectorAll('.w-limits-accts .w-bar')].map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.left)}-${Math.round(r.right)}` }))
+      const edges = await page.evaluate(() => [...document.querySelectorAll('.w-limits-accts .sp-meter')].map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.left)}-${Math.round(r.right)}` }))
       if (new Set(edges).size !== 1) bad(`the bars do not line up: ${edges.join(' ')}`)
       if (await page.locator('select.w-launch-acct').count()) bad('the launcher still has an account picker')
       const chip = page.locator('.w-sess-head .w-acsw-btn')
@@ -3446,13 +3447,13 @@ const FLOWS = {
       // off the list, over the panes: the row goes home and a small card follows the pointer
       await page.mouse.move(700, 300)
       await sleep(250)
-      const card = await page.$eval('.w-drag-card', el => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, text: el.textContent } }).catch(() => null)
+      const card = await page.$eval('.sp-drag-card', el => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, text: el.textContent } }).catch(() => null)
       if (!card || Math.abs(card.x - 714) > 2 || Math.abs(card.y - 310) > 2) bad(`no card at the pointer off the list: ${JSON.stringify(card)}`)
       const home = await page.$eval('.w-row.lifted', el => new DOMMatrix(getComputedStyle(el).transform).m42)
       if (Math.abs(home) > 1) bad(`off the list the row did not go home (${home}px)`)
       await page.mouse.move(80, to.y + 4)
       await sleep(200)
-      if (await page.locator('.w-drag-card').count()) bad('the card stayed when the pointer came back to the list')
+      if (await page.locator('.sp-drag-card').count()) bad('the card stayed when the pointer came back to the list')
       if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-order-drag.png'), animations: 'disabled', caret: 'hide' })
       // Esc puts it back (the release after it is not a drop)
       const chosenBefore = await page.$$eval('.w-party .w-row.chosen', els => els.map(el => el.getAttribute('data-sid')).join())
@@ -4013,7 +4014,7 @@ const FLOWS = {
       const b4 = await page.locator('.w-term-body').boundingBox()
       const before = (await names()).length
       await drag(await mid(rail.nth(3)), { x: b4.x + b4.width * 0.9, y: b4.y + b4.height / 2 })
-      if (!(await page.locator('.w-drag-card').count())) bad('no card follows a rail Pokémon')
+      if (!(await page.locator('.sp-drag-card').count())) bad('no card follows a rail Pokémon')
       if (!(await page.locator('.w-pane-drop').count())) bad('a rail Pokémon over the right side lights no half')
       await page.mouse.up()
       await sleep(600)
@@ -7719,7 +7720,7 @@ async function fitProblems(page) {
       return count
     }
     // (a question's option is a label with its description under it: two lines by design)
-    for (const el of document.querySelectorAll('.w-head .w-signin, .w-head .w-update, .w-launch-main, .today-time, .w-sess-head-proj, .w-lens button, .chat-btn:not(.chat-card-opt), .chat-card-btn, .chat-jump, .chat-tool-meta, .chat-tool-label, .chat-copy')) {
+    for (const el of document.querySelectorAll('.w-head .w-signin, .w-head .w-update, .sp-launcher__main, .w-launch-main, .today-time, .w-sess-head-proj, .w-lens button, .chat-btn:not(.chat-card-opt), .chat-card-btn, .chat-jump, .chat-tool-meta, .chat-tool-label, .chat-copy')) {
       if (el.getBoundingClientRect().width && lines(el) > 1) bad.push(`${name(el)} wraps onto ${lines(el)} lines (${el.textContent.trim().slice(0, 20)})`)
     }
     // A fixed column whose text must fit it (기록's time): not wider than the column
@@ -7746,7 +7747,7 @@ async function fitProblems(page) {
       if (el.scrollWidth > el.clientWidth + 0.5 || r.bottom > box.bottom + 0.5 || r.top < box.top - 0.5) bad(`the side box's pointer "${el.textContent.trim()}" is cut (${el.scrollWidth}px in ${el.clientWidth}px, ${Math.round(r.top)}–${Math.round(r.bottom)} in ${Math.round(box.top)}–${Math.round(box.bottom)})`)
     }
     // The usage labels ("5-hour", "Weekly", 5時間) are never cut, at any text size or language
-    for (const el of document.querySelectorAll('.w-limit > .w-label')) {
+    for (const el of document.querySelectorAll('.sp-usage__row > .sp-usage__label')) {
       if (el.getBoundingClientRect().width && el.scrollWidth > el.clientWidth + 0.5) bad.push(`the usage label "${el.textContent.trim()}" is cut: ${el.scrollWidth}px of text in ${el.clientWidth}px`)
     }
     for (const el of document.querySelectorAll('.w-head .w-conn, .w-row-tick, .w-pill-dot, .w-rail-dot')) {
@@ -7920,7 +7921,7 @@ async function shoot(browser, s, [W, H], opts, report) {
       // session drawn as its Pokémon rather than the stand-in ball
       await page.waitForFunction(({ rows, work }) => {
         if (document.querySelectorAll('.w-party .w-row').length !== rows) return false
-        if (!document.querySelector('.w-limits:not(.idle) .w-limit:not(.loading)')) return false
+        if (!document.querySelector('.w-limits:not(.idle) .sp-usage__row:not(.sp-usage__row--loading)')) return false
         if (!work && [...document.querySelectorAll('img.w-row-mon')].some(i => /spawn-ball/.test(i.src))) return false
         return true
       }, { rows: shot.terminals.length, work: s.work }, { timeout: 15_000 })

@@ -11,7 +11,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
 // spawn-ui (plan 5b): the session row's HP bar
-import { Meter, SegmentedControl } from '@spawn-ui/react'
+import { Account, DragCard, Launcher, ListHead, Meter, PaneHead, UpdateButton, UsageBars } from '@spawn-ui/react'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'
@@ -1672,20 +1672,25 @@ const Widget: React.FC = () => {
   }
 
   // The header's profile (or 로그인): right of the logo, or in 업무 모드 in the logo's place
-  const accountButton = cloud?.enabled && (cloud.user ? (
-    <button className="w-account" onClick={() => setAccountOpen(!accountOpen)} title={`${cloud.user.email ?? ''}${cloud.lastSyncAt ? ` · ${t('{time} 동기화', { time: new Date(cloud.lastSyncAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}` : ''}`}>
-      {cloud.user.avatar ? <img src={cloud.user.avatar} alt="" referrerPolicy="no-referrer" /> : <span>{(cloud.user.name ?? cloud.user.email ?? '?').slice(0, 1)}</span>}
-    </button>
-  ) : (
-    <button className="w-signin" onClick={signIn} title={workMode ? t('Google로 로그인') : t('Google 계정으로 로그인하면 여러 PC에서 도감이 동기화돼요')}>{t('로그인')}</button>
-  ))
+  // (spawn-ui Account, plan 5c; the 로그인 keeps .w-signin as the harness's hook)
+  const accountButton = cloud?.enabled && (
+    <Account className={cloud.user ? undefined : 'w-signin'}
+      user={cloud.user ? { name: cloud.user.name ?? cloud.user.email ?? '?', photo: cloud.user.avatar ?? undefined } : undefined}
+      initial={cloud.user ? (cloud.user.name ?? cloud.user.email ?? '?').slice(0, 1) : undefined}
+      title={cloud.user ? `${cloud.user.email ?? ''}${cloud.lastSyncAt ? ` · ${t('{time} 동기화', { time: new Date(cloud.lastSyncAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })}` : ''}` : undefined}
+      onOpen={() => setAccountOpen(!accountOpen)}
+      signInLabel={t('로그인')} signInTitle={workMode ? t('Google로 로그인') : t('Google 계정으로 로그인하면 여러 PC에서 도감이 동기화돼요')} onSignIn={signIn} />
+  )
 
   // The update button, in the primary colour: in the right bar as a window, in the header as the widget
   const updateButton = update && (update.status === 'available' || update.status === 'downloading' || update.status === 'ready') ? (
-    <button
-      className={`w-update ${update.status}${update.status === 'available' && update.error ? ' failed' : ''}`}
-      disabled={update.status === 'downloading'}
-      aria-label={updateWord(update)}
+    // (spawn-ui UpdateButton, plan 5c; .w-update stays as its place's hook)
+    <UpdateButton className="w-update"
+      state={update.status === 'available' && update.error ? 'failed' : update.status}
+      /* an icon and a word for every state: an arrow alone did not say what it would download (1.10.11) */
+      label={update.status === 'ready' ? t('재시작') : update.status === 'downloading' ? t('받는 중 {pct}%', { pct: Math.round((update.progress ?? 0) * 100) }) : t('업데이트')}
+      icon={update.status === 'ready' ? <RestartIcon size={12} /> : <UpdateIcon size={12} />}
+      name={updateWord(update)}
       title={`${updateWord(update)} · ${update.current} → ${update.latest}${updateNotes(update) ? `
 
 ${updateNotes(update)}` : ''}${update.error ? `
@@ -1695,13 +1700,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
         if (update.needsFull) bridge?.env.openLink('release')
         else if (update.status === 'available') bridge?.update.install()
         else if (update.status === 'ready') bridge?.update.restart()
-      }}
-    >
-      {/* an icon and a word for every state: an arrow alone did not say what it would download (1.10.11) */}
-      {update.status === 'ready' ? <><RestartIcon size={12} /><span className="w-update-word">{t('재시작')}</span></>
-        : update.status === 'downloading' ? <><UpdateIcon size={12} /><span className="w-update-word">{t('받는 중 {pct}%', { pct: Math.round((update.progress ?? 0) * 100) })}</span></>
-        : <><UpdateIcon size={12} /><span className="w-update-word">{t('업데이트')}</span></>}
-    </button>
+      }} />
   ) : null
 
   return (
@@ -1836,33 +1835,31 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           {/* Codex CLI's own limits (from its session log) get rows of their own; Claude's rows show
               once Claude has reported, or while a Claude session is open (they are on their way) */}
           {!showClaudeLimits && !codexRows.length ? (
-            <section className="w-card w-limits idle">
-              <span className="w-label">{t('사용량')}</span>
-              <span className="w-limits-hint">{t('세션을 열면 5시간·주간 사용량을 볼 수 있어요')}</span>
-            </section>
+            <UsageBars as="section" className="w-card w-limits idle" idleLabel={t('사용량')} idle={t('세션을 열면 5시간·주간 사용량을 볼 수 있어요')} />
           ) : (
             multiAccounts ? <>
               <AccountLimits info={accountInfo!} meters={meters} open={openUsage} />
               {/* Codex's limits are not an account's: a section of their own after the accounts */}
-              {codexRows.length > 0 && <section className="w-card w-limits w-limits-accts" {...openUsage}>{codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}</section>}
-            </> : <section className="w-card w-limits" {...openUsage}>
+              {codexRows.length > 0 && <UsageBars as="section" accounts className="w-card w-limits w-limits-accts" {...openUsage}>{codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}</UsageBars>}
+            </> : <UsageBars as="section" className="w-card w-limits" {...openUsage}>
               {showClaudeLimits && <>
                 <Limit label={t('5시간')} value={fiveHour} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={sevenDay} reset={sevenReset ? resetText(sevenReset) : null} resetAt={sevenReset} />
               </>}
               {codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}
-            </section>
+            </UsageBars>
           )}
 
           {usageModal && <UsageModal info={accountInfo} meters={meters} codexRows={codexRows} onClose={() => setUsageModal(false)} />}
 
+          {/* (spawn-ui Launcher, plan 5c: the card is spawn's, the buttons in it spawn-ui's; the icons stay the app's) */}
           <section className="w-card w-launch">
-            <button className="w-launch-main" onClick={() => launch(false)} title={t('문서 폴더에서 새 Claude 세션')}>
-              <PlusIcon size={15} /><span className="w-launch-label">{t('새로운 세션 시작하기')}</span>
-            </button>
-            <button className="w-launch-alt" onClick={() => launch(true)} title={t('다른 폴더에서 새 세션')} aria-label={t('다른 폴더에서 새 세션')}><FolderIcon /></button>
-            {bridge?.worktree && <button className="w-launch-alt" onClick={() => void launchWorktree()} title={t('작업 폴더 나눠서 새 세션: 고른 저장소에 새 브랜치의 git worktree를 만들어 거기서 시작해요. 다른 세션과 파일이 겹치지 않아요')} aria-label={t('작업 폴더 나눠서 새 세션')}><BranchIcon /></button>}
-            <button className="w-launch-alt" onClick={() => setPicking(true)} title={t('예전 세션 골라서 이어하기')} aria-label={t('예전 세션 이어하기')}><SessionsIcon /></button>
+            <Launcher newLabel={t('새로운 세션 시작하기')} newTitle={t('문서 폴더에서 새 Claude 세션')} newIcon={<PlusIcon size={15} />} onNew={() => launch(false)}
+              alts={[
+                { label: t('다른 폴더에서 새 세션'), icon: <FolderIcon />, onClick: () => launch(true) },
+                ...(bridge?.worktree ? [{ label: t('작업 폴더 나눠서 새 세션'), title: t('작업 폴더 나눠서 새 세션: 고른 저장소에 새 브랜치의 git worktree를 만들어 거기서 시작해요. 다른 세션과 파일이 겹치지 않아요'), icon: <BranchIcon />, onClick: () => void launchWorktree() }] : []),
+                { label: t('예전 세션 이어하기'), title: t('예전 세션 골라서 이어하기'), icon: <SessionsIcon />, onClick: () => setPicking(true) },
+              ]} />
           </section>
 
           {/* 업무 모드: no Pokédex card (not drawn, so no pictures are fetched) */}
@@ -1874,13 +1871,14 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
 
           <section className="w-card w-party">
             {/* The list's header: 간략 / 상세, then at the right a new shell, a new session (the order is the user's: drag a row) */}
-            <div className="w-list-head">
-              <SegmentedControl<'compact' | 'detail'> size="xs" className="w-list-mode" label={t('목록 보기')} value={compact ? 'compact' : 'detail'} onChange={setListMode}
-                options={[{ value: 'compact', label: t('간략'), title: t('한 줄씩 (많이 보기)') }, { value: 'detail', label: t('상세'), title: t('이름·상태·컨텍스트·모델까지') }]} />
-              <button className="w-list-btn w-list-shell" onClick={async () => { if (await openShell()) setExpanded(true) }}
-                title={workMode ? t('셸 열기') : t('셸 열기 (포켓몬 없이 {shell})', { shell: shellLabel(rows) })} aria-label={t('셸 열기')}>&gt;_</button>
-              <button className="w-list-btn" onClick={() => launch(false)} title={t('새로운 세션 시작하기')} aria-label={t('새로운 세션 시작하기')}><PlusIcon size={13} /></button>
-            </div>
+            {/* (spawn-ui ListHead, plan 5c; .w-list-head stays as the harness's hook, it has no rules of its own) */}
+            <ListHead className="w-list-head" mode={compact ? 'compact' : 'detail'} onMode={setListMode}
+              labels={{ compact: t('간략'), detail: t('상세'), group: t('목록 보기'), compactTitle: t('한 줄씩 (많이 보기)'), detailTitle: t('이름·상태·컨텍스트·모델까지') }}
+              actions={<>
+                <button className="w-list-btn w-list-shell" onClick={async () => { if (await openShell()) setExpanded(true) }}
+                  title={workMode ? t('셸 열기') : t('셸 열기 (포켓몬 없이 {shell})', { shell: shellLabel(rows) })} aria-label={t('셸 열기')}>&gt;_</button>
+                <button className="w-list-btn" onClick={() => launch(false)} title={t('새로운 세션 시작하기')} aria-label={t('새로운 세션 시작하기')}><PlusIcon size={13} /></button>
+              </>} />
             {rows.length === 0 && <div className="w-empty">{t('새 세션을 열면 여기 나타나요')}</div>}
             <div ref={rowsRef} className={`w-rows${compact ? ' compact' : ''}${rowSlide ? ' sliding' : ''}${rowSettling ? ' settling' : ''}`} onPointerEnter={() => setOverList(true)} onPointerLeave={() => setOverList(false)}>
             {/* off the list (over the panes on the right), a small card of the session follows the pointer */}
@@ -1888,10 +1886,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               const d = rowById.get(dragCard.sid)
               if (!d) return null
               return (
-                <div className="w-drag-card" style={{ left: dragCard.x + 14, top: dragCard.y + 10 }} aria-hidden="true">
-                  {workMode || noPokemon(d) || d.shell ? <TerminalIcon size={14} /> : <img src={d.sprite} alt="" />}
-                  <span>{d.title || d.name || d.project}</span>
-                </div>
+                <DragCard x={dragCard.x} y={dragCard.y} label={d.title || d.name || d.project}
+                  picture={workMode || noPokemon(d) || d.shell ? <TerminalIcon size={14} /> : <img src={d.sprite} alt="" />} />
               )
             })()}
             {(() => {
@@ -2197,8 +2193,9 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 const r = rowById.get(sid)!
                 const on = sid === shown?.sessionId
                 return (
-                  <div key={sid} ref={el => { if (el) paneHeadEls.current.set(sid, el); else paneHeadEls.current.delete(sid) }}
-                    className={`w-pane-head${on ? ' on' : ''}${ps?.sid === sid ? ' lifted' : ''}`}
+                  // (spawn-ui PaneHead, plan 5c; .w-pane-head stays the slide's and the harness's hook)
+                  <PaneHead key={sid} ref={el => { if (el) paneHeadEls.current.set(sid, el); else paneHeadEls.current.delete(sid) }}
+                    on={on} className={`w-pane-head${on ? ' on' : ''}${ps?.sid === sid ? ' lifted' : ''}`}
                     style={{ flex: `0 0 ${(fracs[paneSids.indexOf(sid)] * 100).toFixed(4)}%`, transform: offsets?.[pi] ? `translateX(${offsets[pi]}px)` : undefined }}
                     // (held and dragged: the pane moves to the half it is let go over)
                     onPointerDown={e => {
@@ -2222,7 +2219,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                       paneClose
                       account={accountChip(r, on)}
                     />
-                  </div>
+                  </PaneHead>
                 )
               })
               })()}

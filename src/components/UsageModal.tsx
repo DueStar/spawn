@@ -9,6 +9,7 @@ import { t } from '../i18n'
 import { bridge, type UsageProbe } from '../desktop'
 import { formatClockTime, formatResetDay, limitNow, type MetersState } from '../meters'
 import { limitsFor, type AccountsInfo } from '../accounts'
+import { UsageBars } from '@spawn-ui/react'
 import { Limit } from './AccountLimits'
 
 type Probe = { state: 'loading' } | { state: 'done'; r: UsageProbe }
@@ -58,7 +59,7 @@ export const UsageModal: React.FC<{
             const weekWords = p?.state === 'done' && p.r.ok ? p.r.rows.find(r => r.key === 'week')?.resets : undefined
             const modelReset = (w?: string) => !w ? null : w === weekWords && weekReset ? formatResetDay(weekReset) : w.replace(/\s*\([^)]*\)\s*$/, '')
             return (
-              <section key={a.id} className="w-limits usage-acct">
+              <UsageBars as="section" key={a.id} className="w-limits usage-acct">
                 {accounts.length > 1 && <span className="usage-acct-name">{a.label}</span>}
                 <Limit label={t('5시간')} value={lim ? five : null} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
                 <Limit label={t('주간')} value={lim ? week : null} reset={weekReset ? formatResetDay(weekReset) : null} resetAt={weekReset} />
@@ -66,14 +67,14 @@ export const UsageModal: React.FC<{
                 {(!p || p.state === 'loading') && <span className="usage-note">{t('모델별 주간 한도를 Claude Code에서 읽는 중…')}</span>}
                 {p?.state === 'done' && p.r.ok && !models.length && <span className="usage-note">{t('모델별 주간 한도가 없어요')}</span>}
                 {p?.state === 'done' && !p.r.ok && <span className="usage-note">{t('모델별 주간 한도를 읽지 못했어요')}</span>}
-              </section>
+              </UsageBars>
             )
           })}
           {codexRows.length > 0 && (
-            <section className="w-limits usage-acct">
+            <UsageBars as="section" className="w-limits usage-acct">
               <span className="usage-acct-name">Codex</span>
               {codexRows.map(r => <Limit key={r.key} label={r.label} value={r.value} reset={r.reset} />)}
-            </section>
+            </UsageBars>
           )}
         </div>
       </div>

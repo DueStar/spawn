@@ -19,12 +19,15 @@ const decls = (text: string, sel: string): string => {
 
 describe('C1: hit areas not smaller than on main', () => {
   it("the header's 로그인: 10px each side (the 400 weight sets narrower than main's 700)", () => {
-    expect(decls(css('pokedex.css'), '.w-signin')).toMatch(/padding: 3px 10px/)
+    // (plan 5c: spawn-ui's Account draws it)
+    expect(decls(readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8'), '.sp-account__signin')).toMatch(/padding: 3px 10px/)
   })
   // 1.6.1: an icon button the header's size (26 × 26, its words in the tooltip), so the profile beside it never shrinks;
   // filled with the primary colour (no border: the fill is its edge)
   it('the update button: a 26 × 26 icon in the primary colour, never shrinking', () => {
-    expect(decls(css('widget.css'), '.w-update')).toMatch(/flex: none; width: 22px; height: 22px;[^}]*background: var\(--accent\)/)
+    // (plan 5c: spawn-ui's UpdateButton draws it: 22px tall, never shrinking, the primary colour)
+    const ui = readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8')
+    expect(decls(ui, '.sp-update')).toMatch(/flex: none;[^}]*height: 22px;[^}]*background: var\(--accent\)/)
   })
   it("상세's 확인 필요 button: 1px above and below (16px tall, as on main)", () => {
     expect(decls(css('widget-expanded.css'), '.w-pill.as-button')).toMatch(/padding: 1px 0/)
@@ -43,10 +46,11 @@ describe('C1: hit areas not smaller than on main', () => {
 
 describe('M3: the usage labels are never cut', () => {
   it('one column set for the rows (a subgrid), the label column as wide as the longest label', () => {
-    const w = css('widget.css')
-    expect(decls(w, '.w-limits:not(.idle)')).toMatch(/grid-template-columns: minmax\(36px, max-content\) minmax\(0, 1fr\) 30px 74px/)
-    expect(decls(w, '.w-limit')).toMatch(/grid-template-columns: subgrid/)
-    expect(decls(w, '.w-limit')).not.toMatch(/36px minmax/)
+    // (plan 5c: spawn-ui UsageBars / UsageRow)
+    const w = readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8')
+    expect(decls(w, '.sp-usage')).toMatch(/grid-template-columns: minmax\(36px, max-content\) minmax\(0, 1fr\) 30px 74px/)
+    expect(decls(w, '.sp-usage__row')).toMatch(/grid-template-columns: subgrid/)
+    expect(decls(w, '.sp-usage__row')).not.toMatch(/36px minmax/)
   })
 })
 

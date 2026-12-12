@@ -166,16 +166,16 @@ describe('the session tab row is gone', () => {
 describe('the list head: no count, the mode first', () => {
   const src = (...p: string[]) => join(__dirname, '..', 'src', ...p)
   const widget = readFileSync(src('Widget.tsx'), 'utf8')
-  const head = widget.slice(widget.indexOf('<div className="w-list-head">'), widget.indexOf('</div>', widget.indexOf('<div className="w-list-head">')))
+  // (plan 5c: spawn-ui's ListHead draws it: its mode first, the actions after)
+  const head = widget.slice(widget.indexOf('<ListHead className="w-list-head"'), widget.indexOf('</>} />', widget.indexOf('<ListHead className="w-list-head"')))
   it('has no session count, and 간략 / 상세 is its first item', () => {
     expect(head).not.toContain('w-list-count')
-    expect(head.indexOf('w-list-mode')).toBeGreaterThan(0)
-    expect(head.indexOf('w-list-mode')).toBeLessThan(head.indexOf('w-list-shell'))
+    expect(head).toMatch(/^<ListHead className="w-list-head" mode=/)
+    expect(head.indexOf('w-list-shell')).toBeGreaterThan(head.indexOf('actions='))
   })
-  it('the shell button pushes the two buttons to the right; the count\'s CSS and word are gone', () => {
+  it('the two buttons sit at the right (ListHead\'s actions); the count\'s CSS and word are gone', () => {
     const css = readFileSync(src('styles', 'widget.css'), 'utf8')
     expect(css).not.toContain('w-list-count')
-    expect(css).toMatch(/\.w-list-shell\s*\{[^}]*margin-left:\s*auto/)
     expect(DICTS.en['세션 {n}']).toBeUndefined()
     expect(DICTS.ja['세션 {n}']).toBeUndefined()
   })

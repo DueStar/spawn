@@ -13,7 +13,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
-import { Button, Switch } from '@spawn-ui/react'
+import { Button, Switch, UpdateButton } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
@@ -143,9 +143,10 @@ const Controls: React.FC = () => {
           <Button size="xs" className="chat-btn">기본</Button>
           <Button size="xs" variant="solid" className="chat-btn">강조</Button>
           <Button variant="link" className="chat-link-btn">글자 버튼</Button>
-          <button className="w-update available" title="업데이트"><AppIcons.UpdateIcon size={14} /></button>
-          <button className="w-update downloading" disabled title="받는 중"><AppIcons.UpdateIcon size={14} /></button>
-          <button className="w-update available failed" title="실패"><AppIcons.UpdateIcon size={14} /></button>
+          {/* (spawn-ui UpdateButton, plan 5c: as the app shows it, an icon and the words) */}
+          <UpdateButton state="available" label="업데이트" icon={<AppIcons.UpdateIcon size={12} />} onClick={() => {}} />
+          <UpdateButton state="downloading" label="받는 중 42%" icon={<AppIcons.UpdateIcon size={12} />} onClick={() => {}} />
+          <UpdateButton state="failed" label="업데이트" name="업데이트 실패 · 다시 시도" icon={<AppIcons.UpdateIcon size={12} />} onClick={() => {}} />
         </div>
       </Spec>
       <Spec name="스위치" file="src/components/SettingsView.tsx" note="설정의 켜고 끄기. 켜지면 노랑.">

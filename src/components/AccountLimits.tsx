@@ -6,21 +6,17 @@
  * account is not here: it is the icon beside the selected session's close button (AccountSwitch.tsx).
  */
 import React from 'react'
+import { UsageBars, UsageRow } from '@spawn-ui/react'
 import { t } from '../i18n'
-import { formatClockTime, formatResetDay, formatResetFull, limitNow, usageTone, type MetersState } from '../meters'
+import { formatClockTime, formatResetDay, formatResetFull, limitNow, type MetersState } from '../meters'
 import { limitsFor, type AccountsInfo } from '../accounts'
-
-const pct = (n: number) => String(Math.round(n))
 
 /** One limit row: label, bar, percent, when it resets (the bar grey, amber from 80 %, red from 90 %). `undefined`: on its
  *  way (a pulse); `null`: never heard for this account (an empty bar and a dash, no pulse) */
 export const Limit: React.FC<{ label: string; value: number | null | undefined; reset: string | null; resetAt?: number | null; style?: React.CSSProperties }> = ({ label, value, reset, resetAt, style }) => (
-  <div className={`w-limit tone-${usageTone(value)}${typeof value === 'number' ? '' : value === null ? ' none' : ' loading'}`} style={style}>
-    <span className="w-label">{label}</span>
-    <div className="w-bar" aria-hidden="true"><span style={{ width: `${typeof value === 'number' ? Math.max(2, Math.min(100, value)) : 0}%` }} /></div>
-    <span className="w-limit-pct">{typeof value === 'number' ? <>{pct(value)}<small>%</small></> : value === null ? '—' : <span className="w-limit-wait" />}</span>
-    <span className="w-limit-reset" title={resetAt ? `${t('리셋 시각')} ${formatResetFull(resetAt)}` : t('리셋 시각')}>{reset ? `↻ ${reset}` : ''}</span>
-  </div>
+  // (spawn-ui UsageRow, plan 5c)
+  <UsageRow label={label} value={value} reset={reset ? `↻ ${reset}` : ''} style={style}
+    resetTitle={resetAt ? `${t('리셋 시각')} ${formatResetFull(resetAt)}` : t('리셋 시각')} />
 )
 
 /** The props that make a usage section open the usage modal (UsageModal.tsx): a click, Enter or Space */
@@ -46,11 +42,11 @@ export const AccountLimits: React.FC<{ info: AccountsInfo; meters: Pick<MetersSt
         const heard = `${a.label} · ${lim?.at ? t('마지막으로 본 때 {time}', { time: formatClockTime(Math.floor(lim.at / 1000)) }) : t('아직 사용량이 없어요')}`
         return (
           // each account its own section, divided as the panel's other sections are; its name on top, quiet
-          <section className="w-card w-limits w-limits-accts w-acct" key={a.id} title={heard} {...open}>
+          <UsageBars as="section" accounts className="w-card w-limits w-limits-accts w-acct" key={a.id} title={heard} {...open}>
             <span className="w-acct-name">{a.label}</span>
             <Limit label={t('5시간')} value={lim ? five : null} reset={fiveReset ? formatClockTime(fiveReset) : null} resetAt={fiveReset} />
             <Limit label={t('주간')} value={lim ? week : null} reset={weekReset ? formatResetDay(weekReset) : null} resetAt={weekReset} />
-          </section>
+          </UsageBars>
         )
       })}
     </>

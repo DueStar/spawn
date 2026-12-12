@@ -15,3 +15,7 @@ To take a new spawn-ui version:
 
 Then `npx vite build` and `node tests/visual/regress.mjs --compare <base> --out <dir>`: every shot the
 same to the pixel (tests/visual/README.md).
+
+npm 11 (this PC) drops `node_modules/@spawn-ui/react/node_modules/date-fns` (base-ui's optional peer) from the
+lock on every `npm i`; npm 10's `npm ci` (the Mac CI) wants it. Put that entry back after each install (as
+commit 6cf3b09 added it) and check `git diff package-lock.json` shows only the tarball's name, version and integrity.

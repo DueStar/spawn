@@ -88,8 +88,6 @@ html.widget-mode, html.widget-mode body, html.widget-mode #root {
 .w-head .w-icon { width: 26px; height: 26px; border-radius: var(--r-s); background: transparent; color: var(--ink-3); }
 .w-head .w-icon:hover { background: var(--hover); color: var(--ink); }
 /* A usage bar: a hairline, grey until it matters (usageTone: amber from 80 %, red from 90 %) */
-.w-bar { height: var(--bar-h); border-radius: 1px; background: var(--track); overflow: hidden; }
-.w-bar span { display: block; height: 100%; border-radius: 1px; background: var(--bar); transition: width 0.4s; }
 
 .w-party {
   grid-column: 1 / -1;
@@ -97,12 +95,7 @@ html.widget-mode, html.widget-mode body, html.widget-mode #root {
   display: flex;
   flex-direction: column;
 }
-/* The list's header: 간략 / 상세 first, then a new shell and a new session at the right (no count: it read as a mystery number) */
-.w-list-head { display: flex; align-items: center; gap: 4px; margin: 2px 0 6px; font-size: var(--t-meta); color: var(--ink-3); min-width: 0; }
-/* the first button after 간략 / 상세 takes the free space, so both buttons sit at the right */
-.w-list-shell { margin-left: auto; }
-/* (the list mode: spawn-ui's SegmentedControl xs, .w-list-mode kept as its hook — plan 5b) */
-.w-list-mode { margin-right: 2px; }
+/* The list's header (spawn-ui ListHead, plan 5c): 간략 / 상세 first, then a new shell and a new session at the right; its buttons: */
 .w-list-btn {
   flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0;
   border: 0; border-radius: var(--r-s); background: none; color: var(--ink-3); cursor: pointer;
@@ -121,9 +114,6 @@ html.widget-mode, html.widget-mode body, html.widget-mode #root {
    and a row's pictures never start a drag of their own (the system's drag cursor is a dotted box on Windows) */
 body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; user-select: none; }
 .w-row img { -webkit-user-drag: none; }
-.w-drag-card { position: fixed; z-index: 70; display: flex; align-items: center; gap: 6px; max-width: 220px; padding: 5px 10px 5px 6px; border-radius: var(--r-m); background: var(--card-2); border: 1px solid var(--line-hover); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); color: var(--ink); font-size: var(--t-ui); pointer-events: none; }
-.w-drag-card img { width: 22px; height: 22px; object-fit: contain; }
-.w-drag-card span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A row dragged within the list: the others slide aside as it passes their middle, its own place
    slides to where it would land (Widget rowSlide); the drop's frame has no transition (settling) */
 .w-rows.sliding .w-row { transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
@@ -234,33 +224,10 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-party::-webkit-scrollbar-thumb:hover { background: #3a3f4c; }
 .w-party::-webkit-scrollbar-button { display: none; height: 0; }
 
-/* ---------- Limits: two slim rows, hairline bars, grey until they matter ---------- */
-.w-limits { display: flex; flex-direction: column; gap: 7px; padding: 9px 12px; }
-/* The rows share one set of columns (a subgrid), so the bars line up; the label column is as wide
-   as the longest label ("5-hour", "Weekly", 36px at least) at every text size and language: the
-   bar gives up the room, the label is never cut */
-.w-limits:not(.idle) { display: grid; grid-template-columns: minmax(36px, max-content) minmax(0, 1fr) 30px 74px; column-gap: 10px; row-gap: 7px; }
-.w-limit { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
-.w-limit > .w-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-limit-pct { text-align: right; font-weight: var(--w-body); font-size: var(--t-meta); color: var(--num-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.w-limit-pct small { font: inherit; color: inherit; margin: 0; }
-.w-limit-reset { font-size: var(--t-meta); color: var(--ink-3); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-.w-limit.tone-warn .w-bar span { background: var(--bar-warn); }
-.w-limit.tone-danger .w-bar span { background: var(--bar-danger); }
-.w-limit.tone-warn .w-limit-pct { color: var(--amber); }
-.w-limit.tone-danger .w-limit-pct { color: var(--red-text); }
+/* ---------- Limits: spawn-ui UsageBars / UsageRow (plan 5c); the card's padding stays the card's (spawn-ui's sheet loads before .w-card's) ---------- */
+.w-limits { padding: 9px 12px; }
 
-/* ---------- Update: a hairline button; ready to apply, solid --ink ---------- */
-/* (3px 10px with the 1px border: main's 4px 10px target, ko, en and ja) */
-/* An icon button the size of the header's others (1.6.1): the words live in its tooltip, so the profile beside it never shrinks */
-/* The update button wears the primary colour, as the send button does */
-.w-update { -webkit-app-region: no-drag; flex: none; width: 22px; height: 22px; padding: 0; display: inline-grid; place-items: center; border-radius: var(--r-s); border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
-.w-update:hover:not(:disabled) { background: var(--accent-hover); }
-.w-update.downloading { opacity: 0.5; cursor: default; }
-/* every state in words as well, a pill: 업데이트 · 받는 중 n% · 재시작 (an arrow alone read as 'download what?') */
-.w-update.available, .w-update.downloading, .w-update.ready { width: auto; padding: 0 7px 0 6px; gap: 3px; display: inline-flex; align-items: center; font: inherit; font-size: var(--t-meta); font-weight: var(--w-name); line-height: 1; white-space: nowrap; }
-.w-update.failed { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 45%, transparent); color: var(--red-text); }
-.w-update.failed:hover { background: var(--hover); }
+/* ---------- Update: spawn-ui UpdateButton (plan 5c), the primary colour's pill with a word for every state; its place in the bar: ---------- */
 .widget.expanded .w-term-tabs .w-update { align-self: center; margin-left: 4px; }
 
 /* ---------- Session rows: the Pokémon beside two lines.
@@ -316,24 +283,14 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-rows.compact .w-row-close { padding: 0 4px; min-width: 22px; height: 22px; margin: -2px -4px; }
 .w-rows.compact .w-row-close.confirm { padding: 0 6px; }
 
-/* ---------- Limits while nothing has reported yet: a quiet shimmer, same widths ---------- */
-/* while a session starts, the bar fills the row */
-.w-limit.loading .w-bar { position: relative; overflow: hidden; grid-column: 2 / -1; }
-.w-limit.loading .w-limit-pct, .w-limit.loading .w-limit-reset { display: none; }
-.w-limit.loading .w-bar::after {
-  content: ''; position: absolute; inset: 0; width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.10), transparent);
-  animation: wLimitShimmer 1.4s ease-in-out infinite;
-}
+/* ---------- a quiet pulse while something is on its way (ConnectionsSection, TodayBoard) ---------- */
 .w-limit-wait { display: inline-block; width: 26px; height: 10px; border-radius: var(--r-s); background: var(--track); vertical-align: middle; animation: wLimitPulse 1.4s ease-in-out infinite; }
-@keyframes wLimitShimmer { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @keyframes wLimitPulse { 50% { opacity: 0.45; } }
 /* Less motion asked for: the waiting bars stand still */
-@media (prefers-reduced-motion: reduce) { .w-limit.loading .w-bar::after, .w-limit-wait { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .w-limit-wait { animation: none; } }
 
-/* Limits: a hint before any session */
-.w-limits.idle { flex-direction: row; align-items: center; gap: 10px; padding: 11px 12px; }
-.w-limits-hint { font-size: var(--t-meta); color: var(--ink-3); }
+/* Limits: a hint before any session (its padding, the card's) */
+.w-limits.idle { padding: 11px 12px; }
 /* The session's model, left of its context bar. The model and the number are fixed columns (every HP bar the same
    length), sized to what they hold (e.g. 'Sonnet 5.5', '200K'), the two a little closer than the rest */
 .w-row-model + .w-row-num { margin-left: -3px; }
@@ -351,14 +308,12 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 
 /* the usage with several accounts (src/components/AccountLimits.tsx): a section per account, divided as the panel's
    other sections are, its name on top, then its 5-hour and weekly rows (tighter columns so the bars stay long) */
-/* the percent and reset columns a fixed width (the labels are the same words in each): each account is its own grid, and the bars line up from one to the next */
-.w-limits.w-limits-accts { grid-template-columns: minmax(30px, max-content) minmax(0, 1fr) 32px 46px; column-gap: 8px; row-gap: 8px; }
+/* (the tighter columns: spawn-ui UsageBars accounts) */
 .w-acct { position: relative; }
 .w-acct-name { position: absolute; top: 0; right: 12px; transform: translateY(-50%); max-width: 60%; padding: 0 6px; font-size: var(--t-micro); line-height: 14px; color: var(--ink-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity .12s ease-out; }
 .w-acct:hover .w-acct-name { opacity: 1; }
 .widget.mode-window .w-acct-name, .widget.mode-fullscreen .w-acct-name { background: var(--side-bg); }
 @media (prefers-reduced-motion: reduce) { .w-acct-name { transition: none; } }
-.w-limit.none .w-limit-pct { color: var(--ink-3); }
 /* several accounts: the session's account in the row's second line, quiet as the tool chip (Widget.tsx) */
 
 /* ---------- Usage: a click on the limits opens the usage modal (UsageModal.tsx) ---------- */
@@ -367,7 +322,7 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-limits[data-opens="usage"]:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }
 .usage-modal { width: min(440px, 94vw); }
 .usage-body { display: flex; flex-direction: column; overflow-y: auto; }
-.usage-acct { padding: 12px 14px; row-gap: 9px; }
+.usage-acct { padding: 12px 14px; }
 .usage-acct + .usage-acct { border-top: 1px solid var(--line); }
 .usage-acct-name { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-2); opacity: 0.75; }
 .usage-note { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-2); opacity: 0.6; }

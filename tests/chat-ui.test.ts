@@ -262,7 +262,8 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // (the working Pokémon's hop and halo, in chat-game.css too)
     // (the sub-agents at work — a chip comes in and goes, the panel slides in — in chat-game.css too)
     // (1.11.4: the quick jump's window fades and rises in, widget-expanded.css)
-    expect(frames).toEqual(['chat-game.css: chat-ag-in', 'chat-game.css: chat-battle-in', 'chat-game.css: chat-chip-in', 'chat-game.css: chat-chip-out', 'chat-game.css: chat-halo', 'chat-game.css: chat-hop', 'chat-game.css: chat-wild-in', 'pokedex.css: wMonHop', 'toast.css: toastIn', 'toast.css: toastOut', 'widget-expanded.css: qj-fade', 'widget-expanded.css: qj-rise', 'widget.css: wLimitPulse', 'widget.css: wLimitShimmer', 'widget.css: wNoteIn'])
+    // (plan 5c: widget.css's wLimitShimmer went to spawn-ui, sp-usage-shimmer)
+    expect(frames).toEqual(['chat-game.css: chat-ag-in', 'chat-game.css: chat-battle-in', 'chat-game.css: chat-chip-in', 'chat-game.css: chat-chip-out', 'chat-game.css: chat-halo', 'chat-game.css: chat-hop', 'chat-game.css: chat-wild-in', 'pokedex.css: wMonHop', 'toast.css: toastIn', 'toast.css: toastOut', 'widget-expanded.css: qj-fade', 'widget-expanded.css: qj-rise', 'widget.css: wLimitPulse', 'widget.css: wNoteIn'])
     // no rule of the chat view moves outside chat-game.css
     for (const f of SHEETS.filter(x => x !== 'chat-game.css')) {
       for (const r of rulesIn(sheet(f))) {
@@ -375,9 +376,9 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     }
     // (one dependency added on purpose, @phosphor-icons/react 2.1.10 (MIT) — the icon system;
     // anything else new still fails here; build.nsis and the nsis target, the Windows installer, add no dependency;
-    // plan 5a/5b: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.4.5 (MIT, spawn's own design system) as devDependencies
+    // plan 5a/5b: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.5.0 (MIT, spawn's own design system) as devDependencies
     // from vendor/spawn-ui, with what they bring (@base-ui/react, @floating-ui/*, and base-ui's optional date-fns 4 peer that npm 10's npm ci wants in the lock), all dev: tests/spawn-ui-install.test.ts)
-    expect(sha('package.json')).toBe('74fb0c5b5f8d9228c7f3c03d95c08866ea57b38b288053158d045bc63396d360')
-    expect(sha('package-lock.json')).toBe('6db00d260a263a6e061a5c2a7ba619ed5a14c1f7a0d187beb0bee07030e0e0ae')
+    expect(sha('package.json')).toBe('495afd63036757292e89d0bc0b5fe81375eae52acdf8a5182a61633cd33e054b')
+    expect(sha('package-lock.json')).toBe('2a35bde5418488928dcb123578e94f3cfaf053e8663a3f427655f1bdfea7d7b5')
   })
 })
