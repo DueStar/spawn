@@ -12,14 +12,17 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(join(__dirname, '..', 'src', 'styles', 'widget-expanded.css'), 'utf8')
+// (plan 5c: spawn-ui SessionHeader draws the head; spawn keeps the place of its own parts in it)
+const ui = readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8')
 
 describe('the session header line', () => {
   it('spans the bar and keeps one baseline for its words', () => {
-    expect(css).toMatch(/\.w-sess-head \{ display: flex; align-items: baseline; align-self: stretch;/)
+    expect(ui).toMatch(/\.sp-session-header__head \{ display: flex; align-items: baseline; align-self: stretch;/)
   })
 
   it('its words have the bar\'s line height (less its 1px border), the picture and the controls stay centred', () => {
-    expect(css).toContain('.w-sess-head > .w-sess-head-name, .w-sess-head > .w-sess-head-branch, .w-sess-head > .w-sess-head-proj { line-height: calc(var(--sess-bar-h) - 1px); }')
-    expect(css).toContain('.w-sess-head > .w-sess-head-pic, .w-sess-head > .w-sess-head-rename, .w-sess-head > .w-chat-tools, .w-sess-head > .w-sess-head-close, .w-sess-head > .w-lens, .w-sess-head > .w-remote { align-self: center; }')
+    expect(ui).toContain('.sp-session-header__head > .sp-session-header__name, .sp-session-header__head > .sp-session-header__branch, .sp-session-header__head > .sp-session-header__project { line-height: calc(var(--sess-bar-h) - 1px); }')
+    expect(ui).toContain('.sp-session-header__head > .sp-session-header__pic, .sp-session-header__head > .sp-session-header__rename, .sp-session-header__head > .sp-session-header__tools, .sp-session-header__head > .sp-session-header__close,')
+    expect(css).toContain('.w-sess-head > .w-lens, .w-sess-head > .w-remote { align-self: center; }')
   })
 })

@@ -167,8 +167,10 @@ describe('SessionHeader', () => {
     onRenameStart() {}, onRenameCommit() {}, onRenameCancel() {}, closing: false, onClose() {}, onCloseCancel() {},
   }
   // Captured from the component before the chat's tools were added: without `chatTools` the header stays this
-  const CAP_CHAT = '<div class="w-sess-head" title="C:/code/shop-web"><img class="w-sess-head-pic" src="/sprites/pokemon/icon/27.png" alt="" draggable="false"/><span class="w-sess-head-name" title="더블클릭해서 세션 이름 바꾸기">로그인 리다이렉트 고치기</span><span class="w-row-branch w-sess-head-branch" title="git 브랜치">fix/login-redirect</span><span class="w-sess-head-proj">shop-web</span><span class="w-sess-head-spacer"></span><div class="w-lens" role="group" aria-label="보기 방식"><button type="button" class="on" aria-pressed="true" title="모든 세션을 채팅으로 보기"><svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"></path></svg><span class="w-lens-word">채팅</span></button><button type="button" aria-pressed="false" title="모든 세션을 터미널로 보기"><svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"></rect><path d="M4.5 6.5 6.5 8l-2 1.5M8 10h3"></path></svg><span class="w-lens-word">터미널</span></button><span class="w-lens-note" role="status"></span></div><button class="w-sess-head-close" title="세션 닫기" aria-label="세션 닫기">×</button></div>'
-  const CAP_TERM = '<div class="w-sess-head" title="C:/code/shop-web"><img class="w-sess-head-pic" src="/sprites/pokemon/icon/27.png" alt="" draggable="false"/><span class="w-sess-head-name" title="더블클릭해서 세션 이름 바꾸기">로그인 리다이렉트 고치기</span><span class="w-row-branch w-sess-head-branch" title="git 브랜치">fix/login-redirect</span><span class="w-sess-head-proj">shop-web</span><span class="w-sess-head-spacer"></span><div class="w-lens" role="group" aria-label="보기 방식"><button type="button" aria-pressed="false" title="모든 세션을 채팅으로 보기"><svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"></path></svg><span class="w-lens-word">채팅</span></button><button type="button" class="on" aria-pressed="true" title="모든 세션을 터미널로 보기"><svg class="ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"></rect><path d="M4.5 6.5 6.5 8l-2 1.5M8 10h3"></path></svg><span class="w-lens-word">터미널</span></button><span class="w-lens-note" role="status"></span></div><button class="w-sess-head-close" title="세션 닫기" aria-label="세션 닫기">×</button></div>'
+  // (plan 5c: spawn-ui SessionHeader draws it: sp- classes, the picture in its holder, type="button" on the ×; the same elements in the same order, the same words and titles)
+  const CAP_CHAT = '<div class="sp-session-header__head w-sess-head" title="C:/code/shop-web"><span class="sp-session-header__pic"><img src="/sprites/pokemon/icon/27.png" alt="" draggable="false" class="sp-session-picture sp-session-picture--picture" style="width:22px;height:22px"/></span><span class="sp-session-header__name" title="더블클릭해서 세션 이름 바꾸기">로그인 리다이렉트 고치기</span><span class="sp-session-header__branch" title="git 브랜치">fix/login-redirect</span><span class="sp-session-header__project">shop-web</span><span class="sp-session-header__spacer"></span><div class="w-lens" role="group" aria-label="보기 방식"><button type="button" class="on" aria-pressed="true" title="모든 세션을 채팅으로 보기"><svg/><span class="w-lens-word">채팅</span></button><button type="button" aria-pressed="false" title="모든 세션을 터미널로 보기"><svg/><span class="w-lens-word">터미널</span></button><span class="w-lens-note" role="status"></span></div><button type="button" class="sp-session-header__close" aria-label="세션 닫기" title="세션 닫기">×</button></div>'
+  // (plan 5c, as above)
+  const CAP_TERM = '<div class="sp-session-header__head w-sess-head" title="C:/code/shop-web"><span class="sp-session-header__pic"><img src="/sprites/pokemon/icon/27.png" alt="" draggable="false" class="sp-session-picture sp-session-picture--picture" style="width:22px;height:22px"/></span><span class="sp-session-header__name" title="더블클릭해서 세션 이름 바꾸기">로그인 리다이렉트 고치기</span><span class="sp-session-header__branch" title="git 브랜치">fix/login-redirect</span><span class="sp-session-header__project">shop-web</span><span class="sp-session-header__spacer"></span><div class="w-lens" role="group" aria-label="보기 방식"><button type="button" aria-pressed="false" title="모든 세션을 채팅으로 보기"><svg/><span class="w-lens-word">채팅</span></button><button type="button" class="on" aria-pressed="true" title="모든 세션을 터미널로 보기"><svg/><span class="w-lens-word">터미널</span></button><span class="w-lens-note" role="status"></span></div><button type="button" class="sp-session-header__close" aria-label="세션 닫기" title="세션 닫기">×</button></div>'
 
   it('without `chatTools` the markup is exactly as captured before', async () => {
     const { SessionHeader } = await import('../src/components/SessionHeader')
@@ -179,24 +181,26 @@ describe('SessionHeader', () => {
   it('with `chatTools`: a group before the flip, nothing else changed', async () => {
     const { SessionHeader } = await import('../src/components/SessionHeader')
     const html = renderToStaticMarkup(React.createElement(SessionHeader, { ...props, lens: { mode: 'chat', enabled: true, reason: null, onMode() {} }, chatTools: React.createElement('button', { className: 'probe' }, 'x') }))
-    expect(html).toContain('<div class="w-chat-tools"><button class="probe">x</button></div><div class="w-lens"')
-    expect(noSvg(html.replace('<div class="w-chat-tools"><button class="probe">x</button></div>', ''))).toBe(noSvg(CAP_CHAT))
+    expect(html).toContain('<div class="sp-session-header__tools"><button class="probe">x</button></div><div class="w-lens"')
+    expect(noSvg(html.replace('<div class="sp-session-header__tools"><button class="probe">x</button></div>', ''))).toBe(noSvg(CAP_CHAT))
   })
 
   it('(5.11 sweep) the narrowest header (260px: 560 wide, a Mac\'s panel open) keeps its controls whole: only inside the chat tools\' container, the counts and the project give way', () => {
     const css = readFileSync(join(ROOT, 'src', 'styles', 'widget-expanded.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    // the container exists only while the chat's tools are in the header (the terminal's header is as it was)
-    expect(css).toMatch(/\.w-sess-head:has\(> \.w-chat-tools\) \{ container: sess-head \/ inline-size; \}/)
-    const at = css.indexOf('@container sess-head (max-width: 420px)')
+    // the container exists only while the chat's tools are in the header (the terminal's header is as it was) — plan 5c: spawn-ui's
+    const ui = readFileSync(join(ROOT, 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(ui).toMatch(/\.sp-session-header__head:has\(> \.sp-session-header__tools\) \{ container: sp-sess-head \/ inline-size; \}/)
+    const at = css.indexOf('@container sp-sess-head (max-width: 420px)')
     expect(at).toBeGreaterThan(0)
     const block = css.slice(at, css.indexOf('\n}', at))
     expect(block).toMatch(/\.w-chg-counts \{ display: none; \}/)
-    expect(block).toMatch(/\.w-sess-head-proj \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/)
+    const uiAt = ui.indexOf('@container sp-sess-head (max-width: 420px)')
+    expect(ui.slice(uiAt, ui.indexOf('}', ui.indexOf('}', uiAt) + 1) + 1)).toMatch(/\.sp-session-header__project \{ flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/)
     // the button's name keeps the counts when they are not drawn
     const panel = readFileSync(join(ROOT, 'src', 'components', 'chat', 'ChangesPanel.tsx'), 'utf8')
     expect(panel).toMatch(/aria-label=\{name\}/)
-    // outside the container the project's name keeps 1.4.0's rule
-    expect(css).toMatch(/\n\.w-sess-head-proj \{ flex: none; font-size: var\(--t-meta\); color: var\(--ink-3\); white-space: nowrap; \}/)
+    // outside the container the project's name keeps 1.4.0's rule (spawn-ui's)
+    expect(ui).toMatch(/\.sp-session-header__project \{ flex: none; font-size: var\(--t-meta\); color: var\(--ink-3\); white-space: nowrap; \}/)
   })
 })
 

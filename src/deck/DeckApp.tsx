@@ -60,7 +60,7 @@ const Tile: React.FC<{ term: TerminalInfo; fact: BoardTile | undefined; workMode
   const back = () => bridge?.deck?.remove(term.id)
   const who = fact?.who ?? { picture: 'glyph' as const, name: fact?.name ?? '' }
   const onHeadDown = (e: React.PointerEvent<HTMLElement>) => {
-    if ((e.target as Element).closest('button, input, textarea, .w-sess-head-name')) return
+    if ((e.target as Element).closest('button, input, textarea, .sp-session-header__name')) return
     const el = e.currentTarget, pid = e.pointerId
     el.classList.remove('lifted')
     trackPointerDrag(e, {

@@ -291,7 +291,9 @@ describe('the chat view on a Mac', () => {
     const chat = readFileSync(join(ROOT, 'src/styles/chat.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const app = readFileSync(join(ROOT, 'src/styles/widget-expanded.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rule = (css: string, sel: string) => css.match(new RegExp(`(?:^|[}\\s])${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
-    expect(rule(app, '.w-chat-tools'), '.w-chat-tools').toMatch(/-webkit-app-region:\s*no-drag/)
+    // (plan 5c: the header's tools are spawn-ui SessionHeader's)
+    const ui = readFileSync(join(ROOT, 'node_modules/@spawn-ui/react/dist/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(rule(ui, '.sp-session-header__tools'), '.sp-session-header__tools').toMatch(/-webkit-app-region:\s*no-drag/)
     expect(rule(chat, '.chat-changes button'), '.chat-changes button').toMatch(/-webkit-app-region:\s*no-drag/)
     expect(rule(chat, '.chat-ch-rz'), '.chat-ch-rz').toMatch(/-webkit-app-region:\s*no-drag/)
     expect(rule(chat, '.chat-find'), '.chat-find').toMatch(/-webkit-app-region:\s*no-drag/)

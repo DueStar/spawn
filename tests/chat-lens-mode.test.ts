@@ -109,8 +109,10 @@ describe('SessionHeader', () => {
   }
   // Captured from the component before the flip was added: without
   // `lens` the header's markup stays exactly this
-  const BEFORE_1 = '<div class="w-sess-head" title="C:/code/shop-web"><img class="w-sess-head-pic" src="/sprites/pokemon/icon/27.png" alt="" draggable="false"/><span class="w-sess-head-name" title="더블클릭해서 세션 이름 바꾸기">로그인 리다이렉트 고치기</span><span class="w-row-branch w-sess-head-branch" title="git 브랜치">fix/login-redirect</span><span class="w-sess-head-proj">shop-web</span><span class="w-sess-head-spacer"></span><button class="w-sess-head-close" title="세션 닫기" aria-label="세션 닫기">×</button></div>'
-  const BEFORE_2 = '<div class="w-sess-head" title="C:/code/shop-web"><span class="w-sess-head-pic w-sess-head-glyph" aria-hidden="true"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"></rect><path d="M4.5 6.5 6.5 8l-2 1.5M8 10h3"></path></svg></span><span class="w-sess-head-name" title="더블클릭해서 세션 이름 바꾸기">새 세션</span><span class="w-sess-head-proj">docs</span><span class="w-sess-head-spacer"></span><button class="w-sess-head-close confirm" title="한 번 더 누르면 세션을 닫아요" aria-label="세션 닫기">닫기</button></div>'
+  // (plan 5c: spawn-ui SessionHeader draws it: sp- classes, the picture in its holder, type="button" on the ×; the same elements in the same order, the same words and titles)
+  const BEFORE_1 = '<div class="sp-session-header__head w-sess-head" title="C:/code/shop-web"><span class="sp-session-header__pic"><img src="/sprites/pokemon/icon/27.png" alt="" draggable="false" class="sp-session-picture sp-session-picture--picture" style="width:22px;height:22px"/></span><span class="sp-session-header__name" title="더블클릭해서 세션 이름 바꾸기">로그인 리다이렉트 고치기</span><span class="sp-session-header__branch" title="git 브랜치">fix/login-redirect</span><span class="sp-session-header__project">shop-web</span><span class="sp-session-header__spacer"></span><button type="button" class="sp-session-header__close" aria-label="세션 닫기" title="세션 닫기">×</button></div>'
+  // (plan 5c, as above)
+  const BEFORE_2 = '<div class="sp-session-header__head w-sess-head" title="C:/code/shop-web"><span class="sp-session-header__pic"><span class="sp-session-picture sp-session-picture--glyph sp-session-picture--22" style="width:22px;height:22px" aria-hidden="true"><svg/></span></span><span class="sp-session-header__name" title="더블클릭해서 세션 이름 바꾸기">새 세션</span><span class="sp-session-header__project">docs</span><span class="sp-session-header__spacer"></span><button type="button" class="sp-session-header__close sp-session-header__close--confirm" aria-label="세션 닫기" title="한 번 더 누르면 세션을 닫아요">닫기</button></div>'
 
   it('without `lens` the markup is exactly as before the flip', () => {
     expect(noSvg(renderToStaticMarkup(React.createElement(SessionHeader, props)))).toBe(noSvg(BEFORE_1))
@@ -122,7 +124,7 @@ describe('SessionHeader', () => {
     expect(html).toMatch(/<div class="w-lens" role="group" aria-label="보기 방식">/)
     expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*>(?:(?!<\/button>).)*채팅(?:<\/span>)?<\/button>/)
     expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>(?:(?!<\/button>).)*터미널(?:<\/span>)?<\/button>/)
-    expect(html.indexOf('w-lens')).toBeLessThan(html.indexOf('w-sess-head-close'))
+    expect(html.indexOf('w-lens')).toBeLessThan(html.indexOf('sp-session-header__close'))
   })
 
   it('not enabled: 채팅 is aria-disabled with the reason as its title', () => {

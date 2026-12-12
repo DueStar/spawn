@@ -70,8 +70,8 @@ html.deck-mode, html.deck-mode body, html.deck-mode #root { background: var(--bg
 .deck-tile-head .w-sess-head { padding-left: 0; gap: 6px; }
 .deck-tile-head .w-sess-head > .w-pill, .deck-tile-head .w-sess-head > .w-acsw-chip, .deck-tile-head .w-sess-head > .deck-icon { align-self: center; flex: none; }
 /* the name first: the folder goes, then the branch, then the account */
-@container (max-width: 620px) { .deck-tile-head .w-sess-head-proj { display: none; } }
-@container (max-width: 500px) { .deck-tile-head .w-sess-head-branch { display: none; } }
+@container (max-width: 620px) { .deck-tile-head .sp-session-header__project { display: none; } }
+@container (max-width: 500px) { .deck-tile-head .sp-session-header__branch { display: none; } }
 @container (max-width: 400px) { .deck-tile-head .w-acsw-chip { display: none; } }
 @container (max-width: 300px) {
   .deck-tile-head .w-pill-text { display: none; }

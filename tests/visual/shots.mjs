@@ -588,7 +588,7 @@ const FLOWS = {
         const rows = page.locator('.w-party .w-row')
         const compact = await page.locator('.w-rows.compact').count()
         if (!!compact !== (label === '간략')) bad(`.w-rows.compact is ${compact ? 'there' : 'missing'}`)
-        if (await page.locator('.w-sess-tabs, .w-sess-tab').count()) bad('a session tab row is still drawn')
+        if (await page.locator('.sp-session-header__tabs, .sp-session-header__tab').count()) bad('a session tab row is still drawn')
         if (!(await page.locator('.w-sess-bar .w-sess-head').count())) bad('no session header')
         // 간략 rows are one line: no second line, no bottom line
         if (label === '간략' && await page.locator('.w-row .w-row-line2, .w-row .w-row-bottom').count()) bad('a 간략 row has a second or bottom line')
@@ -636,10 +636,10 @@ const FLOWS = {
     // would open beside it — pane-place checks that)
     await run('접힘', { size: [760, 720], local: { 'spawn-side-hidden': '1' } }, async ({ page, shot }, bad) => {
       const head = page.locator('.w-sess-head')
-      await closeAsksThenCloses(page, head, head.locator('.w-sess-head-close'), shot.terminals[0].id, bad)
-      await head.locator('.w-sess-head-name').dblclick()
-      await renameOnce(page, head.locator('input.w-sess-head-rename'), shot.terminals[0].id, '새 이름', bad)
-      const name = () => head.locator('.w-sess-head-name').textContent()
+      await closeAsksThenCloses(page, head, head.locator('.sp-session-header__close'), shot.terminals[0].id, bad)
+      await head.locator('.sp-session-header__name').dblclick()
+      await renameOnce(page, head.locator('input.sp-session-header__rename'), shot.terminals[0].id, '새 이름', bad)
+      const name = () => head.locator('.sp-session-header__name').textContent()
       const titles = shot.terminals.map(t => t.title ?? '새 세션')
       await page.locator('.w-rail-session').nth(1).click()
       if (await name() !== titles[1]) bad(`the rail's 2nd session: the header reads "${await name()}", not "${titles[1]}"`)
@@ -651,14 +651,14 @@ const FLOWS = {
       // The header's rename field open, then another session shown: the field goes and does not come
       // back with the first session (the rename state is cleared, nothing renamed)
       const renamesBefore = (await calls(page)).filter(c => c.fn === 'rename').length
-      await head.locator('.w-sess-head-name').dblclick()
-      if (!(await head.locator('input.w-sess-head-rename').count())) bad('double-click on the header name opened no field')
+      await head.locator('.sp-session-header__name').dblclick()
+      if (!(await head.locator('input.sp-session-header__rename').count())) bad('double-click on the header name opened no field')
       await page.keyboard.press('Control+Tab')
       await sleep(80)
-      if (await page.locator('input.w-sess-head-rename, input.w-row-rename').count()) bad('a rename field is open after Ctrl+Tab to another session')
+      if (await page.locator('input.sp-session-header__rename, input.w-row-rename').count()) bad('a rename field is open after Ctrl+Tab to another session')
       await page.keyboard.press('Control+Shift+Tab')
       await sleep(80)
-      if (await page.locator('input.w-sess-head-rename, input.w-row-rename').count()) bad('the header rename field came back with the first session (stale rename state)')
+      if (await page.locator('input.sp-session-header__rename, input.w-row-rename').count()) bad('the header rename field came back with the first session (stale rename state)')
       if ((await calls(page)).filter(c => c.fn === 'rename').length !== renamesBefore) bad('switching away from an open rename field renamed the session')
       await page.locator('.w-rail .w-rail-newshell').click()
       await sleep(100)
@@ -717,7 +717,7 @@ const FLOWS = {
     // 업무 모드, folded: the header shows a glyph, no picture
     await run('업무 모드', { work: true, local: { 'spawn-side-hidden': '1' } }, async ({ page }, bad) => {
       if (await page.locator('.w-sess-head img').count()) bad('a picture in the session header')
-      if (!(await page.locator('.w-sess-head .w-sess-head-glyph').count())) bad('no glyph in the session header')
+      if (!(await page.locator('.w-sess-head .sp-session-picture--glyph').count())) bad('no glyph in the session header')
     })
     return problems
   },
@@ -1142,7 +1142,7 @@ const FLOWS = {
       await take(page, 'launcher side', '.w-side .sp-launcher__alt')
       await take(page, 'list mode', '.w-list-head .sp-segmented button', { hitAfter: true })
       await take(page, 'list button', '.w-list-btn')
-      await take(page, 'session header ×', '.w-sess-head-close')
+      await take(page, 'session header ×', '.sp-session-header__close')
       await take(page, 'text size', '.w-term-tabs .w-textsize > button')
       // 상세's 확인 필요: the needs-you row's status is a button that opens its terminal
       await take(page, '확인 필요 button', '.w-party .w-row .w-pill.as-button')
@@ -1345,7 +1345,7 @@ const FLOWS = {
         if (inside.join(',') !== want.join(',')) bad(`Tab inside row 1 reaches [${inside.join(', ')}], want [${want.join(', ')}]`)
         if (!f.isRow || f.row !== 1) bad(`Tab after row 1's buttons lands on ${f.tag}.${f.cls} (row ${f.row + 1}), not row 2`)
         // Enter on row 2 opens it; Space on row 3
-        const head = () => page.locator('.w-sess-head .w-sess-head-name').textContent()
+        const head = () => page.locator('.w-sess-head .sp-session-header__name').textContent()
         await page.keyboard.press('Enter')
         await sleep(100)
         if (await head() !== titles[1]) bad(`Enter on row 2: the header reads "${await head()}", not "${titles[1]}"`)
@@ -1594,7 +1594,7 @@ const FLOWS = {
             const bar = document.querySelector('.w-sess-bar')
             const br = bar.getBoundingClientRect()
             const lens = document.querySelector('.w-lens')?.getBoundingClientRect()
-            const x = document.querySelector('.w-sess-head-close')?.getBoundingClientRect()
+            const x = document.querySelector('.sp-session-header__close')?.getBoundingClientRect()
             const chatBox = document.querySelector('.chat')?.getBoundingClientRect()
             return { sw: bar.scrollWidth, cw: bar.clientWidth, right: br.right, lens: lens ? { l: lens.left, r: lens.right } : null, x: x ? { r: x.right, w: x.width } : null, chatLeft: chatBox?.left ?? null, chatTop: chatBox?.top ?? null }
           })
@@ -3844,14 +3844,14 @@ const FLOWS = {
       const row1 = p2.locator('.w-party .w-row').first()
       await p2.waitForSelector('.w-deck-tag', { timeout: 5000 }).catch(() => bad('no 보드 tag on the row of a session out on the board'))
       if (!(await row1.locator('.w-deck-tag').count())) bad('the 보드 tag is not on the first row')
-      const head = (await p2.locator('.w-sess-head-name').first().innerText().catch(() => '')).trim()
+      const head = (await p2.locator('.sp-session-header__name').first().innerText().catch(() => '')).trim()
       const name1 = (await row1.locator('.w-row-name').innerText()).trim()
       if (head === name1) bad('the right side shows the session that is out on the board')
       if (opts?.out) await p2.screenshot({ path: join(opts.out, 'flow-deck-row.png'), animations: 'disabled', caret: 'hide' })
       // Ctrl+Tab goes round this window's sessions only
       for (let k = 0; k < 5; k++) {
         await p2.keyboard.press('Control+Tab'); await sleep(120)
-        const h = (await p2.locator('.w-sess-head-name').first().innerText().catch(() => '')).trim()
+        const h = (await p2.locator('.sp-session-header__name').first().innerText().catch(() => '')).trim()
         if (h === name1) { bad('Ctrl+Tab showed the session that is out on the board'); break }
       }
       await row1.locator('.w-row-name').click()
@@ -3865,7 +3865,7 @@ const FLOWS = {
       await sleep(400)
       await p3.setViewportSize({ width: 900, height: 900 })
       await sleep(500)
-      const other = p3.locator('.w-sess-tabs .w-sess-tab:not(.on)').first()
+      const other = p3.locator('.sp-session-header__tabs .sp-session-header__tab:not(.sp-session-header__tab--on)').first()
       if (!(await other.count())) bad('no second tab to hold')
       else {
         const drag3 = async (from) => {
@@ -3875,7 +3875,7 @@ const FLOWS = {
         }
         const b1 = await other.boundingBox()
         await drag3({ x: b1.x + 20, y: b1.y + b1.height / 2 })
-        const on = await p3.locator('.w-sess-tabs .w-sess-tab.on').boundingBox()
+        const on = await p3.locator('.sp-session-header__tabs .sp-session-header__tab--on').boundingBox()
         await drag3({ x: on.x + 30, y: on.y + on.height / 2 })
         const ids = (await p3.evaluate(() => window.__CALLS__.filter(c => c.fn === 'deck.add').map(c => c.args[0])))
         if (ids.length !== 2) bad(`${ids.length} deck.add after holding two tabs off the window`)
@@ -3896,21 +3896,21 @@ const FLOWS = {
       await page.waitForSelector('.deck-tile .w-sess-head', { timeout: 15_000 })
       const tile = page.locator('.deck-tile').first()
       const id = await tile.getAttribute('data-terminal')
-      if (!(await tile.locator('.w-sess-head-name').count())) bad('no session name in the tile header')
+      if (!(await tile.locator('.sp-session-header__name').count())) bad('no session name in the tile header')
       if ((await tile.locator('.w-acsw-chip').innerText().catch(() => '')).trim() !== '개인') bad('no account chip (read only) in the tile header')
-      if (!(await tile.locator('.w-sess-head-branch').count())) bad('no branch in a wide tile header')
+      if (!(await tile.locator('.sp-session-header__branch').count())) bad('no branch in a wide tile header')
       // rename: double-click, type, Enter → the main window is asked (it types /rename as its own header does)
-      await tile.locator('.w-sess-head-name').dblclick()
-      await tile.locator('.w-sess-head-rename').fill('결제 고치기')
-      await tile.locator('.w-sess-head-rename').press('Enter')
+      await tile.locator('.sp-session-header__name').dblclick()
+      await tile.locator('.sp-session-header__rename').fill('결제 고치기')
+      await tile.locator('.sp-session-header__rename').press('Enter')
       await sleep(150)
       const renames = await page.evaluate(() => window.__CALLS__.filter(c => c.fn === 'deck.rename').map(c => c.args))
       if (JSON.stringify(renames) !== JSON.stringify([[id, '결제 고치기']])) bad(`deck.rename got ${JSON.stringify(renames)}`)
       // close: × asks once more (설정 › 세션 닫기 전 확인, on by default), then closes that terminal
-      await tile.locator('.w-sess-head-close').click()
-      if ((await tile.locator('.w-sess-head-close').innerText()).trim() !== '닫기') bad('the first × did not ask')
+      await tile.locator('.sp-session-header__close').click()
+      if ((await tile.locator('.sp-session-header__close').innerText()).trim() !== '닫기') bad('the first × did not ask')
       if (await page.evaluate(() => window.__CALLS__.some(c => c.fn === 'close'))) bad('closed on the first ×')
-      await tile.locator('.w-sess-head-close').click()
+      await tile.locator('.sp-session-header__close').click()
       await sleep(150)
       const closes = await page.evaluate(() => window.__CALLS__.filter(c => c.fn === 'close').map(c => c.args[0]))
       if (JSON.stringify(closes) !== JSON.stringify([id])) bad(`terminals.close got ${JSON.stringify(closes)}`)
@@ -3920,7 +3920,7 @@ const FLOWS = {
       // a narrow tile: no branch or project, the name and the buttons stay
       await page.setViewportSize({ width: 330, height: 700 })
       await sleep(300)
-      if (await page.locator('.deck-tile').first().locator('.w-sess-head-branch').isVisible().catch(() => false)) bad('a narrow tile still shows the branch')
+      if (await page.locator('.deck-tile').first().locator('.sp-session-header__branch').isVisible().catch(() => false)) bad('a narrow tile still shows the branch')
       if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-deck-tile-head.png'), animations: 'disabled', caret: 'hide' })
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
@@ -3935,9 +3935,9 @@ const FLOWS = {
       const { page } = app
       const rows = page.locator('.w-party .w-row')
       const heads = page.locator('.w-sess-bar.split .w-pane-head')
-      const names = () => page.$$eval('.w-sess-bar.split .w-pane-head .w-sess-head-name', els => els.map(e => e.textContent.trim()))
+      const names = () => page.$$eval('.w-sess-bar.split .w-pane-head .sp-session-header__name', els => els.map(e => e.textContent.trim()))
       const rowName = async i => (await rows.nth(i).locator('.w-row-name').innerText()).trim()
-      const shownName = (await page.locator('.w-sess-head-name').first().innerText()).trim()
+      const shownName = (await page.locator('.sp-session-header__name').first().innerText()).trim()
       const body = await page.locator('.w-term-body').boundingBox()
       const drag = async (from, to, steps = 10) => {
         await page.mouse.move(from.x, from.y)
@@ -3974,7 +3974,7 @@ const FLOWS = {
       if (three.join('|') !== [second, third, shownName].join('|')) bad(`dropped on the first pane's right half: ${three.join(', ')}; want ${second}, ${third}, ${shownName}`)
       // 3) the first pane dragged by its head to the end of the bar: it moves among the open panes as a list row
       // does — the head follows the pointer, the others slide aside, no half is lit — and lands at the end
-      const h0 = await heads.nth(0).locator('.w-sess-head-proj').boundingBox().catch(() => null) ?? await heads.nth(0).boundingBox()
+      const h0 = await heads.nth(0).locator('.sp-session-header__project').boundingBox().catch(() => null) ?? await heads.nth(0).boundingBox()
       const bar = await page.locator('.w-sess-bar.split').boundingBox()
       const otherX = async () => (await heads.nth(1).boundingBox())?.x
       const x1 = await otherX()
@@ -4005,7 +4005,7 @@ const FLOWS = {
       if ((await names()).join('|') !== moved.join('|')) bad('Esc mid-drag still moved the pane')
       if (await page.locator('.w-pane-head.lifted').count()) bad('Esc left a head lifted')
       // 4) the left panel folded: close a pane, then drag a rail Pokémon over the right side
-      await heads.nth(2).locator('.w-sess-head-close').click()
+      await heads.nth(2).locator('.sp-session-header__close').click()
       await sleep(400)
       await page.locator('.w-side-toggle').first().click()
       await sleep(500)
@@ -4127,12 +4127,12 @@ const FLOWS = {
       await page.setViewportSize({ width: 900, height: 900 })
       await sleep(500)
       if (await heads.count()) bad(`900 wide: ${await heads.count()} panes, want none`)
-      if (!(await page.locator('.w-sess-tabs .w-sess-tab').count())) bad('900 wide: no tab row for the open tabs')
+      if (!(await page.locator('.sp-session-header__tabs .sp-session-header__tab').count())) bad('900 wide: no tab row for the open tabs')
       await page.setViewportSize({ width: 1440, height: 900 })
       await sleep(500)
       if ((await heads.count()) !== 3) bad(`1440 again: ${await heads.count()} panes, want 3`)
       // two panes in a window too narrow for a third: one more is refused, said (never opened off screen)
-      await heads.nth(2).locator('.w-sess-head-close').click()
+      await heads.nth(2).locator('.sp-session-header__close').click()
       await sleep(300)
       await page.setViewportSize({ width: 1100, height: 900 })
       await sleep(500)
@@ -4152,7 +4152,7 @@ const FLOWS = {
       await sleep(200)
       if (!(await heads.nth(0).evaluate(el => el.classList.contains('on')))) bad('a click in a pane did not put it in view')
       // its × closes only the pane
-      await heads.nth(1).locator('.w-sess-head-close').click()
+      await heads.nth(1).locator('.sp-session-header__close').click()
       await sleep(400)
       if ((await heads.count()) !== 2) bad(`after a pane's ×: ${await heads.count()} panes, want 2`)
       if ((await rows.count()) < 4) bad('closing a pane closed a session')
@@ -5346,14 +5346,14 @@ const FLOWS = {
       app = await openApp(browser, { chat: 'chat-thinking' })
       const { page } = app
       await page.waitForSelector('.chat .chat-row', { timeout: 15_000 })
-      await page.waitForSelector('.w-chat-tools .w-dens', { timeout: 10_000 })
+      await page.waitForSelector('.sp-session-header__tools .w-dens', { timeout: 10_000 })
       const btn = page.locator('.w-dens')
       if (await btn.getAttribute('aria-haspopup') !== 'menu') bad('보기 정도 has no aria-haspopup="menu"')
       if (await btn.getAttribute('aria-expanded') !== 'false') bad('보기 정도 is expanded before it was opened')
       if (await btn.getAttribute('aria-label') !== '보기 정도: 기본') bad(`보기 정도's name: ${await btn.getAttribute('aria-label')}`)
       const box = await btn.boundingBox()
       if (!box || box.width < 22 || box.height < 22) bad(`보기 정도 is smaller than 22px (${JSON.stringify(box)})`)
-      if (await page.locator('.w-chat-tools').evaluate(el => getComputedStyle(el).getPropertyValue('-webkit-app-region')).catch(() => '') === 'drag') bad('the chat tools are a window drag region')
+      if (await page.locator('.sp-session-header__tools').evaluate(el => getComputedStyle(el).getPropertyValue('-webkit-app-region')).catch(() => '') === 'drag') bad('the chat tools are a window drag region')
       if (await page.locator('.chat-think').count()) bad('기본 shows thinking rows')
       // the order in the header: 보기 정도, 변경 사항, then the 채팅 · 터미널 pair
       const order = await page.evaluate(() => [...document.querySelectorAll('.w-sess-head .w-dens, .w-sess-head .w-chg, .w-sess-head .w-lens')].map(e => e.className.split(' ')[0]))
@@ -6683,7 +6683,7 @@ const FLOWS = {
       if (st.open) bad('the panel is open before anything opened it')
       if (st.button?.pressed !== 'false') bad(`the header button is pressed with the panel closed (${JSON.stringify(st.button)})`)
       if (!/\+25/.test(st.button?.text ?? '') || !/−6/.test(st.button?.text ?? '')) bad(`the header button does not show the summary's +25 −6: ${JSON.stringify(st.button)}`)
-      if (await page.locator('.w-chat-tools').evaluate(el => getComputedStyle(el).webkitAppRegion ?? getComputedStyle(el).getPropertyValue('-webkit-app-region')).catch(() => 'no-drag') === 'drag') bad('the chat tools are a window drag region')
+      if (await page.locator('.sp-session-header__tools').evaluate(el => getComputedStyle(el).webkitAppRegion ?? getComputedStyle(el).getPropertyValue('-webkit-app-region')).catch(() => 'no-drag') === 'drag') bad('the chat tools are a window drag region')
       // a diff block's +N −N: the second edit of src/math.js (two hunks), at the top of the conversation
       await page.locator('.chat-scroll').evaluate(el => { el.scrollTop = 0 })
       await sleep(500)
@@ -6902,7 +6902,7 @@ const FLOWS = {
       await page.waitForSelector('.w-term-body .xterm', { timeout: 15_000 })
       await sleep(600)
       const r0 = await termRect(page)
-      if (await page.locator('.w-chat-tools, .w-chg').count()) bad('chat tools in the header in terminal mode')
+      if (await page.locator('.sp-session-header__tools, .w-chg').count()) bad('chat tools in the header in terminal mode')
       const resizesAfter = async n => (await calls(page)).slice(n).filter(c => c.fn === 'resize' && c.args[0] === t1).map(c => c.args.slice(1).join('x'))
       // the flip there and back without the panel: what 1.4.0-with-the-flip does
       await lens('채팅').click()
@@ -6932,7 +6932,7 @@ const FLOWS = {
       if (r2 !== r0) bad(`with the panel open, the flip to 터미널 left the terminal at ${r2}, not ${r0}`)
       if (withPanel.join(' ') !== plain.join(' ')) bad(`the flip's resizes with the panel (${withPanel}) differ from without (${plain})`)
       if (await page.locator('.chat-changes').count()) bad('the panel is there in terminal mode')
-      if (await page.locator('.w-chat-tools, .w-chg').count()) bad('chat tools in the header in terminal mode')
+      if (await page.locator('.sp-session-header__tools, .w-chg').count()) bad('chat tools in the header in terminal mode')
       if (await page.locator('.widget.side-hidden').count()) bad('the left panel stayed folded in terminal mode')
       // a load in chat: the terminal fitted warm under the chat, first with the panel closed (what it does
       // without the panel), then with it open and the left panel folded for it: the same resizes, the shown size last
@@ -6977,7 +6977,7 @@ const FLOWS = {
       app = await openApp(browser, { chat: 'chat-changes', mode: 'widget', size: [340, 820], local: { 'spawn-changes-open': '1' } })
       const { page } = app
       await sleep(1200)
-      if (await page.locator('.chat-changes, .w-chg, .w-chat-tools, .w-chat-pane').count()) bad('the widget shows the panel, its button or the chat')
+      if (await page.locator('.chat-changes, .w-chg, .sp-session-header__tools, .w-chat-pane').count()) bad('the widget shows the panel, its button or the chat')
       if ((await calls(page)).some(c => c.fn === 'chat.changes' || c.fn === 'chat.changeFile')) bad('the widget asked for changes')
       await app.ctx.close()
       app = null
@@ -6987,7 +6987,7 @@ const FLOWS = {
       await p2.waitForSelector('.chat-changes', { timeout: 15_000 })
       await p2.evaluate(() => window.spawn.widget.setMode('widget'))
       await sleep(800)
-      if (await p2.locator('.chat-changes, .w-chg, .w-chat-tools').count()) bad('after the switch to the widget the panel or its button stayed')
+      if (await p2.locator('.chat-changes, .w-chg, .sp-session-header__tools').count()) bad('after the switch to the widget the panel or its button stayed')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
     } finally {
@@ -7192,7 +7192,7 @@ async function closeAsksThenCloses(page, hoverOn, x, terminalId, bad) {
 
 /** A rename field is open: exactly one in the page, the expected one; Enter sends one rename */
 async function renameOnce(page, field, terminalId, value, bad) {
-  const all = await page.locator('input.w-row-rename, input.w-sess-head-rename').count()
+  const all = await page.locator('input.w-row-rename, input.sp-session-header__rename').count()
   if (all !== 1 || (await field.count()) !== 1) bad(`double-click: ${all} rename field(s) in the page, ${await field.count()} where expected`)
   if (!(await field.count())) return
   await field.fill(value)
@@ -7200,7 +7200,7 @@ async function renameOnce(page, field, terminalId, value, bad) {
   await sleep(80)
   const renames = (await calls(page)).filter(c => c.fn === 'rename')
   if (renames.length !== 1 || renames[0].args[0] !== terminalId || renames[0].args[1] !== value) bad(`Enter: expected one rename of ${terminalId} to "${value}", got ${JSON.stringify(renames)}`)
-  if (await page.locator('input.w-row-rename, input.w-sess-head-rename').count()) bad('the rename field stayed open after Enter')
+  if (await page.locator('input.w-row-rename, input.sp-session-header__rename').count()) bad('the rename field stayed open after Enter')
 }
 
 /** Page errors seen by the flows' pages (openApp) */
@@ -7720,7 +7720,7 @@ async function fitProblems(page) {
       return count
     }
     // (a question's option is a label with its description under it: two lines by design)
-    for (const el of document.querySelectorAll('.w-head .w-signin, .w-head .w-update, .sp-launcher__main, .w-launch-main, .today-time, .w-sess-head-proj, .w-lens button, .chat-btn:not(.chat-card-opt), .chat-card-btn, .chat-jump, .chat-tool-meta, .chat-tool-label, .chat-copy')) {
+    for (const el of document.querySelectorAll('.w-head .w-signin, .w-head .w-update, .sp-launcher__main, .w-launch-main, .today-time, .sp-session-header__project, .w-lens button, .chat-btn:not(.chat-card-opt), .chat-card-btn, .chat-jump, .chat-tool-meta, .chat-tool-label, .chat-copy')) {
       if (el.getBoundingClientRect().width && lines(el) > 1) bad.push(`${name(el)} wraps onto ${lines(el)} lines (${el.textContent.trim().slice(0, 20)})`)
     }
     // A fixed column whose text must fit it (기록's time): not wider than the column
@@ -7791,7 +7791,7 @@ async function workProblems(page) {
     const pics = document.querySelectorAll('img[src*="/sprites/pokemon"]')
     if (pics.length) bad.push(`${pics.length} Pokémon picture(s), first ${pics[0].getAttribute('src')}`)
     // A session drawn as a picture at all (a Pokémon, or the stand-in ball while it has none)
-    const sessionPics = document.querySelectorAll('img.w-row-mon, .w-row img, .w-rail-session img, .w-sess-tab img, .w-sess-head img, .w-party img')
+    const sessionPics = document.querySelectorAll('img.w-row-mon, .w-row img, .w-rail-session img, .sp-session-header__tab img, .w-sess-head img, .w-party img')
     if (sessionPics.length) bad.push(`${sessionPics.length} picture(s) in session rows / tabs / rail / party, first ${sessionPics[0].getAttribute('src')}`)
     const balls = [...document.querySelectorAll('img[src*="/sprites/spawn-ball"]')].filter(i => { const r = i.getBoundingClientRect(); return r.width > 0 && r.height > 0 })
     if (balls.length) bad.push(`${balls.length} visible Poké Ball stand-in picture(s)`)

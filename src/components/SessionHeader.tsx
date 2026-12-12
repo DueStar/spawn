@@ -19,6 +19,7 @@
  */
 
 import React, { useEffect, useState } from 'react'
+import { SessionHeader as UiSessionHeader, SessionPicture } from '@spawn-ui/react'
 import { TerminalIcon } from './Icons'
 import { t } from '../i18n'
 import type { SessionHeaderParts } from '../sessionList'
@@ -78,10 +79,9 @@ export const LensSwitch: React.FC<{ lens: LensProps }> = ({ lens }) => {
 /** A tab other than the one in view: who works it, its name, its status */
 export interface TabInfo { sid: string; name: string; sprite: string; picture: SessionHeaderParts['picture']; title?: string; mood?: string }
 
-function pictureOf(picture: SessionHeaderParts['picture'], sprite: string) {
-  return picture === 'shell' ? <span className="w-sess-head-pic w-sess-head-shell" aria-hidden="true">&gt;_</span>
-    : picture === 'glyph' ? <span className="w-sess-head-pic w-sess-head-glyph" aria-hidden="true"><TerminalIcon size={14} /></span>
-    : <img className="w-sess-head-pic" src={sprite} alt="" draggable={false} />
+// (the session's picture: spawn-ui SessionPicture, 22 in the header, 20 for the tab in view, 18 for the others — plan 5c)
+function pictureOf(picture: SessionHeaderParts['picture'], sprite: string, size: 18 | 20 | 22 = 22) {
+  return <SessionPicture kind={picture === 'shell' ? 'shell' : picture === 'glyph' ? 'glyph' : 'picture'} src={sprite} size={size} />
 }
 
 export const SessionHeader: React.FC<{
@@ -114,68 +114,30 @@ export const SessionHeader: React.FC<{
   account?: React.ReactNode
   /** a Claude Code session's 원격 pill (RemoteChip.tsx), before the flip (absent: the header as before) */
   remote?: React.ReactNode
-}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account, remote }) => {
-  const head = (
-    <>
-    {pictureOf(parts.picture, sprite)}
-    {renaming ? (
-      <input
-        className="w-sess-head-rename"
-        autoFocus
-        defaultValue={(renameValue === undefined ? parts.name : renameValue) ?? ''}
-        placeholder={t('새 세션')}
-        maxLength={40}
-        aria-label={t('세션 이름 바꾸기')}
-        onKeyDown={e => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing) onRenameCommit(e.currentTarget.value)
-          if (e.key === 'Escape') onRenameCancel()
-        }}
-        onBlur={e => onRenameCommit(e.currentTarget.value)}
-      />
-    ) : (
-      <span className="w-sess-head-name" title={t('더블클릭해서 세션 이름 바꾸기')} onDoubleClick={onRenameStart}>{parts.name ?? t('새 세션')}</span>
-    )}
-    {parts.branch && <span className="w-row-branch w-sess-head-branch" title={t('git 브랜치')}>{parts.branch}</span>}
-    </>
-  )
-  const tabbed = !!tabs && tabs.length >= 2
-  return (
-  <div className={`w-sess-head${tabbed ? ' tabbed' : ''}`} title={cwd || undefined}>
-    {tabbed ? (
-      <div className="w-sess-tabs" role="tablist" aria-label={t('세션 탭')}>
-        {tabs!.map(tb => tb.sid === activeTab ? (
-          <div key={tb.sid} className="w-sess-tab on" role="tab" aria-selected="true">
-            {head}
-            <button className="w-sess-tab-x" onClick={() => onTabClose?.(tb.sid)} title={t('탭 닫기 (세션은 계속 돌아요)')} aria-label={t('탭 닫기')}>×</button>
-          </div>
-        ) : (
-          <div key={tb.sid} data-sid={tb.sid} className={`w-sess-tab mood-${tb.mood ?? 'idle'}`} role="tab" aria-selected="false" tabIndex={0} title={tb.title}
-            onClick={() => onTab?.(tb.sid)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTab?.(tb.sid) } }}>
-            {pictureOf(tb.picture, tb.sprite)}
-            <span className="w-sess-tab-name">{tb.name}</span>
-            <i className="w-sess-tab-dot" aria-hidden="true" />
-            <button className="w-sess-tab-x" onClick={e => { e.stopPropagation(); onTabClose?.(tb.sid) }} title={t('탭 닫기 (세션은 계속 돌아요)')} aria-label={`${t('탭 닫기')}: ${tb.name}`}>×</button>
-          </div>
-        ))}
-      </div>
-    ) : <>
-      {head}
-      {parts.project && <span className="w-sess-head-proj">{parts.project}</span>}
-    </>}
-    <span className="w-sess-head-spacer" />
-    {chatTools && <div className="w-chat-tools">{chatTools}</div>}
-    {remote}
-    {lens && <LensSwitch lens={lens} />}
-    {account}
-    <button
-      className={`w-sess-head-close${closing ? ' confirm' : ''}`}
-      onClick={onClose}
-      onMouseLeave={() => closing && onCloseCancel()}
-      title={paneClose ? t('칸 닫기 (세션은 계속 돌아요)') : closing ? t('한 번 더 누르면 세션을 닫아요') : t('세션 닫기')}
-      aria-label={paneClose ? t('칸 닫기') : t('세션 닫기')}
-    >{closing ? t('닫기') : '×'}</button>
-  </div>
-  )
-}
+}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account, remote }) => (
+  // (spawn-ui SessionHeader, bare: the bar around it is the app's .w-sess-bar, a split pane or a tile — plan 5c;
+  //  .w-sess-head stays as the harness's and the tile's hook)
+  <UiSessionHeader bare className="w-sess-head" title={cwd || undefined}
+    picture={pictureOf(parts.picture, sprite)}
+    name={parts.name ?? t('새 세션')}
+    nameTitle={t('더블클릭해서 세션 이름 바꾸기')}
+    onRename={onRenameStart}
+    rename={renaming ? { value: (renameValue === undefined ? parts.name : renameValue) ?? '', placeholder: t('새 세션'), maxLength: 40, label: t('세션 이름 바꾸기'), onCommit: onRenameCommit, onCancel: onRenameCancel } : undefined}
+    branch={parts.branch ?? undefined} branchTitle={t('git 브랜치')}
+    project={parts.project || undefined}
+    tabsLabel={t('세션 탭')}
+    tabs={tabs && tabs.length >= 2 ? tabs.map(tb => tb.sid === activeTab
+      ? { id: tb.sid, on: true, picture: pictureOf(parts.picture, sprite, 20), name: tb.name, closeLabel: t('탭 닫기'), closeTitle: t('탭 닫기 (세션은 계속 돌아요)'), onClose: () => onTabClose?.(tb.sid) }
+      : { id: tb.sid, picture: pictureOf(tb.picture, tb.sprite, 18), name: tb.name, title: tb.title, mood: tb.mood ?? 'idle', closeLabel: `${t('탭 닫기')}: ${tb.name}`, closeTitle: t('탭 닫기 (세션은 계속 돌아요)'), onSelect: () => onTab?.(tb.sid), onClose: () => onTabClose?.(tb.sid) }) : undefined}
+    tools={chatTools}
+    remote={remote}
+    lens={lens && <LensSwitch lens={lens} />}
+    account={account}
+    closing={closing} onClose={onClose} onCloseCancel={onCloseCancel}
+    closeLabel={paneClose ? t('칸 닫기') : t('세션 닫기')}
+    closeTitle={paneClose ? t('칸 닫기 (세션은 계속 돌아요)') : t('세션 닫기')}
+    closeConfirmLabel={t('닫기')} closeConfirmName={paneClose ? t('칸 닫기') : t('세션 닫기')}
+    closeConfirmHint={paneClose ? t('칸 닫기 (세션은 계속 돌아요)') : t('한 번 더 누르면 세션을 닫아요')} />
+)
 
 export default SessionHeader

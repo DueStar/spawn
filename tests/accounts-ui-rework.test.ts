@@ -79,8 +79,12 @@ describe('the widget and settings', () => {
     expect(w).not.toContain('w-launch-acct')
     expect(w).not.toContain('launchAccount')
   })
-  it('every session header names its account just before the ×, its switch mark on hover; only the selected one switches; the pane shows it is switching', () => {
-    expect(src('components', 'SessionHeader.tsx')).toMatch(/\{account\}\s*<button\s+className=\{`w-sess-head-close/)
+  it('every session header names its account just before the ×, its switch mark on hover; only the selected one switches; the pane shows it is switching', async () => {
+    const { SessionHeader } = await import('../src/components/SessionHeader')
+    const h = renderToStaticMarkup(React.createElement(SessionHeader, { parts: { picture: 'glyph', name: 'n', branch: null, project: '' }, sprite: '', renaming: false, onRenameStart() {}, onRenameCommit() {}, onRenameCancel() {}, closing: false, onClose() {}, onCloseCancel() {}, account: React.createElement('i', { className: 'acct' }) } as any))
+    expect(h).toMatch(/<i class="acct"><\/i><button type="button" class="sp-session-header__close"/)
+    // (plan 5c: spawn-ui SessionHeader puts the account just before its ×)
+    expect(src('components', 'SessionHeader.tsx')).toMatch(/account=\{account\}\s*closing=\{closing\}/)
     expect(src('styles', 'widget-expanded.css')).toMatch(/\.w-acsw-btn > svg \{[^}]*width: 0; opacity: 0/)
     expect(w).toMatch(/onSwitch=\{on \?/)
     expect(w).toContain('w-switching')

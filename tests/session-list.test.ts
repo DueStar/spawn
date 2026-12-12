@@ -144,7 +144,7 @@ describe('the session tab row is gone', () => {
     expect(widget).not.toContain('SessionTabs')
     expect(widget).not.toContain('w-glint')
     expect(existsSync(src('components', 'SessionTabs.tsx'))).toBe(false)
-    expect(readFileSync(src('components', 'SessionHeader.tsx'), 'utf8')).toContain('w-sess-tab')
+    expect(readFileSync(src('components', 'SessionHeader.tsx'), 'utf8')).toMatch(/tabs=\{tabs && tabs\.length >= 2/) // (plan 5c: spawn-ui SessionHeader's tabs)
     expect(readFileSync(src('styles', 'pokedex.css'), 'utf8')).not.toContain('.w-sess-tab')
   })
 

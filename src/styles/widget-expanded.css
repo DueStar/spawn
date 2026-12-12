@@ -126,36 +126,10 @@
   padding: 0 8px 0 10px; border-bottom: 1px solid var(--line);
   background: var(--bg); -webkit-app-region: no-drag;
 }
-.w-sess-head { display: flex; align-items: baseline; align-self: stretch; gap: 8px; flex: 1 1 auto; min-width: 0; padding-left: 4px; }
-/* the words share a baseline (1.6.1: the mono branch sat higher than the folder); the picture, the field and the tools stay centred */
-.w-sess-head > .w-sess-head-pic, .w-sess-head > .w-sess-head-rename, .w-sess-head > .w-chat-tools, .w-sess-head > .w-sess-head-close, .w-sess-head > .w-lens, .w-sess-head > .w-remote { align-self: center; }
-/* …and sit mid-bar beside them (1.6.2: a baseline row starts at the top, so the words had gone up). The head spans
-   the bar and each word's line is the bar's height less its border: the line's half-leading centres the words */
-.w-sess-head > .w-sess-head-name, .w-sess-head > .w-sess-head-branch, .w-sess-head > .w-sess-head-proj { line-height: calc(var(--sess-bar-h) - 1px); }
-.w-sess-head-pic { flex: none; width: 22px; height: 22px; object-fit: contain; }
-.w-sess-head-shell, .w-sess-head-glyph {
-  display: inline-grid; place-items: center; box-sizing: border-box;
-  color: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-s);
-}
-.w-sess-head-shell { font: 500 10px/1 'Monaspace Neon Var', Consolas, monospace; font-weight: var(--w-mono); }
-.w-sess-head-name {
-  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--t-name); font-weight: var(--w-name); color: var(--ink); cursor: default;
-}
-.w-sess-head-rename {
-  flex: 0 1 260px; min-width: 60px; font: inherit; font-size: var(--t-name); font-weight: var(--w-name); color: var(--ink);
-  background: var(--card); border: 1px solid var(--ink-3); border-radius: var(--r-s); padding: 2px 7px; outline: none;
-}
-.w-sess-head .w-sess-head-branch { flex: 0 1 auto; max-width: 220px; }
-.w-sess-head-proj { flex: none; font-size: var(--t-meta); color: var(--ink-3); white-space: nowrap; }
-.w-sess-head-spacer { flex: 1 1 0; min-width: 0; }
-.w-sess-head-close {
-  flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0;
-  font: inherit; font-size: var(--t-big); line-height: 1; color: var(--ink-3);
-  background: none; border: 0; border-radius: var(--r-s); cursor: pointer;
-}
-.w-sess-head-close:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
-.w-sess-head-close.confirm { padding: 0 7px; color: #fff; background: var(--danger); font-size: var(--t-meta); font-weight: var(--w-name); }
+/* The head in it: spawn-ui SessionHeader (bare, plan 5c). What stays here is spawn's own: its parts' place in the head
+   (원격, the flip), and no ring on the rename field (its border is the mark; the global :focus-visible would draw one) */
+.w-sess-head > .w-lens, .w-sess-head > .w-remote { align-self: center; }
+.sp-session-header__rename { outline: none; }
 /* 채팅 · 터미널 (the chat view, while it is on): a hairline pair; the chosen one on the quiet selection, never yellow.
    Not a window drag region (the session bar is one on a Mac) */
 .w-lens { position: relative; flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 1px; margin-right: 4px; border: 1px solid var(--line); border-radius: var(--r-m); -webkit-app-region: no-drag; }
@@ -205,8 +179,7 @@
 .w-chat-pane { right: var(--ch-w, 0px); }
 .w-chat-failed.w-ch-failed { left: auto; width: var(--ch-w, 320px); z-index: 2; }
 .w-ch-wait { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; width: var(--ch-w, 320px); box-sizing: border-box; background: var(--side-bg); border-left: 1px solid var(--line); }
-/* the chat's own tools in the session header, before the 채팅 · 터미널 pair (only while the chat is shown) */
-.w-chat-tools { flex: none; display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; -webkit-app-region: no-drag; }
+/* (the chat's own tools in the session header: spawn-ui SessionHeader's tools, plan 5c) */
 /* 변경 사항: the panel glyph and the conversation's +N −N; pressed on the quiet selection grey, never yellow */
 .w-chg {
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; box-sizing: border-box;
@@ -258,17 +231,16 @@
 }
 /* …and a narrow header in a wider window (a wide left panel; en / ja names): measured on the header itself, only
    while the chat's tools are in it (without them the header is as it was) */
-.w-sess-head:has(> .w-chat-tools) { container: sess-head / inline-size; }
-@container sess-head (max-width: 700px) {
+/* (the head is a container while the chat's tools are in it: spawn-ui's sp-sess-head) */
+@container sp-sess-head (max-width: 700px) {
   .w-dens { padding: 0 6px; gap: 4px; }
   .w-dens-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* …and the narrowest header (560 wide with the left panel open, a Mac's 300px panel: 260px): the changes button keeps
    its glyph (its counts stay in its name), the project's name gives way before the controls do */
-@container sess-head (max-width: 420px) {
+@container sp-sess-head (max-width: 420px) {
   .w-chg { padding: 0 6px; }
   .w-chg-counts { display: none; }
-  .w-sess-head-proj { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 /* the chat pane could not draw (ChatBoundary): it says so and offers the terminal; the rest of the window is untouched */
 .w-chat-failed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--bg); font-size: var(--t-ui); color: var(--ink-2); }
@@ -684,22 +656,7 @@
 .w-input-to:hover { color: var(--ink); border-color: var(--line-hover); }
 
 /* ---------- The session tabs: up to three over the right side; the one in view on the quiet selection ---------- */
-.w-sess-head.tabbed { align-items: center; }
-.w-sess-tabs { display: flex; align-items: stretch; align-self: stretch; gap: 2px; min-width: 0; flex: 0 1 auto; }
-.w-sess-tab { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 260px; padding: 0 4px 0 8px; border-radius: var(--r-s) var(--r-s) 0 0; color: var(--ink-3); cursor: pointer; }
-.w-sess-tab:hover { background: var(--hover); color: var(--ink-2); }
-.w-sess-tab.on { flex: 0 1 auto; background: var(--hover); color: var(--ink); cursor: default; box-shadow: inset 0 -2px 0 var(--ink-2); }
-.w-sess-tab .w-sess-head-pic { width: 18px; height: 18px; }
-.w-sess-tab.on .w-sess-head-pic { width: 20px; height: 20px; }
-.w-sess-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-ui); }
-.w-sess-tab.on .w-sess-head-name { line-height: 1.4; }
-.w-sess-tab.on .w-sess-head-branch { flex: 0 1 auto; max-width: 140px; }
-.w-sess-tab-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
-.w-sess-tab.mood-working .w-sess-tab-dot { background: var(--green); }
-.w-sess-tab.mood-needs-you .w-sess-tab-dot { background: var(--amber); }
-.w-sess-tab-x { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; font: inherit; font-size: var(--t-name); line-height: 1; color: var(--ink-3); background: none; border: 0; border-radius: var(--r-xs); cursor: pointer; opacity: 0; }
-.w-sess-tab:hover .w-sess-tab-x, .w-sess-tab.on .w-sess-tab-x, .w-sess-tab-x:focus-visible { opacity: 1; }
-.w-sess-tab-x:hover { color: var(--ink); background: var(--hover); }
+/* (the session tabs: spawn-ui SessionHeader's, plan 5c) */
 /* a session dragged from the left list over the right side: where it would go */
 .w-tab-drop { position: absolute; inset: 8px; z-index: 50; display: grid; place-items: center; border: 1.5px dashed var(--line-hover); border-radius: var(--r-l); background: none; pointer-events: none; }
 .w-tab-drop span { padding: 8px 14px; border-radius: var(--r-m); background: var(--card); border: 1px solid var(--line-hover); font-size: var(--t-ui); color: var(--ink); }
@@ -715,7 +672,6 @@
    the pane in view marked as a chosen tab is (the quiet grey, a 2px line under it); hairlines between the panes */
 .w-sess-bar.split { gap: 0; padding: 0; }
 /* (a pane's head: spawn-ui PaneHead, plan 5c; its header inside is still spawn's) */
-.w-pane-head .w-sess-head { min-width: 0; }
 /* A head dragged among the open panes: it follows the pointer, the others slide aside (as the list's rows,
    widget.css .w-rows.sliding), and the new order is drawn where they slid to (settling: no transition) */
 .w-sess-bar.split.sliding .w-pane-head { position: relative; transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
