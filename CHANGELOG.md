@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.13.1
+- 여러 개 고르는 질문 카드에서 직접 입력을 빈 칸부터 쓰기 시작하면 체크가 풀려요(그 뒤에 체크하면 쓴 글과 같이 보내요). 질문이 하나뿐인 카드에 질문이 두 번 나오던 것도 고쳤어요.
+- 세션 머리에 `원격` 알약이 생겼어요. 그 세션의 Remote Control이 켜져 있는지 보여 주고, 눌러서 켜고 끌 수 있어요.
+- 왼쪽 패널·세션 머리·위 막대를 spawn 디자인 시스템 부품으로 바꿨어요. 보이는 모습과 동작은 그대로예요.
+
 ### 1.13.0
 - 상점 탭이 생겼어요. 박스에서 포켓몬을 놓아주면 별의모래를 남기고(등급이 높을수록, 색이 다르면 더 많이), 걷다가 줍거나 도망친 포켓몬이 조금 떨어뜨리기도 해요. 박스에서 여러 마리를 골라 한꺼번에 놓아줄 수 있고, "겹친 포켓몬 고르기"로 중복만 고를 수 있어요.
 - 상점에서 파는 것: 이상한사탕, 평온의방울, 하트비늘(기술 떠올리기, 배틀에서도 그 기술을 써요), 볼 고르기, 반짝파워, 진화의 돌 10종과 진화 도구(사과·항아리·갑옷·대장의징표 등), 타입별 만남파워, 알(무작위·일반·희귀·타입별, 세션이 일하면 부화), 무한의피리(다음 야생 만남에 준전설), 굴레의항아리(고른 전설이 다음 야생 만남에), 이상한소포(고른 환상의 포켓몬).
@@ -646,6 +651,11 @@
 
 ## spawn (English)
 
+### 1.13.1
+- In a multi-select question card, starting your own answer from an empty field lets go of the ticks (tick again afterwards and both are sent). A card with a single question no longer shows it twice.
+- A `Remote` pill in the session header shows whether the session's Remote Control is on, and turns it on or off.
+- The side panel, the session header and the top bar are now built from spawn's design system parts. They look and work as before.
+
 ### 1.13.0
 - A Shop tab. Releasing a Pokémon from the box leaves Stardust (more for a higher tier or a shiny); a little also turns up on the way, and one that gets away may drop some. Several can be released at once, and "pick the repeats" picks only the duplicates.
 - The shop sells: Rare Candy, Soothe Bell, Heart Scale (Move Reminder; the move is used in battle too), a chosen ball, Sparkling Power, the 10 evolution stones and other evolution items (apples, pots, armor, Leader’s Crest…), Encounter Power by type, eggs (random, common, rare, by type; they hatch as sessions work), Eon Flute (a sub-legendary at the next wild meeting), Prison Bottle (a chosen legendary at the next wild meeting), Mystery Gift (a chosen mythical).
@@ -1149,6 +1159,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.1
+- 複数選択の質問カードで、自由入力を空の欄から書き始めるとチェックが外れます（その後チェックすると書いた内容と一緒に送ります）。質問が1つだけのカードで質問が2回出ていたのも直しました。
+- セッションヘッダーに「リモート」ピルが付きました。そのセッションのRemote Controlがオンかを表示し、押してオン・オフできます。
+- 左パネル・セッションヘッダー・上のバーをspawnのデザインシステム部品に置き換えました。見た目と動きは同じです。
 
 ### 1.13.0
 - ショップタブ。ボックスのポケモンを逃がすと ほしのすなが残ります（ランクが高いほど、色違いならもっと）。歩いていて拾ったり、逃げたポケモンが少し落とすこともあります。複数まとめて逃がせて、「重複を選ぶ」でダブりだけ選べます。
