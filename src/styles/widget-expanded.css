@@ -99,24 +99,8 @@
   background: var(--term-bg);
   margin-top: 6px;
 }
-.w-term-tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: var(--head-h);
-  box-sizing: border-box;
-  padding: 0 8px 0 10px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-  -webkit-app-region: drag;
-  /* never a scrollbar: the views drop to icons when it is narrow (viewsCompact measures scrollWidth);
-     visible, so the text-size menu can hang below the bar */
-  overflow: visible;
-  min-width: 0;
-  flex-shrink: 0;
-}
-.w-term-tabs > * { flex-shrink: 0; }
-.w-term-tabs > .w-term-spacer { flex: 1 1 0; min-width: 0; }
+/* (the view bar: spawn-ui TopBar, plan 5c — never a scrollbar: the views drop to icons when it is narrow, viewsCompact
+   measures scrollWidth; visible, so the text-size menu can hang below the bar) */
 
 /* ---------- The session header: the bar under the view bar names the open session ----------
    (the session tabs are gone: the left list and the folded rail switch sessions) */
@@ -247,7 +231,6 @@
 .w-chat-failed button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
 .w-chat-failed button:hover { color: var(--ink); border-color: var(--line-hover); }
 .w-chat-failed button:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
-.w-term-spacer { flex: 1; }
 .w-term-tabs .w-icon { -webkit-app-region: no-drag; }
 .w-term-body { position: relative; flex: 1; min-height: 0; }
 .w-term-body .term-view { position: absolute; inset: 10px 4px 6px 12px; }

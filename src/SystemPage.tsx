@@ -13,7 +13,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
-import { Button, Switch, UpdateButton } from '@spawn-ui/react'
+import { Button, Switch, TopBar, UpdateButton } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
@@ -159,7 +159,7 @@ const Controls: React.FC = () => {
         <DocToggle raw={raw} onRaw={setRaw} />
       </Spec>
       <Spec name="글자 크기" file="src/components/TextSizeControl.tsx" note="− 100% +. 10%씩, 휠로도. 가운데를 누르면 단계 목록.">
-        <div className="w-term-tabs sys-bar"><TextSizeControl /></div>
+        <TopBar className="w-term-tabs sys-bar"><TextSizeControl /></TopBar>
       </Spec>
     </>
   )

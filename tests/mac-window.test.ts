@@ -269,7 +269,8 @@ describe('the wiring (main.cjs, the page)', () => {
       expect(rule![1], sel).toMatch(/-webkit-app-region:\s*no-drag/)
     }
     // the bar they sit in is the window's drag region (so the rule above is what lets them work)
-    expect(css).toMatch(/\.w-term-tabs\s*\{[^}]*-webkit-app-region:\s*drag/)
+    // (plan 5c: the bar is spawn-ui TopBar)
+    expect(readFileSync(join(ROOT, 'node_modules/@spawn-ui/react/dist/styles.css'), 'utf8')).toMatch(/\.sp-top-bar\s*\{[^}]*-webkit-app-region:\s*drag/)
   })
 })
 

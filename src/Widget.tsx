@@ -11,7 +11,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
 // spawn-ui (plan 5b): the session row's HP bar
-import { Account, DragCard, Launcher, ListHead, Meter, PaneHead, UpdateButton, UsageBars } from '@spawn-ui/react'
+import { Account, AppHeader, DragCard, Launcher, ListHead, Meter, PaneHead, TopBar, UpdateButton, UsageBars } from '@spawn-ui/react'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'
@@ -1773,7 +1773,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
       )}
       <div className="w-side">
         <div className="w-bento">
-          <header className="w-card w-head">
+          {/* (spawn-ui AppHeader, plan 5c: no brand slot — the ball is a menu, and 업무 모드 starts with the profile) */}
+          <AppHeader className="w-card w-head" actions={<>
             {/* The ball, the same size and spot as the folded rail's so the logo stays put when the
                 panel folds; it opens the patch notes (no wordmark beside it) */}
             {/* 업무 모드: no ball and no wordmark; the profile takes their place on the left and the
@@ -1793,7 +1794,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             )}
             {/* As a window the right side has its own minimize and close */}
             {!expanded && <button className="w-icon" onClick={() => bridge?.widget.hide()} title={t(hideTitleKey(workMode, isMac()), isMac() ? { tray: t(platformWord('tray', true)) } : undefined)} aria-label={t('숨기기')}>–</button>}
-          </header>
+          </>} />
 
           {accountOpen && cloud?.user && (
             <section className="w-card w-account-card">
@@ -2128,7 +2129,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
 
       {expanded && (
         <section className="w-card w-term">
-          <div className="w-term-tabs" ref={viewBarRef}>
+          {/* (spawn-ui TopBar, plan 5c; .w-term-tabs stays the harness's and the mac rules' hook) */}
+          <TopBar className="w-term-tabs" ref={viewBarRef}>
             {/* The views: icon and name, the names dropped only while the bar is too narrow for them */}
             <div className={`w-view-switch w-view-tabs${viewsCompact ? ' w-view-icons' : ''}`}>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'terminal' ? ' on' : ''}`} onClick={() => setView('terminal')} title={t('세션 ({key})', { key: modCombo('1') })} aria-label={t('세션')}><TerminalIcon size={14} />{!viewsCompact && t('세션')}</button>
@@ -2143,7 +2145,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'rank' ? ' on' : ''}`} onClick={() => setView('rank')} title={t('랭킹 ({key})', { key: modCombo('5') })} aria-label={t('랭킹')}><RankIcon size={14} />{!viewsCompact && t('랭킹')}</button>
               </>}
             </div>
-            <span className="w-term-spacer" />
+            <span className="sp-top-bar__spacer" />
             {/* the split view: 보기 정도 and 채팅 · 터미널 are the app's, not a pane's, so they sit here once (the pane
                 headers keep their names readable) */}
             {split && lens.show && (
@@ -2174,7 +2176,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 : <button className="w-icon" onClick={() => setMode('fullscreen')} title={t('전체화면')} aria-label={t('전체화면')}><MaximizeIcon size={14} /></button>}
               <button className="w-icon w-win-close" onClick={() => bridge?.widget.hide()} title={isMac() ? t('닫기 ({tray} 아이콘을 누르면 다시 열려요. 세션은 계속 돌아가요)', { tray: t(platformWord('tray', true)) }) : t('닫기 (트레이 아이콘을 누르면 다시 열려요. 세션은 계속 돌아가요)')} aria-label={t('닫기')}><CloseIcon size={14} /></button>
             </div>
-          </div>
+          </TopBar>
           {/* Which session is open (the left list or the rail switches them): its picture, name,
               branch and project; rename and close here too. The bar keeps its height with none */}
           {view === 'terminal' && split && (
