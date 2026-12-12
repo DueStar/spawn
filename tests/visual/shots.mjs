@@ -1171,7 +1171,7 @@ const FLOWS = {
         await app.ctx.close()
       }
       app = await openApp(browser, { local: { 'spawn-side-hidden': '1' } })
-      await take(app.page, 'rail button', '.w-rail > .w-rail-btn:not(.w-rail-brand):not(.w-rail-update):not(.w-rail-signin)')
+      await take(app.page, 'rail button', '.w-rail > .sp-rail-btn:not(.w-rail-brand):not(.w-rail-update):not(.w-rail-signin)')
       await take(app.page, 'rail session', '.w-rail-session')
       await app.ctx.close()
       app = await openApp(browser, { local: { 'spawn-list-mode': 'compact' } })
@@ -7750,7 +7750,7 @@ async function fitProblems(page) {
     for (const el of document.querySelectorAll('.sp-usage__row > .sp-usage__label')) {
       if (el.getBoundingClientRect().width && el.scrollWidth > el.clientWidth + 0.5) bad.push(`the usage label "${el.textContent.trim()}" is cut: ${el.scrollWidth}px of text in ${el.clientWidth}px`)
     }
-    for (const el of document.querySelectorAll('.w-head .w-conn, .w-row-tick, .w-pill-dot, .w-rail-dot')) {
+    for (const el of document.querySelectorAll('.w-head .w-conn, .w-row-tick, .w-pill-dot, .sp-rail-btn__dot')) {
       const r = el.getBoundingClientRect()
       const cs = getComputedStyle(el)
       if (cs.display !== 'none' && el.offsetParent && r.width < parseFloat(cs.height) - 0.5) bad.push(`${name(el)} squeezed to ${r.width.toFixed(1)}px wide`)
@@ -7824,10 +7824,10 @@ async function firstRowBox(page) {
     const row = document.querySelector('.w-row')
     const r = row?.getBoundingClientRect()
     const rail = document.querySelector('.w-rail')
-    const items = rail ? [...rail.children].flatMap(el => el.classList.contains('w-rail-sessions') ? [el, ...el.children] : [el]) : []
+    const items = rail ? [...rail.children].flatMap(el => el.classList.contains('sp-rail__sessions') ? [el, ...el.children] : [el]) : []
     return {
       left: r?.left ?? null, width: r?.width ?? null,
-      rail: rail ? items.map(el => { const b = el.getBoundingClientRect(); return { name: el.className.split(' ').filter(c => c !== 'w-rail-btn' && !c.startsWith('mood-')).join('.') || el.tagName, top: b.top, left: b.left, w: b.width, h: b.height } }) : null,
+      rail: rail ? items.map(el => { const b = el.getBoundingClientRect(); return { name: el.className.split(' ').filter(c => c !== 'sp-rail-btn' && !c.startsWith('sp-rail-btn--')).join('.') || el.tagName, top: b.top, left: b.left, w: b.width, h: b.height } }) : null,
     }
   })
 }

@@ -50,6 +50,6 @@ describe('Widget: the ball opens the menu; the gear only in 업무 모드', () =
   it('every gear button is drawn only in 업무 모드', () => {
     const gears = [...w.matchAll(/([^\n]*)<GearIcon/g)].map(m => m[1])
     expect(gears.length).toBe(2)
-    for (const line of gears) expect(line).toMatch(/workMode && <button/)
+    for (const line of gears) expect(line).toMatch(/workMode && <(button|RailButton)/) // (plan 5c: the rail's is spawn-ui RailButton)
   })
 })

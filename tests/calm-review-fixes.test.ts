@@ -36,11 +36,13 @@ describe('C1: hit areas not smaller than on main', () => {
     expect(decls(css('pokedex.css'), '.dex-chips button')).toMatch(/padding-top: 5px; padding-bottom: 5px/)
   })
   it("the folded rail's buttons: 38px, as on main", () => {
-    const rail = decls(css('widget-expanded.css'), '.w-rail-btn')
+    // (plan 5c: spawn-ui Rail)
+    const ui = readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8')
+    const rail = ui.match(/\.sp-rail-btn \{([^}]*)\}/)![1]
     expect(rail).toMatch(/width: 38px; height: 38px/)
     expect(rail).not.toMatch(/36px/)
     // the chosen session's bar still sits at the rail's edge: (56 - 38) / 2 = 9
-    expect(css('widget-expanded.css')).toMatch(/\.w-rail-session\.on::before \{[^}]*left: -9px/)
+    expect(ui).toMatch(/\.sp-rail-btn--chosen::before \{[^}]*left: -9px/)
   })
 })
 

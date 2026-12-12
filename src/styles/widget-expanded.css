@@ -561,55 +561,16 @@
 .widget.expanded.side-hidden .w-side { display: none; }
 /* (calm: the panel's own grey, the chosen session marked by the yellow bar at the rail's left
    edge, as in the open list; the buttons stay main's 38px, never a smaller target) */
-.w-rail {
-  flex: 0 0 56px; width: 56px; box-sizing: border-box; height: 100%;
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 10px;
-  background: var(--side-bg); border-right: 1px solid var(--line);
-  -webkit-app-region: no-drag; user-select: none;
-}
-.w-rail-btn {
-  position: relative; flex: none; display: grid; place-items: center;
-  width: 38px; height: 38px; border-radius: var(--r-m); border: 0; background: transparent;
-  color: var(--ink-3); cursor: pointer; font: inherit;
-}
-.w-rail-btn:hover { background: var(--hover); color: var(--ink); }
+/* (the rail, its buttons, the sessions' column, the mood dots and the usage bars: spawn-ui Rail, plan 5c) */
 .w-rail-brand { width: 56px; height: var(--head-h, 46px); border-radius: 0; margin-bottom: 2px; }
-.w-rail-brand:hover { background: transparent; }
+.w-rail-brand.sp-rail-btn:hover { background: transparent; }
 /* 업무 모드: the ball's slot, kept empty */
 .w-rail-blank { cursor: default; pointer-events: none; }
 .w-rail-brand .w-rail-conn { right: calc(50% - 14px); bottom: calc(50% - 13px); }
 .w-rail-conn { position: absolute; right: 5px; bottom: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--side-bg); }
 .w-rail-conn.off { background: var(--danger); }
-/* An update: a hairline mark, as the panel's update button */
-/* Full width, like the open panel's dividers */
-.w-rail-sep { flex: none; align-self: stretch; height: 1px; margin: 4px 0; background: var(--line); }
-/* Open sessions: the Pokémon with its status dot; many of them scroll inside the column */
-/* (the full rail width, so the chosen one's bar at the rail's edge is not cut off) */
-.w-rail-sessions { flex: 1 1 auto; align-self: stretch; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0; overflow-y: auto; overflow-x: hidden; }
-.w-rail-sessions::-webkit-scrollbar { width: 0; }
-.w-rail-session img { width: 26px; height: 26px; object-fit: contain; }
-.w-rail-session.on { background: rgba(255, 255, 255, 0.05); }
-.w-rail-session.on::before { content: ''; position: absolute; left: -9px; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
-/* A shell: the prompt mark in a hairline box, the picture's size */
-.w-rail-shell {
-  display: inline-grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box;
-  border: 1px solid var(--line); border-radius: var(--r-s);
-  font: 500 10px/1 'Monaspace Neon Var', Consolas, monospace; font-weight: var(--w-mono); color: var(--ink-3);
-}
 /* A new shell (folded): the prompt mark, as the list header's >_ */
 .w-rail-newshell { font: 500 11px/1 'Monaspace Neon Var', Consolas, monospace; }
-.w-rail-dot { position: absolute; right: 4px; bottom: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); box-shadow: 0 0 0 2px var(--side-bg); }
-.w-rail-session.mood-working .w-rail-dot { background: var(--green); }
-.w-rail-session.mood-needs-you .w-rail-dot { background: var(--amber); }
-.w-rail-session.mood-error .w-rail-dot { background: var(--danger); }
-.w-rail-session.mood-ended { opacity: 0.45; }
-/* Usage: two thin bars filling from the bottom */
-.w-rail-usage { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; cursor: default; }
-.w-rail-bars { display: flex; gap: 4px; align-items: flex-end; height: 26px; }
-.w-rail-bar { position: relative; width: 3px; height: 100%; border-radius: 2px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-.w-rail-bar i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 2px; background: var(--bar); }
-.w-rail-bar.warn i { background: var(--bar-warn); }
-.w-rail-bar.danger i { background: var(--bar-danger); }
 .w-rail-account .w-account { width: 26px; height: 26px; pointer-events: none; }
 .w-rail-signin { width: 46px; height: 28px; font-size: var(--t-meta); font-weight: var(--w-name); }
 .w-side-toggle { flex: none; -webkit-app-region: no-drag; }
@@ -621,7 +582,7 @@
 /* A plain session glyph in the Pokémon's box, the same size, so nothing moves */
 .w-row-glyph { display: inline-grid; place-items: center; box-sizing: border-box; color: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-s); background: none; }
 .w-rail-glyph { display: grid; place-items: center; width: 26px; height: 26px; color: var(--ink-3); }
-.w-rail-session.on .w-rail-glyph { color: var(--ink-2); }
+.w-rail-session.sp-rail-btn--chosen .w-rail-glyph { color: var(--ink-2); }
 /* The header without the logo: the profile sits where the logo was (on Windows; on a Mac the
    traffic lights hold that corner), the connection dot after it, the rest stays on the right.
    The empty middle is still the window's drag region */

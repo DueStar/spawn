@@ -11,7 +11,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
 // spawn-ui (plan 5b): the session row's HP bar
-import { Account, AppHeader, DragCard, Launcher, ListHead, Meter, PaneHead, TopBar, UpdateButton, UsageBars } from '@spawn-ui/react'
+import { Account, AppHeader, DragCard, Launcher, ListHead, Meter, PaneHead, Rail, RailButton, SessionPicture, TopBar, UpdateButton, UsageBars } from '@spawn-ui/react'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'
@@ -21,7 +21,7 @@ import './styles/pokedex.css'
 import './styles/shop.css'
 import { useAgentSocket } from './hooks/useAgentSocket'
 import { serverWsUrl } from './serverUrl'
-import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatResetFull, usageTone, limitNow, type SessionStatus, type CodexWindow } from './meters'
+import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatResetFull, limitNow, type SessionStatus, type CodexWindow } from './meters'
 import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
@@ -1709,67 +1709,52 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
       {/* The left panel folded: only the essentials, in one column (logo, new session,
           folder, resume, the open sessions, usage, settings) */}
       {expanded && folded && (
-        <nav className="w-rail" aria-label={t('왼쪽 패널 (접힘)')}>
+        // (spawn-ui Rail, plan 5c; the w-rail-* names stay the app's own hooks: the harness, the mac and brand rules)
+        <Rail className="w-rail" label={t('왼쪽 패널 (접힘)')}>
           {/* 업무 모드: no ball, its slot kept empty, so nothing below moves when the mode toggles */}
-          {workMode ? <span className="w-rail-btn w-rail-brand w-rail-blank" aria-hidden="true" /> : (
-            <BrandMenu className="w-rail-btn w-rail-brand" title={t('spawn {version} · 패치노트와 설정', { version: update?.current ?? '' })} onNotes={() => setNotesOpen(true)} onSettings={() => setSettingsOpen(true)}>
+          {workMode ? <span className="sp-rail-btn w-rail-brand w-rail-blank" aria-hidden="true" /> : (
+            <BrandMenu className="sp-rail-btn w-rail-brand" title={t('spawn {version} · 패치노트와 설정', { version: update?.current ?? '' })} onNotes={() => setNotesOpen(true)} onSettings={() => setSettingsOpen(true)}>
               <PokeBall size={20} />
               <span className={`w-rail-conn${connected ? '' : ' off'}`} />
             </BrandMenu>
           )}
           {/* The panel's own fold button: here to unfold it, in the panel's header to fold it */}
-          <button className="w-rail-btn w-side-toggle" onClick={unfoldSide} title={t('왼쪽 패널 펼치기')} aria-label={t('왼쪽 패널 펼치기')} aria-pressed={false}><SidePanelIcon size={15} /></button>
-          <span className="w-rail-sep" />
-          <button className="w-rail-btn" onClick={() => launch(false)} title={t('새로운 세션 시작하기')} aria-label={t('새로운 세션 시작하기')}><PlusIcon size={16} /></button>
-          <button className="w-rail-btn" onClick={() => launch(true)} title={t('다른 폴더에서 새 세션')} aria-label={t('다른 폴더에서 새 세션')}><FolderIcon /></button>
-          <button className="w-rail-btn" onClick={() => setPicking(true)} title={t('예전 세션 골라서 이어하기')} aria-label={t('예전 세션 이어하기')}><SessionsIcon /></button>
+          <RailButton className="w-side-toggle" label={t('왼쪽 패널 펼치기')} onClick={unfoldSide} aria-pressed={false}><SidePanelIcon size={15} /></RailButton>
+          <Rail.Separator />
+          <RailButton label={t('새로운 세션 시작하기')} onClick={() => launch(false)}><PlusIcon size={16} /></RailButton>
+          <RailButton label={t('다른 폴더에서 새 세션')} onClick={() => launch(true)}><FolderIcon /></RailButton>
+          <RailButton label={t('예전 세션 이어하기')} title={t('예전 세션 골라서 이어하기')} onClick={() => setPicking(true)}><SessionsIcon /></RailButton>
           {/* A new shell, as the list header's >_ does while the panel is open */}
-          <button className="w-rail-btn w-rail-newshell" onClick={() => { void openShell() }} title={t('셸 열기')} aria-label={t('셸 열기')}>&gt;_</button>
-          <span className="w-rail-sep" />
-          <div className="w-rail-sessions">
+          <RailButton className="w-rail-newshell" label={t('셸 열기')} onClick={() => { void openShell() }}>&gt;_</RailButton>
+          <Rail.Separator />
+          <Rail.Sessions>
             {withTerminal.map(r => (
-              <button key={r.sessionId}
-                className={`w-rail-btn w-rail-session mood-${r.mood}${shown?.sessionId === r.sessionId && view === 'terminal' ? ' on' : ''}`}
+              <RailButton key={r.sessionId} className="w-rail-session" mood={r.mood}
+                chosen={shown?.sessionId === r.sessionId && view === 'terminal'}
                 onClick={() => { addPane.current = r.sessionId; setTarget(r.sessionId); setView('terminal') }}
                 // dragged onto the right side: opens beside, as from the list
                 onPointerDown={e => startRowDrag(e, r.sessionId)}
-                title={`${r.title ?? t('새 세션')} · ${t(MOOD_LABEL[r.mood])}`} aria-label={r.title ?? t('새 세션')}>
-                {r.shell ? <span className="w-rail-shell" aria-hidden="true">&gt;_</span>
+                label={r.title ?? t('새 세션')} title={`${r.title ?? t('새 세션')} · ${t(MOOD_LABEL[r.mood])}`}>
+                {r.shell ? <SessionPicture kind="shell" size={26} />
                   : workMode || noPokemon(r) ? <span className="w-rail-glyph" aria-hidden="true"><TerminalIcon size={18} /></span>
-                  : <img src={r.sprite} alt="" draggable={false} />}
-                <span className="w-rail-dot" />
-              </button>
+                  : <SessionPicture kind="picture" src={r.sprite} size={26} />}
+              </RailButton>
             ))}
-          </div>
-          {(() => {
-            // Usage: two thin bars (Claude's 5 h and weekly, else Codex's first two), the numbers on hover
-            const bars = showClaudeLimits
-              ? [{ key: '5h', label: t('5시간'), value: fiveHour }, { key: '7d', label: t('주간'), value: sevenDay }]
-              : codexRows.slice(0, 2).map(r => ({ key: r.key, label: r.label, value: r.value }))
-            if (!bars.length) return null
-            const title = bars.map(b => `${b.label} ${typeof b.value === 'number' ? `${Math.round(b.value)}%` : '—'}`).join(' · ')
-            return (
-              <div className="w-rail-usage" title={title} aria-label={title}>
-                <div className="w-rail-bars">
-                  {bars.map(b => {
-                    const v = typeof b.value === 'number' ? Math.max(0, Math.min(100, b.value)) : 0
-                    const tone = usageTone(v)
-                    return <span key={b.key} className={`w-rail-bar${tone === 'ok' ? '' : ` ${tone}`}`}><i style={{ height: `${v}%` }} /></span>
-                  })}
-                </div>
-              </div>
-            )
-          })()}
-          {workMode && <button className="w-rail-btn" onClick={() => setSettingsOpen(true)} title={t('설정')} aria-label={t('설정')}><GearIcon size={15} /></button>}
+          </Rail.Sessions>
+          {/* Usage: two thin bars (Claude's 5 h and weekly, else Codex's first two), the numbers on hover */}
+          <Rail.Usage bars={showClaudeLimits
+            ? [{ key: '5h', label: t('5시간'), value: fiveHour }, { key: '7d', label: t('주간'), value: sevenDay }]
+            : codexRows.slice(0, 2).map(r => ({ key: r.key, label: r.label, value: r.value }))} />
+          {workMode && <RailButton label={t('설정')} onClick={() => setSettingsOpen(true)}><GearIcon size={15} /></RailButton>}
           {/* The profile, as in the panel's header: it unfolds the panel onto the account card */}
           {cloud?.enabled && (cloud.user ? (
-            <button className="w-rail-btn w-rail-account" onClick={() => { unfoldSide(); setAccountOpen(true) }} title={cloud.user.email ?? ''} aria-label={t('계정')}>
+            <RailButton className="w-rail-account" label={t('계정')} title={cloud.user.email ?? ''} onClick={() => { unfoldSide(); setAccountOpen(true) }}>
               <span className="w-account">{cloud.user.avatar ? <img src={cloud.user.avatar} alt="" referrerPolicy="no-referrer" /> : (cloud.user.name ?? cloud.user.email ?? '?').slice(0, 1)}</span>
-            </button>
+            </RailButton>
           ) : (
-            <button className="w-rail-btn w-rail-signin" onClick={signIn} title={workMode ? t('Google로 로그인') : t('Google 계정으로 로그인하면 여러 PC에서 도감이 동기화돼요')}>{t('로그인')}</button>
+            <RailButton className="w-rail-signin" label={t('로그인')} aria-label={undefined} title={workMode ? t('Google로 로그인') : t('Google 계정으로 로그인하면 여러 PC에서 도감이 동기화돼요')} onClick={signIn}>{t('로그인')}</RailButton>
           ))}
-        </nav>
+        </Rail>
       )}
       <div className="w-side">
         <div className="w-bento">
