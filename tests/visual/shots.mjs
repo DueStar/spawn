@@ -1345,7 +1345,8 @@ const FLOWS = {
         if (inside.join(',') !== want.join(',')) bad(`Tab inside row 1 reaches [${inside.join(', ')}], want [${want.join(', ')}]`)
         if (!f.isRow || f.row !== 1) bad(`Tab after row 1's buttons lands on ${f.tag}.${f.cls} (row ${f.row + 1}), not row 2`)
         // Enter on row 2 opens it; Space on row 3
-        const head = () => page.locator('.w-sess-head .sp-session-header__name').textContent()
+        // the header in view: the one bar's, or in a split the chosen pane's
+        const head = () => page.locator('.w-sess-bar:not(.split) .w-sess-head .sp-session-header__name, .w-pane-head.on .w-sess-head .sp-session-header__name').first().textContent()
         await page.keyboard.press('Enter')
         await sleep(100)
         if (await head() !== titles[1]) bad(`Enter on row 2: the header reads "${await head()}", not "${titles[1]}"`)
