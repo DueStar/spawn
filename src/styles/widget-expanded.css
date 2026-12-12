@@ -69,24 +69,10 @@
 .w-launch-alt.wide { width: auto; padding: 9px 14px; font-size: var(--t-ui); font-weight: var(--w-body); }
 
 /* ---------- Session row extras ---------- */
-.w-row { cursor: pointer; }
 /* 확인 필요 as a button: the same dot and words, a little brighter on hover */
 /* 1px above and below: 16px tall, main's target (the pill's 2px 7px drew a box; the words now sit bare) */
 .w-pill.as-button { border: 0; padding: 1px 0; background: none; font: inherit; font-size: var(--t-meta); font-weight: var(--w-body); cursor: pointer; }
 .w-pill.as-button:hover { color: var(--ink); }
-.w-row-close {
-  font: inherit;
-  font-size: var(--t-ui);
-  line-height: 1;
-  color: var(--ink-3);
-  background: none;
-  border: 0;
-  border-radius: var(--r-s);
-  padding: 2px 5px;
-  cursor: pointer;
-}
-.w-row-close:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
-.w-row-close.confirm { color: #fff; background: var(--danger); font-size: var(--t-meta); font-weight: var(--w-name); }
 
 /* ---------- Terminal card (expanded) ---------- */
 .w-term {

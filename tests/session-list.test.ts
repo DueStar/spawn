@@ -57,7 +57,7 @@ describe("a 간략 row's tooltip", () => {
 
   it('the 간략 row draws no own title on its name, and the row passes renamable (source check)', () => {
     const w = readFileSync(join(__dirname, '..', 'src', 'Widget.tsx'), 'utf8')
-    expect(w).toContain("title={!compact && r.terminal ? t('더블클릭해서 세션 이름 바꾸기') : undefined}")
+    expect(w).toContain("nameTitle={!compact && r.terminal ? t('더블클릭해서 세션 이름 바꾸기') : null}") // (plan 5c: spawn-ui SessionRow; null: no title)
     expect(w).toMatch(/rowTooltip\(\{[^}]*renamable: !!r\.terminal[^}]*\}, t\)/)
   })
 })
@@ -99,13 +99,15 @@ describe('rows from the keyboard and for screen readers (final review I2)', () =
   })
 
   it('the focus ring is the one ring of the app (no yellow, none on a click); 간략 shows its × on keyboard focus; an ended 간략 row is dimmed', () => {
-    const c = css()
-    expect(c).toContain('.w-row:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }')
-    expect(c).not.toMatch(/\.w-row:focus-visible[^}]*accent/)
-    expect(c).toContain('.w-rows.compact .w-row:is(:focus-visible, :has(.w-row-close:focus-visible)) .w-row-state > .w-row-close { display: inline-grid; place-items: center; }')
+    // (plan 5c: spawn-ui SessionRow's rules; a click's ring stays off in spawn)
+    const c = readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8')
+    expect(c).toContain('.sp-session-row:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }')
+    expect(c).not.toMatch(/\.sp-session-row:focus-visible[^}]*accent/)
+    expect(css()).toContain('.w-row:focus:not(:focus-visible) { outline: none; }')
+    expect(c).toContain('.sp-session-row--compact:is(:focus-visible, :has(.sp-session-row__close:focus-visible)) .sp-session-row__state > .sp-session-row__close { display: inline-grid; place-items: center; }')
     // a click's focus never shows the × (only :focus-visible does)
-    expect(c).not.toMatch(/\.w-rows\.compact \.w-row:focus-within/)
-    expect(c).toContain('.w-rows.compact .w-row.mood-ended { opacity: 0.45; }')
+    expect(c).not.toMatch(/__state:focus-within|\.sp-session-row--compact:focus-within/)
+    expect(c).toContain('.sp-session-row--compact.sp-session-row--ended { opacity: 0.45; }')
   })
 })
 

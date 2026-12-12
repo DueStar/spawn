@@ -34,7 +34,7 @@ describe('the side panel has no party', () => {
     // the session list's card keeps its class (the harness selects .w-party .w-row)
     expect(widget).toContain('className="w-card w-party"')
     // sub-agent helpers stay
-    expect(widget).toContain('w-row-helpers')
+    expect(widget).toMatch(/helpers=\{helperIds && /) // (plan 5c: spawn-ui SessionRow's helpers)
   })
 
   it('HelperIcon is gone from the icons', () => {

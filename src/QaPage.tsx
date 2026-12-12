@@ -9,7 +9,7 @@
 import React from 'react'
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
-import { Meter, UpdateButton, UsageBars, UsageRow } from '@spawn-ui/react'
+import { SessionRow, UpdateButton, UsageBars, UsageRow } from '@spawn-ui/react'
 import './styles/tokens.css'
 import './styles/widget.css'
 import './styles/widget-expanded.css'
@@ -20,7 +20,6 @@ import { iconUrl, pokemonById } from './theme'
 import { ToastCard } from './Toast'
 import TodayLog from './components/TodayLog'
 import { TextSizeControl } from './components/TextSizeControl'
-import { hpTone } from './sessionList'
 import { TerminalIcon } from './components/Icons'
 import QaChat, { QaAnswers, QaComposer } from './qaChat'
 import type { DexEvent, Tier } from './pokedexStore'
@@ -65,73 +64,23 @@ const ROWS: { mood: QaMood; title: string; dex: number; lv: number; project: str
 ]
 const Pill: React.FC<{ mood: QaMood }> = ({ mood }) => <span className={`w-pill mood-${mood}`}><i className="w-pill-dot" /><span className="w-pill-text">{MOOD_WORDS[mood]}</span></span>
 
+// (spawn-ui SessionRow, plan 5c: as the left list draws it, the app's own pill and pictures)
 const QaRows: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
   <section className="w-card w-party qa-rows">
     <div className={`w-rows${compact ? ' compact' : ''}`}>
       {ROWS.map((r, i) => (
-        <div key={r.mood} className={`w-row mood-${r.mood}${i === 0 ? ' chosen' : ''}`}>
-          <div className="w-row-head">
-            <img className="w-row-mon" src={iconUrl(r.dex)} alt="" />
-            {compact ? (
-              <div className="w-row-line1">
-                <span className="w-row-name">{r.title}</span>
-                <span className={`w-row-tick ${hpTone(r.left)}`} aria-hidden="true" />
-                <span className="w-row-state"><Pill mood={r.mood} /></span>
-              </div>
-            ) : <>
-              <div className="w-row-line1"><span className="w-row-name">{r.title}</span><Pill mood={r.mood} /></div>
-              <div className="w-row-line2">
-                <span className="w-row-lv">Lv.{r.lv}</span>
-                <span className="w-row-meta"><span className="w-row-project">{r.project}</span><span className="w-row-branch">{r.branch}</span></span>
-              </div>
-            </>}
-          </div>
-          {!compact && (
-            <div className="w-row-bottom">
-              <span className="w-hp-label" aria-hidden="true">HP</span>
-              <Meter kind="hp" value={r.left / 100} label="HP" className="w-hp" />
-              <span className="w-row-model">{r.model}</span>
-              <span className="w-row-num">{r.num}</span>
-            </div>
-          )}
-        </div>
+        <SessionRow key={r.mood} className="w-row" mood={r.mood} moodLabel={MOOD_WORDS[r.mood]} chosen={i === 0} compact={compact}
+          picture={<img className="w-row-mon" src={iconUrl(r.dex)} alt="" />} name={r.title} nameTitle={null} state={<Pill mood={r.mood} />}
+          lv={r.lv} project={r.project} branch={r.branch} hp={r.left / 100} model={r.model} tokens={r.num} />
       ))}
       {/* No Pokémon yet (none rested when it opened): the plain glyph and the folder, no Lv, its HP bar */}
-      <div className="w-row mood-working">
-        <div className="w-row-head">
-          <span className="w-row-mon w-row-glyph" aria-hidden="true"><TerminalIcon size={compact ? 14 : 18} /></span>
-          {compact ? (
-            <div className="w-row-line1">
-              <span className="w-row-name">포켓몬을 기다리는 세션</span>
-              <span className={`w-row-tick ${hpTone(74)}`} aria-hidden="true" />
-              <span className="w-row-state"><Pill mood="working" /></span>
-            </div>
-          ) : <>
-            <div className="w-row-line1"><span className="w-row-name">포켓몬을 기다리는 세션</span><Pill mood="working" /></div>
-            <div className="w-row-line2"><span className="w-row-meta"><span className="w-row-project">shop-api</span><span className="w-row-branch">main</span></span></div>
-          </>}
-        </div>
-        {!compact && (
-          <div className="w-row-bottom">
-            <span className="w-hp-label" aria-hidden="true">HP</span>
-            <Meter kind="hp" value={0.74} label="HP" className="w-hp" />
-            <span className="w-row-model">Sonnet 5.5</span>
-            <span className="w-row-num">148k</span>
-          </div>
-        )}
-      </div>
+      <SessionRow className="w-row" mood="working" moodLabel={MOOD_WORDS.working} compact={compact}
+        picture={<span className="w-row-mon w-row-glyph" aria-hidden="true"><TerminalIcon size={compact ? 14 : 18} /></span>}
+        name="포켓몬을 기다리는 세션" nameTitle={null} state={<Pill mood="working" />} project="shop-api" branch="main" hp={0.74} model="Sonnet 5.5" tokens="148k" />
       {/* A plain shell: the prompt mark where the Pokémon would be, no context bar */}
-      <div className="w-row mood-idle">
-        <div className="w-row-head">
-          <span className="w-row-mon w-row-shell" aria-hidden="true">&gt;_</span>
-          {compact ? (
-            <div className="w-row-line1"><span className="w-row-name">새 세션</span><span className="w-row-state"><Pill mood="idle" /></span></div>
-          ) : <>
-            <div className="w-row-line1"><span className="w-row-name">새 세션</span></div>
-            <div className="w-row-line2"><span className="w-row-meta"><span className="w-row-project">shop-web</span><span className="w-row-tool">PowerShell</span><span className="w-row-branch">fix/login-redirect</span></span></div>
-          </>}
-        </div>
-      </div>
+      <SessionRow className="w-row" mood="idle" moodLabel={MOOD_WORDS.idle} compact={compact}
+        picture={<span className="w-row-mon w-row-shell" aria-hidden="true">&gt;_</span>}
+        name="새 세션" nameTitle={null} state={compact ? <Pill mood="idle" /> : null} project="shop-web" tool="PowerShell" branch="fix/login-redirect" />
     </div>
   </section>
 )

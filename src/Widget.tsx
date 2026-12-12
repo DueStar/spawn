@@ -11,7 +11,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 // spawn-ui's components first, so where both style the same thing spawn's own CSS below comes last (plan 5a)
 import '@spawn-ui/react/styles.css'
 // spawn-ui (plan 5b): the session row's HP bar
-import { Account, AppHeader, DragCard, Launcher, ListHead, Meter, PaneHead, Rail, RailButton, SessionPicture, TopBar, UpdateButton, UsageBars } from '@spawn-ui/react'
+import { Account, AppHeader, DragCard, Launcher, ListHead, PaneHead, Rail, RailButton, SessionPicture, SessionRow, TopBar, UpdateButton, UsageBars } from '@spawn-ui/react'
 import './styles/tokens.css'
 // terminal.css next: widget-expanded.css restyles the resume picker's frame
 import './styles/terminal.css'
@@ -22,7 +22,7 @@ import './styles/shop.css'
 import { useAgentSocket } from './hooks/useAgentSocket'
 import { serverWsUrl } from './serverUrl'
 import { dispatchMeters, useMeters, formatClockTime, formatResetDay, formatResetFull, limitNow, type SessionStatus, type CodexWindow } from './meters'
-import { hpTone, rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
+import { rowKeyAction, rowLabel, rowTooltip, sessionHeaderParts, setListMode, shellLabel, useListMode } from './sessionList'
 import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
 import { AccountLimits, Limit, usageOpener } from './components/AccountLimits'
@@ -1900,7 +1900,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 : <img className="w-row-mon" src={r.sprite} alt="" />
               const nameEl = renaming?.id === r.sessionId && renaming.at === 'row' ? (
                 <input
-                  className="w-row-rename"
+                  className="sp-session-row__rename"
                   autoFocus
                   defaultValue={ownName(r) ?? ''}
                   placeholder={t('새 세션')}
@@ -1912,13 +1912,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                   }}
                   onBlur={e => { keyRename.current = null; endRename(r, e.currentTarget.value) }}
                 />
-              ) : (
-                <span
-                  className="w-row-name"
-                  title={!compact && r.terminal ? t('더블클릭해서 세션 이름 바꾸기') : undefined}
-                  onDoubleClick={e => { if (!r.terminal) return; e.stopPropagation(); startRename(r.sessionId, 'row') }}
-                >{r.title ?? t('새 세션')}</span>
-              )
+              ) : null
               // 확인 필요 is a button in 상세 (it opens the terminal); in 간략 a plain dot like the other
               // moods (hovered, the × takes its place, so a button there could not be pressed): the row's
               // own click opens the terminal instead
@@ -1928,15 +1922,6 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 <span className={`w-pill mood-${r.mood}`}><i className="w-pill-dot" /><span className="w-pill-text">{t(MOOD_LABEL[r.mood])}</span></span>
               )
               const deckTag = onDeck(r) ? <span className="w-deck-tag" title={t('세션 보드에 떠 있어요. 누르면 보드가 앞으로 와요')}>{t('보드')}</span> : null
-              const closeBtn = r.terminal && (
-                <button
-                  className={`w-row-close${closing === r.sessionId ? ' confirm' : ''}`}
-                  onClick={e => { e.stopPropagation(); closeSession(r) }}
-                  onMouseLeave={() => closing === r.sessionId && setClosing(null)}
-                  title={closing === r.sessionId ? t('한 번 더 누르면 세션을 닫아요') : t('세션 닫기')}
-                  aria-label={t('세션 닫기')}
-                >{closing === r.sessionId ? t('닫기') : '×'}</button>
-              )
               // A row's click (and Enter / Space on it, focused from the keyboard): open its session
               const open = () => {
                 if (!r.terminal) return
@@ -1948,13 +1933,55 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 // 간략 in the widget: a session waiting on you opens its terminal, as 상세's 확인 필요 button does
                 else if (compact && r.mood === 'needs-you' && !r.shell) { setView('terminal'); setExpanded(true) }
               }
+              // (spawn-ui SessionRow, plan 5c: the app owns the row's click, keys, drag and close; w-row stays its hook)
+              const ctxUsedB = r.meter?.context.used
+              const sizeB = r.meter?.context.size ?? null
+              const leftB = typeof ctxUsedB === 'number' ? Math.max(0, Math.min(100, 100 - ctxUsedB)) : null
+              const leftTokens = leftB !== null && sizeB ? Math.round((sizeB * leftB) / 100) : null
+              // The context window as the session's HP: what is left, draining like a Pokémon's (green, amber at half and
+              // under, red at a fifth and under); the number is the tokens left. 업무 모드: the same bar, labelled 컨텍스트
+              const tip = leftB === null ? t('남은 컨텍스트')
+                : leftTokens !== null ? t('남은 컨텍스트 {left} / {size} ({pct}%)', { left: tokens(leftTokens), size: tokens(sizeB!), pct: Math.round(leftB) })
+                : t('남은 컨텍스트 {pct}%', { pct: Math.round(leftB) })
+              const m = modelLabel(r.meter?.model, r.session?.model)
+              const helperIds = parts.helpers ? dex!.helpers![r.sessionId] : null
               return (
-              <div
+              <SessionRow
                 key={r.sessionId}
                 ref={el => { if (el) rowEls.current.set(sid, el); else rowEls.current.delete(sid) }}
                 data-sid={sid}
                 style={slideY ? { transform: `translateY(${slideY}px)` } : undefined}
-                className={`w-row${lifted === sid ? ` lifted${rowSlide?.out ? ' home' : ''}` : ''} mood-${r.mood}${r.terminal?.status === 'running' && r.terminal.asking ? ' asking' : ''}${shown?.sessionId === r.sessionId ? ' chosen' : ''}`}
+                className={`w-row${lifted === sid && rowSlide?.out ? ' home' : ''}`}
+                mood={r.mood} moodLabel={t(MOOD_LABEL[r.mood])} chosen={shown?.sessionId === r.sessionId} compact={compact}
+                lifted={lifted === sid} hop={r.terminal?.status === 'running' && !!r.terminal.asking}
+                picture={picture}
+                name={r.title ?? t('새 세션')} rename={nameEl ?? undefined}
+                nameTitle={!compact && r.terminal ? t('더블클릭해서 세션 이름 바꾸기') : null}
+                onNameDoubleClick={e => { if (!r.terminal) return; e.stopPropagation(); startRename(r.sessionId, 'row') }}
+                state={r.shell && !compact ? null : pill} badge={deckTag}
+                helpers={helperIds && <>
+                  {helperIds.slice(0, 3).map(uid => { const h = dex!.mons[uid]; return h ? <img key={uid} src={iconUrl(h.dex)} alt={nameOf(pokemonById(h.dex))} title={`${t('조력자')} · ${nameOf(pokemonById(h.dex))} Lv.${levelOf(h)}`} /> : null })}
+                  {helperIds.length > 3 && <small>+{helperIds.length - 3}</small>}
+                </>}
+                helpersTitle={t('서브에이전트를 돕는 조력자 (박스에서 나와요)')}
+                lv={parts.level ?? undefined} lvTitle={t('함께 일한 시간으로 레벨이 올라요 (처음엔 20분, 높은 레벨은 60분마다)')}
+                project={parts.label || undefined}
+                tool={r.terminal?.tool && r.terminal.tool !== 'claude' ? r.terminal.toolName : undefined} toolTitle={t('이 세션에서 도는 AI 도구')}
+                branch={r.branch || undefined} branchTitle={t('git 브랜치')}
+                // 간략: the tick (colour only); 상세: the bar, its model and the tokens left (fixed columns: every row's HP bar
+                // the same length whatever its model or number). A shell has neither
+                hp={r.shell ? undefined : (compact ? (ctxLeft ?? 100) : (leftB ?? 100)) / 100} hpFull={compact ? ctxLeft === null : leftB === null}
+                hpLabel={parts.barLabel === 'HP' ? 'HP' : t(parts.barLabel)} hpTitle={compact ? undefined : tip}
+                model={m ?? ''} modelTitle={m ? r.meter?.modelId ?? r.session?.model : undefined}
+                tokens={leftTokens !== null ? tokens(leftTokens) : leftB !== null ? `${Math.round(leftB)}%` : '—'}
+                onRename={r.terminal && renaming?.id !== r.sessionId ? () => startRename(r.sessionId, 'row') : undefined}
+                renameLabel={t('세션 이름 바꾸기')}
+                tools={parts.swap && (
+                  <button className="w-row-swap" onClick={e => { e.stopPropagation(); setSwapFor(r.sessionId) }} title={noPokemon(r) ? t('포켓몬 넣기: 이 세션에서 일할 포켓몬을 골라요') : t('교체: 이 세션에서 일할 포켓몬을 바꿔요')} aria-label={noPokemon(r) ? t('포켓몬 넣기') : t('교체')}><SwapIcon size={13} /></button>
+                )}
+                onClose={r.terminal ? () => closeSession(r) : undefined} closing={closing === r.sessionId}
+                onCloseCancel={() => setClosing(null)}
+                closeLabel={t('세션 닫기')} closeConfirmLabel={t('닫기')} closeConfirmName={t('세션 닫기')} closeConfirmHint={t('한 번 더 누르면 세션을 닫아요')}
                 // dragged onto the right side, or Ctrl+clicked: the session opens in a pane of its own;
                 // dragged within the list: it goes where it is put (the order is manual from then on)
                 // (by the pointer, src/pointerDrag.ts: a press that moves less than a few px is a click)
@@ -1982,83 +2009,11 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                   else { keyRename.current = sid; startRename(r.sessionId, 'row') }
                 }}
                 title={compact ? rowTooltip({ title: r.title, mood: MOOD_LABEL[r.mood], left: ctxLeft, barLabel: parts.barLabel, renamable: !!r.terminal }, t) : r.terminal ? t('눌러서 이 세션 열기') : undefined}
-              >
-                {compact ? (
-                  // 간략: one line — picture, name, the context tick (colour only), the status dot;
-                  // hovered, the × takes the dot's place. The rest is in the tooltip
-                  <div className="w-row-head">
-                    {picture}
-                    <div className="w-row-line1">
-                      {nameEl}
-                      {!r.shell && <span className={`w-row-tick ${hpTone(ctxLeft)}`} aria-hidden="true" />}
-                      <span className="w-row-state">{deckTag}{pill}{closeBtn}</span>
-                    </div>
-                  </div>
-                ) : <>
-                {/* Line 1: the session's name, the sub-agents' helpers and its status; line 2: Lv first, then folder,
-                    AI tool and branch (the branch gives way first). The buttons float over
-                    line 2's end on hover instead of holding space the name needs */}
-                <div className="w-row-head">
-                  {picture}
-                  <div className="w-row-line1">
-                    {nameEl}
-                    {/* the sub-agents' helpers: on line 1, before the status, where the hover buttons (line 2's end)
-                        never cover them */}
-                    {parts.helpers && (
-                      <span className="w-row-helpers" title={t('서브에이전트를 돕는 조력자 (박스에서 나와요)')}>
-                        {dex!.helpers![r.sessionId].slice(0, 3).map(uid => { const h = dex!.mons[uid]; return h ? <img key={uid} src={iconUrl(h.dex)} alt={nameOf(pokemonById(h.dex))} title={`${t('조력자')} · ${nameOf(pokemonById(h.dex))} Lv.${levelOf(h)}`} /> : null })}
-                        {dex!.helpers![r.sessionId].length > 3 && <small>+{dex!.helpers![r.sessionId].length - 3}</small>}
-                      </span>
-                    )}
-                    {deckTag}{r.shell ? null : pill}
-                  </div>
-                  <div className="w-row-line2">
-                    {parts.level !== null && <span className="w-row-lv" title={t('함께 일한 시간으로 레벨이 올라요 (처음엔 20분, 높은 레벨은 60분마다)')}>Lv.{parts.level}</span>}
-                    <span className="w-row-meta">
-                      {parts.label && <span className="w-row-project">{parts.label}</span>}
-                      {r.terminal?.tool && r.terminal.tool !== 'claude' && <span className="w-row-tool" title={t('이 세션에서 도는 AI 도구')}>{r.terminal.toolName}</span>}
-                      {r.branch && <span className="w-row-branch" title={t('git 브랜치')}>{r.branch}</span>}
-                    </span>
-                    {(r.terminal || monOf(r.sessionId)) && (
-                      <span className="w-row-tools">
-                        {r.terminal && renaming?.id !== r.sessionId && (
-                          <button className="w-row-edit" onClick={e => { e.stopPropagation(); startRename(r.sessionId, 'row') }} title={t('세션 이름 바꾸기')} aria-label={t('세션 이름 바꾸기')}>✎</button>
-                        )}
-                        {parts.swap && (
-                          <button className="w-row-swap" onClick={e => { e.stopPropagation(); setSwapFor(r.sessionId) }} title={noPokemon(r) ? t('포켓몬 넣기: 이 세션에서 일할 포켓몬을 골라요') : t('교체: 이 세션에서 일할 포켓몬을 바꿔요')} aria-label={noPokemon(r) ? t('포켓몬 넣기') : t('교체')}><SwapIcon size={13} /></button>
-                        )}
-                        {closeBtn}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {!r.shell && <div className="w-row-bottom">
-                  {(() => {
-                    // The context window as the session's HP: what is left, draining like a Pokémon's
-                    // (green, amber at half and under, red at a fifth and under: hpTone); the number is the tokens left.
-                    // 업무 모드: the same bar, labelled 컨텍스트
-                    const used = r.meter?.context.used
-                    const size = r.meter?.context.size ?? null
-                    const left = typeof used === 'number' ? Math.max(0, Math.min(100, 100 - used)) : null
-                    const leftTokens = left !== null && size ? Math.round((size * left) / 100) : null
-                    const tip = left === null ? t('남은 컨텍스트')
-                      : leftTokens !== null ? t('남은 컨텍스트 {left} / {size} ({pct}%)', { left: tokens(leftTokens), size: tokens(size!), pct: Math.round(left) })
-                      : t('남은 컨텍스트 {pct}%', { pct: Math.round(left) })
-                    const m = modelLabel(r.meter?.model, r.session?.model)
-                    return <>
-                      <span className="w-hp-label" aria-hidden="true">{parts.barLabel === 'HP' ? 'HP' : t(parts.barLabel)}</span>
-                      <Meter kind="hp" value={(left ?? 100) / 100} full={left === null} label={tip} title={tip} className="w-hp" />
-                      {/* (fixed columns, always there: every row's HP bar the same length whatever its model or number) */}
-                      <span className="w-row-model" title={m ? r.meter?.modelId ?? r.session?.model : undefined}>{m ?? ''}</span>
-                      <span className="w-row-num" title={tip}>{leftTokens !== null ? tokens(leftTokens) : left !== null ? `${Math.round(left)}%` : '—'}</span>
-                    </>
-                  })()}
-                </div>}
-                {/* Window mode: a session waiting on the trainer while its terminal is not in view
-                    says so in its row (its Pokémon hops). A permission is answered right here; a
-                    question with choices opens its terminal, where the choices can be read. No
-                    terminal in the row: one that narrow resized the session and squeezed its dialog */}
-                {expanded && r.terminal?.status === 'running' && (r.terminal.asking || r.mood === 'needs-you')
+                // Window mode (상세): a session waiting on the trainer while its terminal is not in view
+                // says so in its row (its Pokémon hops). A permission is answered right here; a
+                // question with choices opens its terminal, where the choices can be read. No
+                // terminal in the row: one that narrow resized the session and squeezed its dialog
+                asking={!compact && expanded && r.terminal?.status === 'running' && (r.terminal.asking || r.mood === 'needs-you')
                   && !(view === 'terminal' && shown?.sessionId === r.sessionId) && (() => {
                   const ny = r.session?.main?.needsYou
                   const permission = r.mood === 'needs-you' && ny?.kind === 'permission'
@@ -2078,9 +2033,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                       </div>
                     </div>
                   )
-                })()}
-                </>}
-              </div>
+                })()} />
             ) }) })()}
             </div>
           </section>

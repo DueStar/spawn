@@ -270,7 +270,6 @@
 }
 .w-row-swap:hover { color: var(--ink); background: var(--hover); }
 .w-row-mon { width: var(--row-mon); height: var(--row-mon); object-fit: contain; flex-shrink: 0; image-rendering: auto; }
-.w-row-lv { font-size: var(--t-meta); font-weight: var(--w-body); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .w-throw-hint { padding: 8px 14px 0; font-size: var(--t-ui); color: var(--amber); }
 .resume-mon { width: 22px; height: 22px; object-fit: contain; vertical-align: -6px; margin-right: 6px; }
 
@@ -436,10 +435,7 @@
 /* A Mac: Menlo (on every Mac) before the proportional faces, as in the terminal (src/termFont.ts) */
 .is-mac .w-row-ask-what { font-family: 'Monaspace Neon Var', 'Monaspace Neon', Menlo, Monaco, 'Pretendard Variable', 'Apple SD Gothic Neo', monospace; }
 .w-ask-quick.quiet { margin-left: auto; color: var(--ink-3); border-color: transparent; }
-/* A session waiting on the trainer: its Pokémon hops in place (only then, so the hop is the signal) */
-.w-row.mood-needs-you .w-row-mon, .w-row.asking .w-row-mon { animation: wMonHop 1.2s cubic-bezier(.3, .7, .4, 1) infinite; transform-origin: 50% 100%; }
-@keyframes wMonHop { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-4px); } 40% { transform: translateY(0) scale(1.04, 0.96); } }
-@media (prefers-reduced-motion: reduce) { .w-row.mood-needs-you .w-row-mon, .w-row.asking .w-row-mon { animation: none; } }
+/* (a session waiting on the trainer: its Pokémon hops — spawn-ui SessionRow, plan 5c) */
 /* and the question card's dot stays lit, without the pulse */
 @media (prefers-reduced-motion: reduce) { .w-ask-dot { animation: none; } }
 .w-row-ask-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -548,11 +544,6 @@ html.qa-mode #root { min-height: 100vh; }
 /* Me: the neutral selection grey, no yellow ring */
 .rank-row.me, .rank-row.me:hover { background: var(--sel-bg); }
 /* A session's helpers: box Pokémon working its subagents */
-.w-row-helpers { flex: none; display: inline-flex; align-items: center; gap: 0; }
-.w-row-helpers img { width: auto; height: auto; max-width: 20px; max-height: 20px; margin-left: -4px; }
-.w-row-line1 > .w-row-helpers { margin-left: 2px; }
-.w-row-helpers img:first-child { margin-left: 0; }
-.w-row-helpers small { font-size: var(--t-micro); color: var(--ink-3); margin-left: 2px; font-variant-numeric: tabular-nums; }
 /* The pickers (교체, 던지기): the search, then one grid of the resting Pokémon */
 .w-swap-section { display: flex; align-items: center; gap: 8px; padding: 12px 12px 0; font-size: var(--t-ui); font-weight: var(--w-name); color: var(--ink-2); }
 /* As the 도감 search */
@@ -584,7 +575,6 @@ html.qa-mode #root { min-height: 100vh; }
 .w-throw-tools button:hover { color: var(--ink); background: var(--hover); }
 .w-throw-tools button.on { background: var(--sel-bg); color: var(--ink); border-color: var(--line-hover); }
 /* A session running another AI tool than Claude Code: its name, quiet */
-.w-row-tool { flex: none; font-size: var(--t-micro); color: var(--ink-3); padding: 1px 6px; border-radius: var(--r-s); border: 1px solid var(--line); margin-left: 6px; white-space: nowrap; }
 /* A plain shell row: a prompt mark where the Pokémon would be */
 .w-row-shell { display: inline-grid; place-items: center; box-sizing: border-box; font: 500 10px/1 'Monaspace Neon Var', Consolas, monospace; font-weight: var(--w-mono); color: var(--ink-3); border: 1px solid var(--line); border-radius: var(--r-s); background: none; }
 /* 이 포켓몬과 새 세션: the card's first, filled action (release stays the quiet one) */

@@ -46,12 +46,15 @@ describe('HP bar → Meter hp', () => {
   for (const f of ['Widget.tsx', 'QaPage.tsx']) {
     it(`${f}: the HP bars are spawn-ui Meters, no hand-made .w-ctx`, () => {
       const s = src(f)
-      expect(s).toMatch(/<Meter kind="hp"/)
+      expect(s).toMatch(/<SessionRow\b[\s\S]*\bhp=\{/) // (plan 5c: spawn-ui SessionRow draws the Meter)
       expect(s).not.toMatch(/w-ctx/)
     })
   }
   it('the session row keeps its hover text, its exact width and its full state', () => {
-    expect(src('Widget.tsx')).toMatch(/<Meter kind="hp" value=\{\(left \?\? 100\) \/ 100\} full=\{left === null\} label=\{tip\} title=\{tip\} className="w-hp" \/>/)
+    // (plan 5c: SessionRow draws <Meter kind="hp" value={hp} full={hpFull} label={hpTitle} title={hpTitle} />)
+    const w = src('Widget.tsx')
+    expect(w).toMatch(/hp=\{r\.shell \? undefined : \(compact \? \(ctxLeft \?\? 100\) : \(leftB \?\? 100\)\) \/ 100\} hpFull=\{compact \? ctxLeft === null : leftB === null\}/)
+    expect(w).toContain('hpTitle={compact ? undefined : tip}')
   })
   it('spawn\'s own .w-ctx rules are gone', () => {
     expect(css('widget.css')).not.toMatch(/\.w-ctx/)

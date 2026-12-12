@@ -591,19 +591,19 @@ const FLOWS = {
         if (await page.locator('.sp-session-header__tabs, .sp-session-header__tab').count()) bad('a session tab row is still drawn')
         if (!(await page.locator('.w-sess-bar .w-sess-head').count())) bad('no session header')
         // 간략 rows are one line: no second line, no bottom line
-        if (label === '간략' && await page.locator('.w-row .w-row-line2, .w-row .w-row-bottom').count()) bad('a 간략 row has a second or bottom line')
+        if (label === '간략' && await page.locator('.w-row .sp-session-row__line2, .w-row .sp-session-row__bottom').count()) bad('a 간략 row has a second or bottom line')
         if (label === '간략') {
           // The status is a plain dot (확인 필요 too: hovered, the × takes its place, so no button there)
           if (await page.locator('.w-rows.compact button.w-pill').count()) bad('a 간략 row draws its status as a button')
           // The name has no tooltip of its own (it would hide the row's); the row's says how to rename
-          if (await page.locator('.w-rows.compact .w-row-name[title]').count()) bad("a 간략 row's name has its own tooltip")
+          if (await page.locator('.w-rows.compact .sp-session-row__name[title]').count()) bad("a 간략 row's name has its own tooltip")
           const tip = await rows.nth(0).getAttribute('title')
           if (!tip?.includes('\n더블클릭해서 세션 이름 바꾸기')) bad(`the 간략 row's tooltip does not say how to rename: ${JSON.stringify(tip)}`)
         }
-        await closeAsksThenCloses(page, rows.nth(1), rows.nth(1).locator('.w-row-close'), shot.terminals[1].id, bad)
+        await closeAsksThenCloses(page, rows.nth(1), rows.nth(1).locator('.sp-session-row__close'), shot.terminals[1].id, bad)
         // Double-click row 1's name: exactly one field, in that row; Enter renames once
-        await rows.nth(0).locator('.w-row-name').dblclick()
-        await renameOnce(page, rows.nth(0).locator('input.w-row-rename'), shot.terminals[0].id, '새 이름', bad)
+        await rows.nth(0).locator('.sp-session-row__name').dblclick()
+        await renameOnce(page, rows.nth(0).locator('input.sp-session-row__rename'), shot.terminals[0].id, '새 이름', bad)
         // Drag row 1 below row 2: one terminals.move with row 1's terminal
         const b1 = await rows.nth(0).boundingBox(), b2 = await rows.nth(1).boundingBox()
         const x = b1.x + 70, y = b1.y + b1.height / 2
@@ -655,10 +655,10 @@ const FLOWS = {
       if (!(await head.locator('input.sp-session-header__rename').count())) bad('double-click on the header name opened no field')
       await page.keyboard.press('Control+Tab')
       await sleep(80)
-      if (await page.locator('input.sp-session-header__rename, input.w-row-rename').count()) bad('a rename field is open after Ctrl+Tab to another session')
+      if (await page.locator('input.sp-session-header__rename, input.sp-session-row__rename').count()) bad('a rename field is open after Ctrl+Tab to another session')
       await page.keyboard.press('Control+Shift+Tab')
       await sleep(80)
-      if (await page.locator('input.sp-session-header__rename, input.w-row-rename').count()) bad('the header rename field came back with the first session (stale rename state)')
+      if (await page.locator('input.sp-session-header__rename, input.sp-session-row__rename').count()) bad('the header rename field came back with the first session (stale rename state)')
       if ((await calls(page)).filter(c => c.fn === 'rename').length !== renamesBefore) bad('switching away from an open rename field renamed the session')
       await page.locator('.w-rail .w-rail-newshell').click()
       await sleep(100)
@@ -671,7 +671,7 @@ const FLOWS = {
       await sleep(300)
       const seen = await page.evaluate(() => {
         const list = document.querySelector('.w-party').getBoundingClientRect()
-        const row = document.querySelector('.w-row.chosen')?.getBoundingClientRect()
+        const row = document.querySelector('.w-row.sp-session-row--chosen')?.getBoundingClientRect()
         return row ? row.top >= list.top - 0.5 && row.bottom <= list.bottom + 0.5 : null
       })
       if (seen !== true) bad(`the chosen row (the last of ${shot.terminals.length}) is ${seen === null ? 'missing' : 'out of sight'} after Ctrl+Shift+Tab`)
@@ -684,23 +684,23 @@ const FLOWS = {
       await sleep(300)
       const seen = await page.evaluate(() => {
         const list = document.querySelector('.w-party').getBoundingClientRect()
-        const row = document.querySelector('.w-row.chosen')?.getBoundingClientRect()
+        const row = document.querySelector('.w-row.sp-session-row--chosen')?.getBoundingClientRect()
         return row ? row.top >= list.top - 0.5 && row.bottom <= list.bottom + 0.5 : null
       })
       if (seen !== true) bad(`unfolded: the chosen row (the last of ${shot.terminals.length}) is ${seen === null ? 'missing' : 'out of sight'}`)
     })
     // 간략 in the widget: a click on a session waiting on you opens its terminal (the 확인 필요 button's job in 상세)
     await run('간략 위젯', { mode: 'widget', size: [340, 820], local: { 'spawn-list-mode': 'compact' } }, async ({ page }, bad) => {
-      const row = page.locator('.w-rows.compact .w-row.mood-needs-you').first()
+      const row = page.locator('.w-rows.compact .w-row.sp-session-row--needs-you').first()
       if (!(await row.count())) { bad('no needs-you row in the fixture'); return }
-      await row.locator('.w-row-name').click()
+      await row.locator('.sp-session-row__name').click()
       await sleep(200)
       if (!(await page.locator('.widget.mode-window').count())) bad('a click on the needs-you row did not open the window')
       else if (!(await page.locator('.w-sess-bar .w-sess-head').count())) bad('the window opened, but not on the sessions view')
     })
     // 간략: an ended session is dimmed, as the rail does (its dot alone would read as 쉬는 중)
     await run('간략 종료', { ended: 3, local: { 'spawn-list-mode': 'compact' } }, async ({ page }, bad) => {
-      const o = await page.evaluate(() => [...document.querySelectorAll('.w-rows.compact .w-row')].map(r => ({ ended: r.classList.contains('mood-ended'), opacity: parseFloat(getComputedStyle(r).opacity) })))
+      const o = await page.evaluate(() => [...document.querySelectorAll('.w-rows.compact .w-row')].map(r => ({ ended: r.classList.contains('sp-session-row--ended'), opacity: parseFloat(getComputedStyle(r).opacity) })))
       if (!o[3]?.ended) { bad('row 4 is not drawn as ended (the fixture marks its terminal exited)'); return }
       if (o[3].opacity > 0.6) bad(`an ended 간략 row is not dimmed (opacity ${o[3].opacity})`)
       if (o.some((r, i) => i !== 3 && r.opacity < 1)) bad('a live 간략 row is dimmed')
@@ -1149,9 +1149,9 @@ const FLOWS = {
       const row = page.locator('.w-party .w-row').nth(1)
       await row.hover()
       await sleep(150)
-      await take(page, 'row rename ✎', '.w-row:hover .w-row-edit')
+      await take(page, 'row rename ✎', '.w-row:hover .sp-session-row__edit')
       await take(page, 'row swap', '.w-row:hover .w-row-swap')
-      await take(page, 'row close ×', '.w-row:hover .w-row-tools .w-row-close')
+      await take(page, 'row close ×', '.w-row:hover .sp-session-row__tools .sp-session-row__close')
       await page.locator('.w-view-tabs button').nth(1).click()
       await page.waitForSelector('.dex-seg button', { timeout: 10_000 })
       // the segments and the tier chips apart (one minimum over both hid the chips' loss)
@@ -1177,7 +1177,7 @@ const FLOWS = {
       app = await openApp(browser, { local: { 'spawn-list-mode': 'compact' } })
       await app.page.locator('.w-party .w-row').nth(1).hover()
       await sleep(150)
-      await take(app.page, '간략 row ×', '.w-rows.compact .w-row:hover .w-row-close')
+      await take(app.page, '간략 row ×', '.w-rows.compact .w-row:hover .sp-session-row__close')
       await app.ctx.close()
       app = await openApp(browser, { local: { 'spawn-side-w': '328' } })
       await take(app.page, 'launcher main (panel 328)', '.w-side .sp-launcher__main')
@@ -1308,7 +1308,7 @@ const FLOWS = {
           role: r.getAttribute('role'), tab: r.getAttribute('tabindex'), current: r.getAttribute('aria-current'),
           label: r.getAttribute('aria-label') ?? '',
           // the status word for its mood (Widget.tsx MOOD_LABEL); a shell's 상세 row draws none, its name still says it
-          status: { working: '일하는 중', idle: '쉬는 중', 'needs-you': '확인 필요', error: '오류', ended: '종료' }[[...r.classList].find(c => c.startsWith('mood-'))?.slice(5)] ?? '',
+          status: { working: '일하는 중', idle: '쉬는 중', 'needs-you': '확인 필요', error: '오류', ended: '종료' }[[...r.classList].find(c => c.startsWith('sp-session-row--') && c.slice(16) in { working: 1, idle: 1, 'needs-you': 1, error: 1, ended: 1 })?.slice(16)] ?? '',
         })))
         a11y.forEach((r, i) => {
           if (r.role !== 'button' || r.tab !== '0') bad(`row ${i + 1}: role ${r.role}, tabindex ${r.tab} (want button, 0)`)
@@ -1341,7 +1341,7 @@ const FLOWS = {
           inside.push(f.cls.split(' ')[0])
           if (!f.visible) bad(`Tab reaches ${f.cls} in row 1, but it is not shown`)
         }
-        const want = label === '간략' ? ['w-row-close'] : ['w-pill', 'w-row-edit', 'w-row-swap', 'w-row-close']
+        const want = label === '간략' ? ['sp-session-row__close'] : ['w-pill', 'sp-session-row__edit', 'w-row-swap', 'sp-session-row__close']
         if (inside.join(',') !== want.join(',')) bad(`Tab inside row 1 reaches [${inside.join(', ')}], want [${want.join(', ')}]`)
         if (!f.isRow || f.row !== 1) bad(`Tab after row 1's buttons lands on ${f.tag}.${f.cls} (row ${f.row + 1}), not row 2`)
         // Enter on row 2 opens it; Space on row 3
@@ -1359,17 +1359,17 @@ const FLOWS = {
         await rows.nth(3).focus()
         await page.keyboard.press('F2')
         await sleep(80)
-        const fields = await page.locator('input.w-row-rename').count()
-        if (fields !== 1 || !(await rows.nth(3).locator('input.w-row-rename').count())) bad(`F2 on row 4 opened ${fields} field(s)${fields === 1 ? ' (in another row)' : ''}`)
+        const fields = await page.locator('input.sp-session-row__rename').count()
+        if (fields !== 1 || !(await rows.nth(3).locator('input.sp-session-row__rename').count())) bad(`F2 on row 4 opened ${fields} field(s)${fields === 1 ? ' (in another row)' : ''}`)
         else {
-          await renameOnce(page, rows.nth(3).locator('input.w-row-rename'), shot.terminals[3].id, '키보드 이름', bad)
+          await renameOnce(page, rows.nth(3).locator('input.sp-session-row__rename'), shot.terminals[3].id, '키보드 이름', bad)
           await sleep(100)
           f = await focus(page)
           if (!f.isRow || f.row !== 3) bad(`after Enter in the rename field the focus is on ${f.tag}.${f.cls} (row ${f.row + 1}), not row 4`)
           // Esc cancels: no rename, the focus back on the row
           const before = (await calls(page)).filter(c => c.fn === 'rename').length
           await page.keyboard.press('F2')
-          await page.locator('input.w-row-rename').fill('버릴 이름')
+          await page.locator('input.sp-session-row__rename').fill('버릴 이름')
           await page.keyboard.press('Escape')
           await sleep(100)
           f = await focus(page)
@@ -1381,7 +1381,7 @@ const FLOWS = {
           await rows.nth(4).click({ position: { x: 60, y: 8 } })
           await page.mouse.move(700, 600)
           await sleep(100)
-          const shown = await rows.nth(4).locator('.w-row-close').isVisible()
+          const shown = await rows.nth(4).locator('.sp-session-row__close').isVisible()
           if (shown) bad('a click on a 간략 row left its × showing after the mouse went away')
         }
       })
@@ -1883,11 +1883,11 @@ const FLOWS = {
       const rows = page.locator('.w-party .w-row')
       await scrollTermUp(page)
       const before2 = await termScroll(page)
-      await rows.nth(1).locator('.w-row-name').click()
+      await rows.nth(1).locator('.sp-session-row__name').click()
       await sleep(300)
       await termPush(page, t1, 'pushed-while-away\r\n')
       await sleep(200)
-      await rows.nth(0).locator('.w-row-name').click()
+      await rows.nth(0).locator('.sp-session-row__name').click()
       await sleep(500)
       const after2 = await termScroll(page)
       // (a line arriving below moves the slider up a little while the view stays: 1 % of the track is "kept";
@@ -1901,11 +1901,11 @@ const FLOWS = {
       // Per session: 채팅 on session 1, session 2 stays 터미널, session 1 comes back in 채팅
       await lens('채팅').click()
       await page.waitForSelector('.chat .chat-row', { timeout: 10_000 }).catch(async () => bad(`채팅 a second time did not show the chat (${JSON.stringify((await calls(page)).slice(-4))})`))
-      await rows.nth(1).locator('.w-row-name').click()
+      await rows.nth(1).locator('.sp-session-row__name').click()
       await sleep(300)
       if (await page.locator('.chat').count()) bad('session 2 opened in 채팅 (the choice is per session)')
       if (await lens('터미널').getAttribute('aria-pressed') !== 'true') bad('session 2: 터미널 is not pressed')
-      await rows.nth(0).locator('.w-row-name').click()
+      await rows.nth(0).locator('.sp-session-row__name').click()
       await page.waitForSelector('.chat .chat-row', { timeout: 10_000 }).catch(() => bad('session 1 did not come back in 채팅'))
       const carry = await page.evaluate(() => JSON.parse(localStorage.getItem('spawn-carry') || '{}'))
       if (carry.chatModes?.[shot.terminals[0].sessionId] !== 'chat') bad(`the carry does not keep 채팅 for session 1: ${JSON.stringify(carry.chatModes)}`)
@@ -1945,7 +1945,7 @@ const FLOWS = {
       const heads = await page.$$eval('.chat-turn-head img', els => els.map(e => e.getAttribute('src')))
       if (!heads.length) bad('no turn head')
       if (heads.some(s => !/\/icon\/4\.png$/.test(s ?? ''))) bad(`a head is not the Pokémon of its time (4): ${heads.join(' ')}`)
-      const side = await page.$eval('.w-row.on img, .w-row.selected img', e => e.getAttribute('src')).catch(() => null)
+      const side = await page.$eval('.w-row.sp-session-row--chosen img', e => e.getAttribute('src')).catch(() => null)
       if (side && /\/icon\/4\.png$/.test(side)) bad('the list row took the old Pokémon too')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
@@ -2110,7 +2110,7 @@ const FLOWS = {
     try {
       app = await openApp(browser, { chat: 'chat', armed: { 1: 'unarmed' }, chatMode: false })
       const { page } = app
-      await page.locator('.w-party .w-row').nth(1).locator('.w-row-name').click()
+      await page.locator('.w-party .w-row').nth(1).locator('.sp-session-row__name').click()
       await sleep(300)
       const chat = page.locator('.w-lens button', { hasText: '채팅' })
       if (!(await chat.count())) { bad('no 채팅 button for the unarmed session'); return problems }
@@ -3123,9 +3123,9 @@ const FLOWS = {
     try {
       app = await openApp(browser, {})
       const { page } = app
-      const waitingSid = await page.$eval('.w-party .w-row.mood-needs-you', el => el.getAttribute('data-sid')).catch(() => null)
+      const waitingSid = await page.$eval('.w-party .w-row.sp-session-row--needs-you', el => el.getAttribute('data-sid')).catch(() => null)
       if (!waitingSid) throw new Error('no needs-you row in the fixture')
-      const chosen = () => page.$eval('.w-party .w-row.chosen', el => el.getAttribute('data-sid')).catch(() => null)
+      const chosen = () => page.$eval('.w-party .w-row.sp-session-row--chosen', el => el.getAttribute('data-sid')).catch(() => null)
       // Ctrl+Shift+J: to the waiting one
       const other = await page.$$eval('.w-party .w-row', (els, w) => els.map(el => el.getAttribute('data-sid')).find(s => s !== w), waitingSid)
       await page.locator(`.w-party .w-row[data-sid="${other}"]`).click()
@@ -3405,7 +3405,7 @@ const FLOWS = {
     const problems = []
     const bad = m => problems.push(m)
     let app
-    const names = async page => page.locator('.w-party .w-row .w-row-name').allInnerTexts()
+    const names = async page => page.locator('.w-party .w-row .sp-session-row__name').allInnerTexts()
     try {
       app = await openApp(browser, {})
       const { page } = app
@@ -3424,7 +3424,7 @@ const FLOWS = {
       await page.mouse.down()
       await page.mouse.move(80, r3.y + r3.height / 2 - 2)
       await sleep(60)
-      if (await page.locator('.w-row.lifted').count()) bad('a 2px wobble started a drag')
+      if (await page.locator('.w-row.sp-session-row--lifted').count()) bad('a 2px wobble started a drag')
       // the hand, everywhere the drag goes (the top bar too)
       await page.mouse.move(700, 20)
       await sleep(60)
@@ -3443,28 +3443,28 @@ const FLOWS = {
       if (slid.slice(0, 3).some(v => v <= 0)) bad(`the rows did not slide aside: ${slid.join(', ')}`)
       const travel = to.y + 4 - (r3.y + r3.height / 2)
       if (Math.abs(slid[3] - Math.max(travel, to.y - r3.y)) > 1) bad(`the row in hand moved ${slid[3]}px, the pointer ${travel}px (kept inside the list)`)
-      if ((await page.locator('.w-row.lifted').count()) !== 1) bad('the dragged row is not marked')
-      if ((await page.$eval('.w-row.lifted', el => getComputedStyle(el).opacity)) !== '1') bad('the row in hand is faded (it is the row itself, not a copy)')
+      if ((await page.locator('.w-row.sp-session-row--lifted').count()) !== 1) bad('the dragged row is not marked')
+      if ((await page.$eval('.w-row.sp-session-row--lifted', el => getComputedStyle(el).opacity)) !== '1') bad('the row in hand is faded (it is the row itself, not a copy)')
       // off the list, over the panes: the row goes home and a small card follows the pointer
       await page.mouse.move(700, 300)
       await sleep(250)
       const card = await page.$eval('.sp-drag-card', el => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, text: el.textContent } }).catch(() => null)
       if (!card || Math.abs(card.x - 714) > 2 || Math.abs(card.y - 310) > 2) bad(`no card at the pointer off the list: ${JSON.stringify(card)}`)
-      const home = await page.$eval('.w-row.lifted', el => new DOMMatrix(getComputedStyle(el).transform).m42)
+      const home = await page.$eval('.w-row.sp-session-row--lifted', el => new DOMMatrix(getComputedStyle(el).transform).m42)
       if (Math.abs(home) > 1) bad(`off the list the row did not go home (${home}px)`)
       await page.mouse.move(80, to.y + 4)
       await sleep(200)
       if (await page.locator('.sp-drag-card').count()) bad('the card stayed when the pointer came back to the list')
       if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-order-drag.png'), animations: 'disabled', caret: 'hide' })
       // Esc puts it back (the release after it is not a drop)
-      const chosenBefore = await page.$$eval('.w-party .w-row.chosen', els => els.map(el => el.getAttribute('data-sid')).join())
+      const chosenBefore = await page.$$eval('.w-party .w-row.sp-session-row--chosen', els => els.map(el => el.getAttribute('data-sid')).join())
       await page.keyboard.press('Escape')
       await page.mouse.up()
       await sleep(100)
       if (await page.evaluate(() => document.body.classList.contains('pointer-dragging'))) bad('the grabbing hand stayed after Esc')
-      const chosenAfter = await page.$$eval('.w-party .w-row.chosen', els => els.map(el => el.getAttribute('data-sid')).join())
+      const chosenAfter = await page.$$eval('.w-party .w-row.sp-session-row--chosen', els => els.map(el => el.getAttribute('data-sid')).join())
       if (chosenAfter !== chosenBefore) bad('the release after Esc opened the row (it was taken as a click)')
-      if (await page.locator('.w-row.lifted, .w-row[style*="translateY"]').count()) bad('a slid or dimmed row stayed after the drag ended')
+      if (await page.locator('.w-row.sp-session-row--lifted, .w-row[style*="translateY"]').count()) bad('a slid or dimmed row stayed after the drag ended')
       if ((await names(page)).join('|') !== before.join('|')) bad('a drag that ended without a drop moved a row')
       // the real drag (the pointer): onto the top of the first row
       await rows.nth(3).dragTo(rows.nth(0), { targetPosition: { x: 60, y: 4 } })
@@ -3846,7 +3846,7 @@ const FLOWS = {
       await p2.waitForSelector('.w-deck-tag', { timeout: 5000 }).catch(() => bad('no 보드 tag on the row of a session out on the board'))
       if (!(await row1.locator('.w-deck-tag').count())) bad('the 보드 tag is not on the first row')
       const head = (await p2.locator('.sp-session-header__name').first().innerText().catch(() => '')).trim()
-      const name1 = (await row1.locator('.w-row-name').innerText()).trim()
+      const name1 = (await row1.locator('.sp-session-row__name').innerText()).trim()
       if (head === name1) bad('the right side shows the session that is out on the board')
       if (opts?.out) await p2.screenshot({ path: join(opts.out, 'flow-deck-row.png'), animations: 'disabled', caret: 'hide' })
       // Ctrl+Tab goes round this window's sessions only
@@ -3855,7 +3855,7 @@ const FLOWS = {
         const h = (await p2.locator('.sp-session-header__name').first().innerText().catch(() => '')).trim()
         if (h === name1) { bad('Ctrl+Tab showed the session that is out on the board'); break }
       }
-      await row1.locator('.w-row-name').click()
+      await row1.locator('.sp-session-row__name').click()
       await sleep(200)
       if (!(await p2.evaluate(() => window.__CALLS__.some(c => c.fn === 'deck.focus')))) bad('a click on its row did not bring the board forward')
       await app.ctx.close(); app = null
@@ -3937,7 +3937,7 @@ const FLOWS = {
       const rows = page.locator('.w-party .w-row')
       const heads = page.locator('.w-sess-bar.split .w-pane-head')
       const names = () => page.$$eval('.w-sess-bar.split .w-pane-head .sp-session-header__name', els => els.map(e => e.textContent.trim()))
-      const rowName = async i => (await rows.nth(i).locator('.w-row-name').innerText()).trim()
+      const rowName = async i => (await rows.nth(i).locator('.sp-session-row__name').innerText()).trim()
       const shownName = (await page.locator('.sp-session-header__name').first().innerText()).trim()
       const body = await page.locator('.w-term-body').boundingBox()
       const drag = async (from, to, steps = 10) => {
@@ -4050,7 +4050,7 @@ const FLOWS = {
       if (carry.target !== ids[2]) bad(`the session in view after a restart: ${carry.target}; want ${ids[2]}`)
       const heads = await page.locator('.w-sess-bar.split .w-pane-head').count()
       if (heads !== 3) bad(`${heads} panes side by side after a restart, want 3`)
-      if ((await page.locator('.w-row.chosen').getAttribute('data-sid')) !== ids[2]) bad('the chosen row is not the session that was in view')
+      if ((await page.locator('.w-row.sp-session-row--chosen').getAttribute('data-sid')) !== ids[2]) bad('the chosen row is not the session that was in view')
     } catch (err) {
       bad(String(err.message).split(String.fromCharCode(10))[0])
     } finally {
@@ -5243,7 +5243,7 @@ const FLOWS = {
       // (session 1's terminal had the focus, as in 1.4.0: from here on, any focus in a terminal is the warm one's)
       const unfocus = () => page.evaluate(() => { document.activeElement?.blur?.(); window.__TERM_FOCUS__ = {} })
       await unfocus()
-      await rows.nth(1).locator('.w-row-name').click()
+      await rows.nth(1).locator('.sp-session-row__name').click()
       await page.waitForSelector('.w-chat-pane', { timeout: 10_000 })
       if (!opaque(await paneBg(page))) bad(`session 2 in chat, loading: the chat pane is not opaque (${await paneBg(page)})`)
       await waitRedraw(page)
@@ -5254,10 +5254,10 @@ const FLOWS = {
       if (!info2 || info2.cols === 80) bad(`session 2: the terminal is not fitted (${JSON.stringify(info2 && [info2.cols, info2.rows])})`)
       if (await shownWraps(page)) bad('session 2: a terminal is still active under the chat')
       if (Object.keys(await focusIn(page)).length) bad(`session 2: the focus was in a terminal (${JSON.stringify(await focusIn(page))})`)
-      await rows.nth(0).locator('.w-row-name').click()
+      await rows.nth(0).locator('.sp-session-row__name').click()
       await sleep(500)
       await unfocus()
-      await rows.nth(1).locator('.w-row-name').click()
+      await rows.nth(1).locator('.sp-session-row__name').click()
       await sleep(1000)
       r = await redraws(page)
       if (r.length !== 1) bad(`the next switch to session 2: chat.redraw ${JSON.stringify(r)} (a second one)`)
@@ -5270,7 +5270,7 @@ const FLOWS = {
       await sleep(700)
       const flip = (await calls(page)).slice(mark).filter(c => c.fn === 'resize')
       mark = (await calls(page)).length
-      await rows.nth(2).locator('.w-row-name').click()
+      await rows.nth(2).locator('.sp-session-row__name').click()
       await sleep(700)
       const sw = (await calls(page)).slice(mark).filter(c => c.fn === 'resize')
       const shape = list => list.map(c => c.args.slice(1).join('x'))
@@ -5279,7 +5279,7 @@ const FLOWS = {
       else console.log(`      flip to 터미널: resize ${shape(flip).join(', ')} (a first switch to a background session: ${shape(sw).join(', ')})`)
       // (and a terminal shown before, shown again: once, for the record)
       mark = (await calls(page)).length
-      await rows.nth(0).locator('.w-row-name').click()
+      await rows.nth(0).locator('.sp-session-row__name').click()
       await sleep(700)
       console.log(`      a switch back to session 1 (shown before): resize ${shape((await calls(page)).slice(mark).filter(c => c.fn === 'resize')).join(', ')}`)
       if (info2 && flip.length && shape(flip)[0] !== `${info2.cols}x${info2.rows}`) bad(`the flip changed the size the warm fit gave (${info2.cols}x${info2.rows} → ${shape(flip)[0]})`)
@@ -5305,14 +5305,14 @@ const FLOWS = {
       const rows6 = page.locator('.w-party .w-row')
       await page.waitForSelector('.w-term-body .xterm', { timeout: 15_000 })
       await sleep(1200)
-      for (const i of [1, 2, 0]) { await rows6.nth(i).locator('.w-row-name').click(); await sleep(500) }
+      for (const i of [1, 2, 0]) { await rows6.nth(i).locator('.sp-session-row__name').click(); await sleep(500) }
       let resizes = (await callsOf(page, 'resize')).map(c => c.args[0])
       await page.evaluate(() => sessionStorage.setItem('harness-keep-storage', '1'))
       const before = await redraws(page)
       await page.reload()
       await page.waitForSelector('.w-term-body .xterm', { timeout: 15_000 })
       await sleep(1200)
-      for (const i of [1, 0]) { await rows6.nth(i).locator('.w-row-name').click(); await sleep(500) }
+      for (const i of [1, 0]) { await rows6.nth(i).locator('.sp-session-row__name').click(); await sleep(500) }
       resizes = resizes.concat((await callsOf(page, 'resize')).map(c => c.args[0]))
       const after = await redraws(page)
       if (before.length || after.length) bad(`terminal mode: chat.redraw ${JSON.stringify([...before, ...after])}`)
@@ -7193,7 +7193,7 @@ async function closeAsksThenCloses(page, hoverOn, x, terminalId, bad) {
 
 /** A rename field is open: exactly one in the page, the expected one; Enter sends one rename */
 async function renameOnce(page, field, terminalId, value, bad) {
-  const all = await page.locator('input.w-row-rename, input.sp-session-header__rename').count()
+  const all = await page.locator('input.sp-session-row__rename, input.sp-session-header__rename').count()
   if (all !== 1 || (await field.count()) !== 1) bad(`double-click: ${all} rename field(s) in the page, ${await field.count()} where expected`)
   if (!(await field.count())) return
   await field.fill(value)
@@ -7201,7 +7201,7 @@ async function renameOnce(page, field, terminalId, value, bad) {
   await sleep(80)
   const renames = (await calls(page)).filter(c => c.fn === 'rename')
   if (renames.length !== 1 || renames[0].args[0] !== terminalId || renames[0].args[1] !== value) bad(`Enter: expected one rename of ${terminalId} to "${value}", got ${JSON.stringify(renames)}`)
-  if (await page.locator('input.w-row-rename, input.sp-session-header__rename').count()) bad('the rename field stayed open after Enter')
+  if (await page.locator('input.sp-session-row__rename, input.sp-session-header__rename').count()) bad('the rename field stayed open after Enter')
 }
 
 /** Page errors seen by the flows' pages (openApp) */
@@ -7751,7 +7751,7 @@ async function fitProblems(page) {
     for (const el of document.querySelectorAll('.sp-usage__row > .sp-usage__label')) {
       if (el.getBoundingClientRect().width && el.scrollWidth > el.clientWidth + 0.5) bad.push(`the usage label "${el.textContent.trim()}" is cut: ${el.scrollWidth}px of text in ${el.clientWidth}px`)
     }
-    for (const el of document.querySelectorAll('.w-head .w-conn, .w-row-tick, .w-pill-dot, .sp-rail-btn__dot')) {
+    for (const el of document.querySelectorAll('.w-head .w-conn, .sp-session-row__tick, .w-pill-dot, .sp-rail-btn__dot')) {
       const r = el.getBoundingClientRect()
       const cs = getComputedStyle(el)
       if (cs.display !== 'none' && el.offsetParent && r.width < parseFloat(cs.height) - 0.5) bad.push(`${name(el)} squeezed to ${r.width.toFixed(1)}px wide`)

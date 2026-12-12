@@ -109,6 +109,7 @@ describe('no native drag in the session list and the box (the system cursor show
   it('while dragging the cursor is a grabbing hand everywhere and nothing gets selected; pictures never start a drag of their own', () => {
     const c = read('src/styles/widget.css')
     expect(c).toMatch(/body\.pointer-dragging,\s*body\.pointer-dragging \*\s*\{[^}]*cursor:\s*grabbing !important[^}]*user-select:\s*none/)
-    expect(c).toMatch(/\.w-row img\s*\{[^}]*-webkit-user-drag:\s*none/)
+    // (plan 5c: the row is spawn-ui SessionRow's)
+    expect(readFileSync(join(__dirname, '..', 'node_modules', '@spawn-ui', 'react', 'dist', 'styles.css'), 'utf8')).toMatch(/\.sp-session-row img\s*\{[^}]*-webkit-user-drag:\s*none/)
   })
 })

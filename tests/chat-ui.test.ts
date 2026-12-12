@@ -263,7 +263,7 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // (the sub-agents at work — a chip comes in and goes, the panel slides in — in chat-game.css too)
     // (1.11.4: the quick jump's window fades and rises in, widget-expanded.css)
     // (plan 5c: widget.css's wLimitShimmer went to spawn-ui, sp-usage-shimmer)
-    expect(frames).toEqual(['chat-game.css: chat-ag-in', 'chat-game.css: chat-battle-in', 'chat-game.css: chat-chip-in', 'chat-game.css: chat-chip-out', 'chat-game.css: chat-halo', 'chat-game.css: chat-hop', 'chat-game.css: chat-wild-in', 'pokedex.css: wMonHop', 'toast.css: toastIn', 'toast.css: toastOut', 'widget-expanded.css: qj-fade', 'widget-expanded.css: qj-rise', 'widget.css: wLimitPulse', 'widget.css: wNoteIn'])
+    expect(frames).toEqual(['chat-game.css: chat-ag-in', 'chat-game.css: chat-battle-in', 'chat-game.css: chat-chip-in', 'chat-game.css: chat-chip-out', 'chat-game.css: chat-halo', 'chat-game.css: chat-hop', 'chat-game.css: chat-wild-in', 'toast.css: toastIn', 'toast.css: toastOut', 'widget-expanded.css: qj-fade', 'widget-expanded.css: qj-rise', 'widget.css: wLimitPulse', 'widget.css: wNoteIn'])
     // no rule of the chat view moves outside chat-game.css
     for (const f of SHEETS.filter(x => x !== 'chat-game.css')) {
       for (const r of rulesIn(sheet(f))) {
@@ -379,6 +379,6 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // plan 5a/5b: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.5.0 (MIT, spawn's own design system) as devDependencies
     // from vendor/spawn-ui, with what they bring (@base-ui/react, @floating-ui/*, and base-ui's optional date-fns 4 peer that npm 10's npm ci wants in the lock), all dev: tests/spawn-ui-install.test.ts)
     expect(sha('package.json')).toBe('495afd63036757292e89d0bc0b5fe81375eae52acdf8a5182a61633cd33e054b')
-    expect(sha('package-lock.json')).toBe('7adfb8afe3eaf9fd3accf1bff2a22b340469e642b60d37e042296f199a93a0a1')
+    expect(sha('package-lock.json')).toBe('74cde49081b367d7ad038c149ef48d5ed347732e4b9f89e447807f8abdddc2ba')
   })
 })

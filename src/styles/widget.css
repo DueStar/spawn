@@ -96,15 +96,14 @@ html.widget-mode, html.widget-mode body, html.widget-mode #root {
 .w-list-btn:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
 .w-rows { position: relative; display: flex; flex-direction: column; gap: var(--row-gap); }
 /* A row dragged within the list: it stays dimmed in its place, a line where it would land */
-.w-row.lifted { position: relative; z-index: 3; background: var(--card-2); border-radius: var(--r-m); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line); cursor: grabbing; }
+/* (its look: spawn-ui SessionRow's --lifted) */
 /* the row in hand follows the pointer at once; off the list it slides home */
-.w-rows.sliding .w-row.lifted { transition: none; }
-.w-rows.sliding .w-row.lifted.home { transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
+.w-rows.sliding .w-row.sp-session-row--lifted { transition: none; }
+.w-rows.sliding .w-row.sp-session-row--lifted.home { transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
 /* off the list: a small card of the session at the pointer */
 /* a drag the app follows itself (src/pointerDrag.ts): the grabbing hand everywhere it goes, nothing selected on the way,
    and a row's pictures never start a drag of their own (the system's drag cursor is a dotted box on Windows) */
 body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; user-select: none; }
-.w-row img { -webkit-user-drag: none; }
 /* A row dragged within the list: the others slide aside as it passes their middle, its own place
    slides to where it would land (Widget rowSlide); the drop's frame has no transition (settling) */
 .w-rows.sliding .w-row { transition: transform 180ms cubic-bezier(0.2, 0, 0, 1); }
@@ -113,35 +112,11 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 /* Session rows: no fill and no ring; hovered a faint grey, the chosen one a little lighter with a
    2px yellow bar at the panel's left edge. They reach 8px into the card's side padding (the
    sections pad 16px), so the bar sits at the edge itself */
-.w-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0 -8px;
-  padding: 8px 8px 8px 10px;
-  border-radius: var(--r-m);
-  /* What shows through a row with no fill (--row-base: the card in the widget, the panel as a
-     window, widget-expanded.css) and the row's own tint over it (--row-tint: --hover hovered,
-     --row-sel-bg chosen). Where the row's colour must be solid (behind the hover buttons that
-     float over line 2, a dragged row) it is drawn as the tint layered over the base */
-  --row-base: var(--card);
-  --row-tint: transparent;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.w-row:hover { background: var(--hover); --row-tint: var(--hover); }
-.w-row.chosen { background: var(--row-sel-bg); --row-tint: var(--row-sel-bg); }
-.w-row.chosen::before { content: ''; position: absolute; left: -8px; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
-/* In a floating card (widget mode, the QA page) the card pads 12px, not 16: the bar sits at the
-   card's inner left edge, inside the list's scroll box */
-.widget.mode-widget .w-row.chosen::before, .qa-rows .w-row.chosen::before { left: -4px; }
-.w-row-name { font-size: var(--t-name); font-weight: var(--w-name); color: var(--ink-2); }
-.w-row.chosen .w-row-name { color: var(--ink); }
-/* Focused from the keyboard: a hairline ring in the quiet grey (no yellow; a click shows none) */
-.w-row:focus { outline: none; }
-.w-row:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }
-.w-row-project { color: var(--ink-3); font-size: var(--t-meta); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (the row itself, its states and its parts: spawn-ui SessionRow, plan 5c; the app keeps its pill, picture sizes,
+   the drag's slide and "a click shows no ring") */
+.widget.mode-widget .w-row.sp-session-row--chosen::before, .qa-rows .w-row.sp-session-row--chosen::before { left: -4px; }
+/* a click shows no ring (the keyboard's is spawn-ui's :focus-visible ring) */
+.w-row:focus:not(:focus-visible) { outline: none; }
 /* The status: a dot and grey words, no fill */
 .w-pill { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-meta); font-weight: var(--w-body); padding: 0; border-radius: 0; background: none; color: var(--ink-3); white-space: nowrap; }
 .w-pill-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
@@ -149,8 +124,6 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-pill.mood-needs-you { color: var(--ink-2); }
 .w-pill.mood-needs-you .w-pill-dot { background: var(--amber); }
 .w-pill.mood-error .w-pill-dot { background: var(--danger); }
-.w-row-bottom { display: flex; align-items: center; gap: 8px; padding-left: 34px; }
-.w-row-num { flex: none; width: 3em; font-size: var(--t-meta); color: var(--ink-3); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
 /* The instruction box: the note sits above it, 보내기 inside it */
 .w-compose { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
@@ -224,55 +197,20 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 /* ---------- Session rows: the Pokémon beside two lines.
    Line 1 is the name (it gets the whole width) and the status; line 2 is Lv, folder, AI tool,
    branch, then the helpers. The buttons float over line 2's end on hover. ---------- */
-.w-row-head { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
-.w-row-head > .w-row-mon { grid-row: 1 / span 2; width: var(--row-mon); height: var(--row-mon); }
-.w-row-line1, .w-row-line2 { display: flex; align-items: center; gap: 6px; min-width: 0; position: relative; }
-.w-row-line1 .w-row-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.w-row-line1 > .w-pill { flex: none; }
-.w-row-line2 { gap: 6px; min-height: 16px; font-size: var(--t-meta); }
-.w-row-meta { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; }
-.w-row-meta .w-row-project { flex: 0 1 auto; min-width: 44px; }
-.w-row-meta .w-row-tool { margin-left: 0; }
-.w-row-swap, .w-row-lv { flex: none; white-space: nowrap; }
-.w-row-tools {
-  position: absolute; right: -2px; top: 50%; transform: translateY(-50%);
-  display: inline-flex; align-items: center; padding-left: 14px;
-  background: linear-gradient(to right, transparent, var(--row-tint) 12px), linear-gradient(to right, transparent, var(--row-base) 12px);
-  opacity: 0; pointer-events: none;
-}
-.w-row:hover .w-row-tools, .w-row-tools:focus-within, .w-row-tools:has(.confirm) { opacity: 1; pointer-events: auto; }
-.w-row-edit { font: inherit; font-size: var(--t-meta); color: var(--ink-3); background: transparent; border: 0; border-radius: var(--r-s); padding: 2px 5px; cursor: pointer; }
-.w-row-edit:hover { color: var(--ink); }
-.w-row-rename { flex: 1; min-width: 0; font: inherit; font-size: var(--t-name); font-weight: var(--w-name); color: var(--ink); background: var(--card); border: 1px solid var(--ink-3); border-radius: var(--r-s); padding: 2px 7px; outline: none; }
+.sp-session-row__head > .w-row-mon { width: var(--row-mon); height: var(--row-mon); }
+.sp-session-row__line1 > .w-pill { flex: none; }
+.w-row-swap { flex: none; white-space: nowrap; }
+.sp-session-row__rename { outline: none; }
 
 /* ---------- 간략: one line each — picture, name, the context tick (colour only), the status dot ---------- */
 .w-rows.compact { gap: var(--row-gap-compact); }
-.w-rows.compact .w-row { padding: 5px 8px 5px 10px; gap: 0; }
-.w-rows.compact .w-row.chosen::before { top: 6px; bottom: 6px; }
-.w-rows.compact .w-row-head { grid-template-columns: var(--row-mon-compact) minmax(0, 1fr); column-gap: 8px; }
-.w-rows.compact .w-row-head > .w-row-mon { grid-row: auto; width: var(--row-mon-compact); height: var(--row-mon-compact); }
-.w-rows.compact .w-row-line1 { gap: 8px; min-height: 20px; }
-.w-row-tick { flex: none; width: 12px; height: 3px; border-radius: 2px; background: var(--hp); }
-.w-row-tick.hp-yellow { background: var(--hp-warn); }
-.w-row-tick.hp-red { background: var(--hp-low); }
-.w-row-tick.hp-full { opacity: 0.35; }
-.w-row-state { flex: none; display: inline-grid; place-items: center; min-width: 14px; }
+.sp-session-row--compact .sp-session-row__head > .w-row-mon { width: var(--row-mon-compact); height: var(--row-mon-compact); }
 .w-rows.compact .w-pill-text { display: none; }
 .w-rows.compact .w-pill-dot { width: 7px; height: 7px; }
 /* hovered, the × takes the dot's place (as the old tabs did); it stays while it asks 닫기 */
-.w-row-state > .w-row-close { display: none; }
-.w-rows.compact .w-row:hover .w-row-state > .w-pill, .w-row-state:has(> .w-row-close.confirm) > .w-pill { display: none; }
-.w-rows.compact .w-row:hover .w-row-state > .w-row-close, .w-row-state > .w-row-close.confirm { display: inline-grid; place-items: center; }
-/* the same from the keyboard: the focused row (or its ×) shows the ×, so Tab can reach it; a click's
-   focus does not count (:focus-visible), so the mouse sees exactly what it did */
-.w-rows.compact .w-row:is(:focus-visible, :has(.w-row-close:focus-visible)) .w-row-state > .w-pill { display: none; }
-.w-rows.compact .w-row:is(:focus-visible, :has(.w-row-close:focus-visible)) .w-row-state > .w-row-close { display: inline-grid; place-items: center; }
-.w-rows.compact .w-row-close:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -2px; }
-/* an ended session, dimmed as the rail does (its dot alone looks like 쉬는 중) */
-.w-rows.compact .w-row.mood-ended { opacity: 0.45; }
-/* the × a 22px target; the negative margins keep the line as it was (the dot's 14px slot, the 20px line) */
-.w-rows.compact .w-row-close { padding: 0 4px; min-width: 22px; height: 22px; margin: -2px -4px; }
-.w-rows.compact .w-row-close.confirm { padding: 0 6px; }
+/* the app's pill gives way to the × as spawn-ui's does (hovered, asking, or from the keyboard) */
+.sp-session-row--compact:hover .sp-session-row__state > .w-pill, .sp-session-row__state:has(> .sp-session-row__close--confirm) > .w-pill,
+.sp-session-row--compact:is(:focus-visible, :has(.sp-session-row__close:focus-visible)) .sp-session-row__state > .w-pill { display: none; }
 
 /* ---------- a quiet pulse while something is on its way (ConnectionsSection, TodayBoard) ---------- */
 .w-limit-wait { display: inline-block; width: 26px; height: 10px; border-radius: var(--r-s); background: var(--track); vertical-align: middle; animation: wLimitPulse 1.4s ease-in-out infinite; }
@@ -284,13 +222,8 @@ body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; us
 .w-limits.idle { padding: 11px 12px; }
 /* The session's model, left of its context bar. The model and the number are fixed columns (every HP bar the same
    length), sized to what they hold (e.g. 'Sonnet 5.5', '200K'), the two a little closer than the rest */
-.w-row-model + .w-row-num { margin-left: -3px; }
-.w-row-model { flex: none; width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: var(--t-meta); color: var(--ink-3); }
 /* The context window as HP: what is left drains like a Pokémon's HP bar (the bar: spawn-ui's Meter hp — plan 5b) */
-.w-hp-label { flex: none; font-size: var(--t-micro); font-weight: var(--w-body); color: var(--ink-3); }
 /* The session folder's git branch, after the project: quiet, no chip, cut short when the row is narrow */
-.w-row-branch { flex: 0 1 auto; min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--t-meta) - 0.5px); font-weight: var(--w-mono); color: var(--ink-3); font-family: 'Monaspace Neon Var', Consolas, 'SF Mono', Menlo, monospace; }
-.w-row-branch::before { content: '⎇ '; opacity: 0.7; }
 /* A Mac: the same bundled faces first as on Windows (public/fonts/fonts.css); only the
    fallbacks behind them differ: should a bundled file fail to load, Latin goes to the system
    face (SF) before any CJK face, which would draw it otherwise (Apple SD Gothic Neo: the odd é
