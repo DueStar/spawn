@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.13.3
+- 포켓몬을 놓아주거나 박사님께 보낼 때 남기는 별의모래가 레벨과 진화 단계에 따라 늘어나요. 레벨은 ×(1 + 레벨/50), 진화 단계는 1단계 ×1·2단계 ×1.25·3단계 ×1.5예요(진화가 없는 포켓몬은 2단계).
+- 별의모래 단위가 10배가 됐어요. 받는 양과 상점 가격이 함께 10배라 가진 별의모래도 10배로 보여요.
+- 별의모래가 `1.2k`, `30k`처럼 짧게 보여요. 마우스를 올리면 정확한 숫자가 나와요.
+
 ### 1.13.2
 - 왼쪽 5시간·주간 사용량이 Claude의 `/usage`와 같은 곳에서 바로 와요. 앱을 켤 때, 창으로 돌아올 때, 답이 끝날 때마다, 세션이 도는 동안 30초마다 맞춰져서 늦지 않고 `/usage`와 같은 숫자예요(Windows; macOS는 전처럼 답이 끝날 때).
 - 리셋 무렵 사용량이 불러오는 중 모양으로 바뀌던 것을 고쳤어요. 한 번 받은 숫자는 계속 보여요.
@@ -656,6 +661,11 @@
 
 ## spawn (English)
 
+### 1.13.3
+- The 별의모래 (stardust) a Pokémon leaves when released or sent to the professor now grows with its level and evolution stage: ×(1 + level/50), and ×1 / ×1.25 / ×1.5 for the first, second and third stage (a Pokémon with no evolution counts as second).
+- Stardust units are ×10: amounts earned and shop prices both, so the stardust you have shows ×10 too.
+- Stardust shows short, like `1.2k` or `30k`; hover for the exact number.
+
 ### 1.13.2
 - The 5-hour and weekly usage on the left now comes from where Claude's `/usage` reads it: on start, when you come back to the window, after each answer and every 30 s while a session runs, so it is no longer late and shows the same numbers as `/usage` (Windows; on macOS it still updates when an answer finishes).
 - Around a reset the usage no longer turns into its loading look: numbers once heard stay.
@@ -1169,6 +1179,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.3
+- ポケモンを逃がしたり博士に送ったりするときの星の砂が、レベルと進化段階で増えます。レベルは×(1 + レベル/50)、進化段階は1段階目×1・2段階目×1.25・3段階目×1.5です（進化しないポケモンは2段階目扱い）。
+- 星の砂の単位が10倍になりました。もらえる量とショップの価格がどちらも10倍なので、持っている星の砂も10倍で表示されます。
+- 星の砂が`1.2k`、`30k`のように短く表示されます。マウスを乗せると正確な数が出ます。
 
 ### 1.13.2
 - 左の5時間・週間の使用量がClaudeの`/usage`と同じところから直接届きます。起動時、ウィンドウに戻ったとき、回答が終わるたび、セッション実行中は30秒ごとに合わせるので遅れず、`/usage`と同じ数字です（Windows。macOSは従来どおり回答が終わったとき）。
