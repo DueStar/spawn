@@ -214,7 +214,7 @@ interface spawnBridge {
     onRename(fn: (p: { id: string; name: string }) => void): () => void
   }
   /** The usage modal's per-model weeks, read from Claude Code's own /usage (electron/usageProbe.cjs) */
-  usage?: { probe(account: string): Promise<UsageProbe> }
+  usage?: { probe(account: string): Promise<UsageProbe>; refresh?(): void }
   /** 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send for this page to run; the server's state, pairing, devices */
   remote?: {
     onSend(fn: (p: { reqId: string; id: string; text: string }) => void): () => void

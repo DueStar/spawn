@@ -626,12 +626,35 @@ async function startApp() {
   createWidgetWindow({ hidden: startHidden })
 }
 
+/**
+ * The usage card's numbers straight from Claude's usage endpoint (electron/usageLive.cjs; the status line alone came
+ * late, left a window out now and then and rounded down): every account on start and when a window of the app comes
+ * to the front, after each answer (the page asks, usage:refresh), and every 30 s while a Claude session runs.
+ */
+const USAGE_POLL_MS = 30_000
+function startUsageLive() {
+  const accounts = require('./accounts.cjs')
+  const live = require('./usageLive.cjs').createUsageLive({
+    dirOf: (id) => (id === 'main' ? accounts.mainClaudeDir() : accounts.accountDir(app.getPath('userData'), id)),
+    post: (body) => serverPost('/status', body, 5000),
+  })
+  const ids = () => ['main', ...(accountStore ? accountStore.list().extra.map(a => a.id) : [])]
+  const refresh = (force = false) => { if (!quitting) live.refresh(ids(), { force }).catch(() => {}) }
+  refresh(true)
+  app.on('browser-window-focus', () => refresh())
+  ipcMain.on('usage:refresh', () => refresh())
+  setInterval(() => {
+    if (terminals && terminals.list().some(t => t.status === 'running' && (t.tool ?? 'claude') === 'claude')) refresh()
+  }, USAGE_POLL_MS).unref?.()
+}
+
 /** The first app page loaded: time it, then remove what past updates left in the temp folder. */
 let firstWindowLoaded = false
 function onAppWindowLoaded() {
   if (firstWindowLoaded) return
   firstWindowLoaded = true
   startupMark('window-loaded')
+  try { startUsageLive() } catch (e) { console.warn(`[usage] not started: ${e.message}`) }
   // Only the installed app cleans: a development run shares %TEMP% and would take
   // away an update the installed app has downloaded or is unpacking
   if (app.isPackaged) setTimeout(() => {

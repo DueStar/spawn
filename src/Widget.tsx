@@ -334,7 +334,12 @@ const Widget: React.FC = () => {
   useEffect(preloadViews, [])
   const meters = useMeters()
   const terminals = useTerminals()
-  const onEvent = useCallback((e: Parameters<typeof dispatchMeters>[0]) => { dispatchMeters(e); dispatchPokedex(e as never); dispatchCloud(e as never) }, [])
+  const onEvent = useCallback((e: Parameters<typeof dispatchMeters>[0]) => {
+    dispatchMeters(e); dispatchPokedex(e as never); dispatchCloud(e as never)
+    // a session reported (an answer finished): Claude's own usage numbers asked again (main spaces the asks; never on a
+    // limits-only event, which is that answer coming back)
+    if (e.type === 'session_status' && e.session && !e.limitsOnly) bridge?.usage?.refresh?.()
+  }, [])
   const { sessions, connected } = useAgentSocket({ onEvent, url: serverWsUrl() })
 
   const [update, setUpdate] = useState<UpdateState | null>(null)

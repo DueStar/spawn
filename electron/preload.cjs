@@ -176,6 +176,8 @@ contextBridge.exposeInMainWorld('spawn', {
   // the usage modal's per-model weeks (electron/usageProbe.cjs)
   usage: {
     probe: (account) => ipcRenderer.invoke('usage:probe', String(account)),
+    // the usage card's numbers asked again from Claude's usage endpoint (electron/usageLive.cjs; main spaces the asks)
+    refresh: () => ipcRenderer.send('usage:refresh'),
   },
   // 폰에서 쓰기 (electron/remoteServer.cjs): a phone's send, run by this page as the composer sends (src/remoteRelay.ts)
   remote: {
