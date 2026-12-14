@@ -2,6 +2,9 @@
 
 ## spawn
 
+### 1.13.4
+- 상점 아이템 그림을 포켓몬 아이콘과 같은 스칼렛·바이올렛 그림으로 바꿨어요. 그 게임에 없는 무한의피리·멜탄의사탕은 비슷한 매끈한 그림으로 보여요.
+
 ### 1.13.3
 - 포켓몬을 놓아주거나 박사님께 보낼 때 남기는 별의모래가 레벨과 진화 단계에 따라 늘어나요. 레벨은 ×(1 + 레벨/50), 진화 단계는 1단계 ×1·2단계 ×1.25·3단계 ×1.5예요(진화가 없는 포켓몬은 2단계).
 - 별의모래 단위가 10배가 됐어요. 받는 양과 상점 가격이 함께 10배라 가진 별의모래도 10배로 보여요.
@@ -661,6 +664,9 @@
 
 ## spawn (English)
 
+### 1.13.4
+- The shop's item pictures are now the Scarlet/Violet art, like the Pokémon icons. The Eon Flute and the Meltan Candy, which those games lack, show a similar smooth picture.
+
 ### 1.13.3
 - The 별의모래 (stardust) a Pokémon leaves when released or sent to the professor now grows with its level and evolution stage: ×(1 + level/50), and ×1 / ×1.25 / ×1.5 for the first, second and third stage (a Pokémon with no evolution counts as second).
 - Stardust units are ×10: amounts earned and shop prices both, so the stardust you have shows ×10 too.
@@ -1179,6 +1185,9 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.4
+- ショップのアイテムの絵を、ポケモンのアイコンと同じスカーレット・バイオレットの絵に変えました。そのゲームにない むげんのふえ・メルタンのアメは、似たなめらかな絵で表示されます。
 
 ### 1.13.3
 - ポケモンを逃がしたり博士に送ったりするときの星の砂が、レベルと進化段階で増えます。レベルは×(1 + レベル/50)、進化段階は1段階目×1・2段階目×1.25・3段階目×1.5です（進化しないポケモンは2段階目扱い）。
