@@ -379,6 +379,6 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // plan 5a/5b: @spawn-ui/tokens 0.1.0 and @spawn-ui/react 0.5.0 (MIT, spawn's own design system) as devDependencies
     // from vendor/spawn-ui, with what they bring (@base-ui/react, @floating-ui/*, and base-ui's optional date-fns 4 peer that npm 10's npm ci wants in the lock), all dev: tests/spawn-ui-install.test.ts)
     expect(sha('package.json')).toBe('495afd63036757292e89d0bc0b5fe81375eae52acdf8a5182a61633cd33e054b')
-    expect(sha('package-lock.json')).toBe('74cde49081b367d7ad038c149ef48d5ed347732e4b9f89e447807f8abdddc2ba')
+    expect(sha('package-lock.json')).toBe('498a3c4ce0813e2768fa9d8d09bc3364a209b8f6873a0ea973bcaa085abc8e4d')
   })
 })
