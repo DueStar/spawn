@@ -129,6 +129,11 @@ export function reduceMeters(prev: MetersState, event: ServerEvent): MetersState
   if (event.statuses) {
     return { sessions: event.statuses.filter(s => s?.sessionId).slice().sort(byRecency), limits: event.rateLimits, limitsByAccount: event.rateLimitsByAccount, codexLimits: event.codexLimits }
   }
+  // Limits only (Claude's usage endpoint, server/status.js ingestLimits): no session moved
+  if (event.limitsOnly) {
+    if (sameExceptTime(prev.limits, event.rateLimits) && sameExceptTime(prev.limitsByAccount, event.rateLimitsByAccount)) return prev
+    return { ...prev, limits: event.rateLimits ?? prev.limits, limitsByAccount: event.rateLimitsByAccount ?? prev.limitsByAccount }
+  }
   if (!event.sessionId) return prev
   if (event.removed) {
     if (!prev.sessions.some(s => s.sessionId === event.sessionId)) return prev

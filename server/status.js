@@ -24,6 +24,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const MAX_STRING_LEN = 200
+/** How long numbers from the usage endpoint outrank the status line's (electron/usageLive.cjs asks every 30 s while a session runs) */
+const API_FRESH_MS = 120_000
 
 function clampString(val, max = MAX_STRING_LEN) {
   if (typeof val !== 'string') return undefined
@@ -40,6 +42,8 @@ function clampNumber(val, min = 0, max = Number.MAX_SAFE_INTEGER) {
 export function validateStatus(body) {
   if (!body || typeof body !== 'object') return 'Missing body'
   if (!body.type || typeof body.type !== 'string') return 'Missing event type'
+  // usage_limits: Claude's own numbers from its usage endpoint (electron/usageLive.cjs), an account's, no session
+  if (body.type === 'usage_limits') return null
   if (body.type !== 'session_status') return `Unknown status type: ${body.type}`
   if (!body.sessionId || typeof body.sessionId !== 'string') return 'Missing sessionId'
   return null
@@ -96,6 +100,8 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
   const byAccount = {}
   /** The last Codex usage limits a Codex session reported, with `at` */
   let codexLimits
+  /** when each account's limits last came from the usage endpoint: the status line's are ignored until API_FRESH_MS later */
+  const apiAt = {}
   if (limitsFile) {
     try {
       const saved = JSON.parse(readFileSync(limitsFile, 'utf8'))
@@ -140,16 +146,8 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
     }
     statuses.set(id, rec)
     let limitsChanged = false
-    if (rec.rateLimits) {
-      const had = byAccount[rec.accountId]
-      limitsChanged = JSON.stringify(rec.rateLimits) !== JSON.stringify(had && { ...had, at: undefined })
-      byAccount[rec.accountId] = { ...rec.rateLimits, at: t }
-      limits = byAccount.main
-      // Written only on a change: the status line runs on every state change of every session
-      if (limitsChanged && limitsFile) {
-        try { writeFileSync(limitsFile, JSON.stringify({ byAccount })) } catch (e) { console.warn(`[status] could not save the usage limits: ${e.message}`) }
-      }
-    }
+    // the usage endpoint's numbers stand while fresh (the status line rounds down: 50 where /usage says 51)
+    if (rec.rateLimits && !(t - (apiAt[rec.accountId] ?? -Infinity) < API_FRESH_MS)) limitsChanged = storeLimits(rec.accountId, rec.rateLimits, t)
     if (rec.codexLimits) {
       limitsChanged ||= JSON.stringify(rec.codexLimits) !== JSON.stringify(codexLimits && { ...codexLimits, at: undefined })
       codexLimits = { ...rec.codexLimits, at: t }
@@ -163,6 +161,36 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
       (rec.rateLimits?.sevenDay !== undefined ? ` · 7d ${rec.rateLimits.sevenDay}%` : ''),
     )
     return { type: 'session_status', sessionId: id, session: { ...rec }, rateLimits: limits, rateLimitsByAccount: copyByAccount(), ...(codexLimits ? { codexLimits } : {}), timestamp: t }
+  }
+
+  /**
+   * Merge an account's limits per window (a report without a window keeps its last one: the status line leaves a
+   * window out now and then, mostly around a reset) and save them; true when they changed.
+   */
+  function storeLimits(accountId, clean, t) {
+    const had = byAccount[accountId]
+    const merged = { ...(had ?? {}), ...clean, at: undefined }
+    const changed = JSON.stringify(merged) !== JSON.stringify(had && { ...had, at: undefined })
+    byAccount[accountId] = { ...merged, at: t }
+    limits = byAccount.main
+    // Written only on a change: the status line runs on every state change of every session
+    if (changed && limitsFile) {
+      try { writeFileSync(limitsFile, JSON.stringify({ byAccount })) } catch (e) { console.warn(`[status] could not save the usage limits: ${e.message}`) }
+    }
+    return changed
+  }
+
+  /**
+   * Ingest a usage_limits body (electron/usageLive.cjs: Claude's usage endpoint, what /usage shows). Returns a
+   * limits-only session_status to broadcast, or null when nothing changed or nothing usable came.
+   */
+  function ingestLimits(body, t = now()) {
+    const clean = sanitiseRateLimits(body?.rateLimits)
+    if (!clean) return null
+    const id = accountIdOf(body.accountId)
+    apiAt[id] = t
+    if (!storeLimits(id, clean, t)) return null
+    return { type: 'session_status', limitsOnly: true, rateLimits: limits, rateLimitsByAccount: copyByAccount(), timestamp: t }
   }
 
   /**
@@ -195,6 +223,7 @@ export function createStatusStore({ staleMs = 120 * 60_000, now = () => Date.now
 
   return {
     ingest,
+    ingestLimits,
     expireStale,
     summary,
     get: id => statuses.get(id),
@@ -221,7 +250,7 @@ export function mountStatus(app, { requireToken, broadcast, staleMs, sweepMs = 6
     if (validationError) {
       return res.status(400).json({ error: validationError })
     }
-    broadcast(store.ingest(req.body))
+    broadcast(req.body.type === 'usage_limits' ? store.ingestLimits(req.body) : store.ingest(req.body))
     res.json({ ok: true })
   })
 

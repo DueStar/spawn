@@ -114,5 +114,7 @@ export interface ServerEvent {
   codexLimits?: CodexLimits
   totals?: MeterTotals
   removed?: boolean
+  /** session_status: only the usage limits changed (Claude's usage endpoint), no session */
+  limitsOnly?: boolean
   timestamp?: number
 }
