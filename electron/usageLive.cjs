@@ -94,10 +94,9 @@ function createUsageLive({ fetch = globalThis.fetch, readFile = (p) => require('
   }
 
   return {
+    /** every account at once (one waiting on another doubled the wait); one failing never stops the rest */
     async refresh(ids, { force = false } = {}) {
-      for (const id of ids) {
-        try { await one(id, force) } catch { /* one account never stops the next */ }
-      }
+      await Promise.all([...new Set(ids)].map(id => one(id, force).catch(() => {})))
     },
   }
 }
