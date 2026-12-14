@@ -294,6 +294,8 @@ const SURFACES = {
   dex: { view: 'dex', click: '.dex-grid .dex-cell.caught' },
   box: { view: 'box', click: '.box-grid .box-cell' },
   log: { view: 'today', ready: '.today' },
+  // 상점 (1.13.0): the shelves with the demo save's 별의모래
+  shop: { view: 'shop', ready: '.shop .shop-item' },
   // The board's own twelve rows (the viewer 7th), as the reference design shows them: practice rivals hidden
   rank: { view: 'rank', ready: '.rank-name', local: { 'spawn-rank-npc': '0' } },
   settings: { view: 'terminal', settings: true },
