@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   terminal: { scrollback: 5000, font: 'default' },
   today: { on: false, account: 'main', model: 'sonnet' },
   remote: { on: false, port: 47613 },
+  helpers: { order: 'random', only: 'all', noEvolve: true },
 }
 
 /** 업무 모드 on the page's root element (src/workMode.ts), for the CSS */
@@ -30,7 +31,8 @@ let current: AppSettings = bridge?.settings?.workModeAtLoad
   : DEFAULT_SETTINGS
 markWorkMode(current.app.workMode)
 const listeners = new Set<() => void>()
-const take = (s: AppSettings | null | undefined) => { if (s) { current = s; markWorkMode(s.app.workMode === true); listeners.forEach(l => l()) } }
+// a group the app's settings do not have yet (an older main process, a test bridge) at its defaults
+const take = (s: AppSettings | null | undefined) => { if (s) { current = { ...s, helpers: { ...DEFAULT_SETTINGS.helpers, ...s.helpers } }; markWorkMode(s.app.workMode === true); listeners.forEach(l => l()) } }
 
 if (bridge?.settings) {
   bridge.settings.get().then(take).catch(() => {})

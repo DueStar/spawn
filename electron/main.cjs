@@ -1743,6 +1743,7 @@ function registerTerminalIpc() {
   ipcMain.on('toast:open', guard((id) => openDexAt(Number(id))))
   // Kept for older pages; nothing calls it; always refused now that party is []
   ipcMain.handle('game:exchange', guard((o) => serverPost('/pokedex/exchange', { boxUid: String(o?.boxUid), partyUid: String(o?.partyUid) })))
+  ipcMain.handle('game:noEvolve', guard((arg) => serverPost('/pokedex/no-evolve', { uid: String(arg?.uid ?? '').slice(0, 40), on: arg?.on === true })))
   ipcMain.handle('game:arrange', guard((order) => serverPost('/pokedex/arrange', { order: Array.isArray(order) ? order.slice(0, 5000).map(String) : [] })))
   ipcMain.handle('game:release', guard((uid) => serverPost('/pokedex/release', { uid: String(uid) })))
   ipcMain.handle('game:buy', guard((p) => serverPost('/pokedex/buy', { item: String(p?.item ?? ''), arg: p?.arg && typeof p.arg === 'object' ? JSON.parse(JSON.stringify(p.arg)) : {} })))

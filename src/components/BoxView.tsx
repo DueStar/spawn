@@ -16,7 +16,7 @@ import { usePokedex, TIER_LABEL, NATURE_BY_ID, genderMark, sourceText, placeText
 import { PokeBall, SearchIcon } from './Icons'
 import { EggIcon } from './EggIcon'
 import { askFirst, dustRange, dustRangeOf, formatDust, itemArt, pickDuplicates, stageOf } from '../shop'
-import { SegmentedControl } from '@spawn-ui/react'
+import { SegmentedControl, Switch } from '@spawn-ui/react'
 
 type Sort = 'mine' | 'recent' | 'dex' | 'tier' | 'steps'
 /** The sort is remembered: an arranged box opens in its own order */
@@ -270,6 +270,12 @@ const BoxView: React.FC = () => {
                 <div className="wide"><span>{t('잡은 날')}</span><b>{new Date(picked.at).toLocaleDateString(locale())}</b></div>
               </div>
 
+              {HAS_NEXT.has(picked.dex) && (
+                <label className="box-noevo">
+                  <span className="box-noevo-text"><b>{t('진화하지 않기')}</b><small>{t('레벨은 오르지만 진화하지 않아요. 끄면 다음 레벨업 때 진화해요')}</small></span>
+                  <Switch label={t('진화하지 않기')} checked={!!picked.noEvolve} onCheckedChange={v => { void bridge?.game.noEvolve?.(picked.uid, v) }} />
+                </label>
+              )}
               <BoxActions working={isWorking} releasing={releasing} onRelease={release} dust={dustRange(tierOf(picked.dex), !!picked.shiny, levelOf(picked), stageFor(picked.dex))} onCancel={() => setReleasing(false)}
                 onStart={() => window.dispatchEvent(new CustomEvent('spawn:start-with', { detail: picked.uid }))} />
               {note && <p className="dex-fine">{note}</p>}

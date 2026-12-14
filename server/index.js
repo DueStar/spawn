@@ -26,6 +26,7 @@ import { mountRegistry, pidAlive } from './sessions.js'
 import { mountSprites } from './sprites.js'
 import { createPokedex, STEP_SPACING_MS } from './pokedex.js'
 import { createCloud, readHidePrompts } from './cloud.js'
+import { readHelperRules } from './helperRules.js'
 import { mountHealth, readVersion } from './health.js'
 import { readPort, readUiPort, readHost } from './config.js'
 import runtimeDirs from './runtime-dir.cjs'
@@ -787,6 +788,8 @@ const pokedex = createPokedex({
   // a working session with no tool call for a minute takes a thinking step
   stepSpacingMs: STEP_SPACING_MS,
   sessionOf: (sessionId) => sessions.get(sessionId),
+  // 설정 › 세션 › 서브에이전트 조력자 (the app passes its settings file; read when a helper is picked or grows)
+  helperRules: () => readHelperRules(process.env.SPAWN_SETTINGS_FILE || undefined),
 })
 setInterval(() => { try { pokedex.tick() } catch (err) { console.error('[pokedex] tick:', err.message) } }, 2000).unref()
 
@@ -852,6 +855,12 @@ app.post('/pokedex/arrange', requireToken, (req, res) => {
   const { order } = req.body ?? {}
   if (!Array.isArray(order) || order.length > 5000) return res.status(400).json({ ok: false, reason: 'bad-request' })
   res.json(pokedex.arrangeBox(order.map(u => String(u).slice(0, 40))))
+})
+// 진화하지 않기: a box Pokémon's switch (the desktop app sends it, with the token)
+app.post('/pokedex/no-evolve', requireToken, (req, res) => {
+  const { uid, on } = req.body ?? {}
+  if (typeof uid !== 'string' || typeof on !== 'boolean') return res.status(400).json({ ok: false, reason: 'bad-request' })
+  res.json(pokedex.setNoEvolve(uid.slice(0, 40), on))
 })
 // Let a box Pokémon go (the desktop app sends it, with the token)
 app.post('/pokedex/release', requireToken, (req, res) => {

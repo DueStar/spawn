@@ -299,6 +299,8 @@ const SURFACES = {
   // The board's own twelve rows (the viewer 7th), as the reference design shows them: practice rivals hidden
   rank: { view: 'rank', ready: '.rank-name', local: { 'spawn-rank-npc': '0' } },
   settings: { view: 'terminal', settings: true },
+  // 설정 › 세션: the subagent helper rules (1.13.5)
+  'settings-helpers': { view: 'terminal', settings: true, sizes: [[1440, 900]], ready: '.set-modal', open: async page => { const lang = await page.evaluate(() => (navigator.language.startsWith('ja') ? 'ja' : navigator.language.startsWith('en') ? 'en' : null)); await page.locator('.set-nav button', { hasText: new RegExp(`^${shown('세션', lang)}$`) }).click(); await page.evaluate(() => [...document.querySelectorAll('.set-modal h3')].find(h => /조력자|helpers|助っ人/.test(h.textContent))?.scrollIntoView({ block: 'start' })); await sleep(200) } },
   // The pickers and dialogs, opened by a click as a user would (window mode, the session view)
   deck: { page: 'deck', sizes: [[760, 560], [420, 700]], shot: { deckIds: ['t1', 't2'] } },
   'deck-chat': { page: 'deck', chat: 'chat', sizes: [[900, 640]], shot: { deckMode: 'chat', deckIds: ['t1', 't2'] }, ready: '.deck-tile .chat .chat-row' },

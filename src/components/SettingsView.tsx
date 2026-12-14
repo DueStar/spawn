@@ -222,6 +222,14 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             <Toggle label={t('시작할 때 세션 다시 열기')} hint={t('앱을 닫을 때 열려 있던 세션을 다음에 켤 때 이어서 열어요')} on={s.session.restoreOnStart} onChange={v => set('session', { restoreOnStart: v })} />
             {/* 작업 폴더 정리 (electron/worktree.cjs): spawn's worktrees, removed one at a time, never forced */}
             <WorktreeSection />
+            {/* 서브에이전트 조력자 (server/helperRules.js): the box Pokémon that works a subagent */}
+            {!s.app.workMode && <>
+              <h3>{t('서브에이전트 조력자')}</h3>
+              <p className="set-lead">{t('서브에이전트가 일할 때 박스에서 쉬고 있는 포켓몬이 한 마리씩 도와요. 맞는 포켓몬이 없으면 세션 포켓몬이 대신 일해요.')}</p>
+              <Choice label={t('먼저 보낼 포켓몬')} value={s.helpers.order} options={[['random', t('무작위')], ['high', t('레벨 높은 순')], ['low', t('레벨 낮은 순')]]} onChange={v => set('helpers', { order: v })} />
+              <Choice label={t('보낼 수 있는 포켓몬')} value={s.helpers.only} options={[['all', t('전부')], ['final', t('최종 진화체만')], ['unevolved', t('진화 전만')]]} onChange={v => set('helpers', { only: v })} />
+              <Toggle label={t('돕는 동안 진화하지 않기')} hint={t('레벨은 오르지만 진화는 하지 않아요. 박스 상세의 진화하지 않기와 따로 적용돼요')} on={s.helpers.noEvolve} onChange={v => set('helpers', { noEvolve: v })} />
+            </>}
             {/* The chat view (a preview): only behind the features.json switch (src/features.ts) */}
             {CHAT_VIEW && <Toggle label={t('채팅으로 보기')} hint={t('Claude Code 세션을 대화처럼 볼 수 있어요. 터미널은 그대로 돌아가고, 세션 머리의 채팅 · 터미널로 바꿔 봐요. 켠 뒤에 여는 세션부터 돼요')} on={s.session.chatView} onChange={v => set('session', { chatView: v })} />}
             {CHAT_VIEW && <Toggle label={t('링크 미리보기 (채팅)')} hint={t('채팅에 나온 링크의 제목과 그림을 가져와 보여 줘요. 가져올 때 링크 주소 전체가 그 사이트로 가서, 누군가 그 링크를 열었다는 것도 알려져요. 물음표나 긴 값이 붙은 주소, 내 PC나 사내망 주소는 가져오지 않아요')} on={s.session.linkPreviews} disabled={!s.session.chatView} onChange={v => set('session', { linkPreviews: v })} />}

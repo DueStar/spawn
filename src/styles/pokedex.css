@@ -370,6 +370,11 @@
   border: 0; background: none; color: var(--ink-3); font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
 }
 .box-close:hover { color: var(--ink); background: var(--hover); }
+/* 진화하지 않기 (the box's switch): a settings-style row above the actions */
+.box-noevo { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-s); cursor: pointer; }
+.box-noevo-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.box-noevo b { font-size: var(--t-ui); font-weight: var(--w-name); color: var(--ink); }
+.box-noevo small { font-size: var(--t-meta); color: var(--ink-3); }
 .box-actions { display: flex; gap: 8px; margin-top: 12px; }
 .box-act { flex: 1; font: inherit; font-size: var(--t-ui); font-weight: var(--w-name); padding: 7px 0; border-radius: var(--r-s); border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
 .box-act:hover { background: var(--hover); border-color: var(--line-hover); }

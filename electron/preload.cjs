@@ -223,6 +223,7 @@ contextBridge.exposeInMainWorld('spawn', {
     // Kept for older pages; nothing calls it; always refused now that party is []
     exchange: (boxUid, partyUid) => ipcRenderer.invoke('game:exchange', { boxUid, partyUid }),
     arrange: (order) => ipcRenderer.invoke('game:arrange', order),
+    noEvolve: (uid, on) => ipcRenderer.invoke('game:noEvolve', { uid, on }),
     swap: (sessionId, uid) => ipcRenderer.invoke('game:swap', { sessionId, uid }),
   },
   update: {

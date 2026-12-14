@@ -32,6 +32,7 @@ import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs'
 import { randomUUID } from 'crypto'
 import { dustBalance, rollDust, stageOf, DUST_UNIT, rollRange, PRICES, EGG_STEPS, EVO_ITEMS, EVO_PRICE, evoItemsFor, ITEM_ONLY, WALK_DUST_ODDS, WALK_DUST, FLEE_DUST } from './shop.js'
 import { knownMoves, remindable, battleData } from './moves.js'
+import { HELPER_RULES } from './helperRules.js'
 
 /**
  * The starters a new trainer's first partner is drawn from: the first form of every
@@ -338,7 +339,7 @@ function emptyState() {
   }
 }
 
-export function createPokedex({ file, species, natures = [], balls = [], stepSpacingMs = 0, sessionOf = () => null, broadcast, isActive = () => true, onChange = () => {}, now = () => Date.now(), random = Math.random, stepSaveMs = 30_000, battle = null }) {
+export function createPokedex({ file, species, natures = [], balls = [], stepSpacingMs = 0, sessionOf = () => null, broadcast, isActive = () => true, onChange = () => {}, now = () => Date.now(), random = Math.random, stepSaveMs = 30_000, battle = null, helperRules = () => HELPER_RULES }) {
   // level-up moves and move names (server/battle-data.json): what a Pokémon knows, for the move evolutions
   const moveData = () => battle ?? battleData()
   const byId = new Map(species.map(s => [s.id, s]))
@@ -535,9 +536,13 @@ ${agentId}`
     if (have && state.mons[have.uid]) { have.lastAt = now(); return { uid: have.uid, isNew: false } }
     const busy = busyUids()
     const out = helpingUids()
-    const free = state.box.filter(u => state.mons[u] && !busy.has(u) && !out.has(u))
+    const rules = helperRules()
+    const fits = (m) => rules.only === 'final' ? isFinal(m.dex) : rules.only === 'unevolved' ? !isFinal(m.dex) : true
+    const free = state.box.filter(u => state.mons[u] && !busy.has(u) && !out.has(u) && fits(state.mons[u]))
     if (!free.length) return { uid: null, isNew: false }
-    const uid = free[Math.floor(random() * free.length)]
+    // 설정 › 서브에이전트 조력자: level high or low first (the box's order among equals), else at random
+    const uid = rules.order === 'random' ? free[Math.floor(random() * free.length)]
+      : free.reduce((best, u) => { const d = levelOf(state.mons[u]) - levelOf(state.mons[best]); return (rules.order === 'high' ? d > 0 : d < 0) ? u : best })
     helpers.set(key, { uid, sessionId, lastAt: now() })
     return { uid, isNew: true }
   }
@@ -949,7 +954,8 @@ ${agentId}`
     mon.steps += 1
     warmEggs()
     // Evolution comes with a level-up, at the games' level for it
-    if (grown) {
+    // (not while helping a subagent when 설정 › 서브에이전트 조력자 says so)
+    if (grown && !(workKey !== sessionId && helperRules().noEvolve)) {
       const evo = evolveIfDue(sessionId, mon, { terrain: terrainFor(tool).name, night: isNight(now()) })
       if (evo) { publish(grown); grown = evo }
     }
@@ -1117,8 +1123,10 @@ ${agentId}`
    * stone, trade and friendship evolutions get 30 / 40) the Pokémon has reached.
    * A branch (Eevee) picks one of the forms it qualifies for.
    */
-  function evolveIfDue(sessionId, mon, where = {}) {
+  /** `asked`: the trainer's own evolving item (the 평온의방울), which a Pokémon's 진화하지 않기 does not stop */
+  function evolveIfDue(sessionId, mon, where = {}, asked = false) {
     if (isFinal(mon.dex)) return null
+    if (mon.noEvolve && !asked) return null
     const next = evolutionFor(mon, where)
     if (!next) return null
     return evolveTo(sessionId, mon, next)
@@ -1297,6 +1305,17 @@ ${agentId}`
   }
 
   /** The trainer's own box order: `order` holds exactly the box's Pokémon, each once */
+  /** 진화하지 않기 (the box's switch, the Everstone's way): it levels up without evolving until switched off */
+  function setNoEvolve(uid, on) {
+    const mon = state.mons[uid]
+    if (!mon) return { ok: false, reason: 'unknown-pokemon' }
+    if (on) mon.noEvolve = true
+    else delete mon.noEvolve
+    save()
+    publish(null)
+    return { ok: true }
+  }
+
   function arrangeBox(order) {
     if (!Array.isArray(order) || order.length !== state.box.length) return { ok: false, reason: 'bad-request' }
     const have = new Set(state.box)
@@ -1400,7 +1419,7 @@ ${agentId}`
       // friendship maxed: a friendship evolution happens now
       if (!mon) { const uids = boxWhere(friendWaits); return uids.length ? { ok: false, reason: 'pick-mon', uids } : { ok: false, reason: 'no-one' } }
       if (!friendWaits(mon)) return { ok: false, reason: 'cannot-evolve' }
-      apply = () => { mon.friend = true; return evolveIfDue(null, mon, { night: isNight(now()) }) }
+      apply = () => { mon.friend = true; return evolveIfDue(null, mon, { night: isNight(now()) }, true) }
     } else if (item === 'heartScale') {
       // 기술 떠올리기: a move it can learn by level (or one its evolution needs) kept among its four
       if (!mon) return { ok: false, reason: 'unknown-pokemon' }
@@ -1548,5 +1567,5 @@ ${agentId}`
     return true
   }
 
-  return { _warmEggs: warmEggs, noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, publicState, exportState, importState, flush, _state: () => state }
+  return { _warmEggs: warmEggs, noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, setNoEvolve, publicState, exportState, importState, flush, _state: () => state }
 }

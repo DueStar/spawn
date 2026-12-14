@@ -42,6 +42,8 @@ const DEFAULTS = Object.freeze({
   today: { on: false, account: 'main', model: 'sonnet' },
   // 폰에서 쓰기 (electron/remoteServer.cjs): off by default; a loopback server on this port (Tailscale serve reaches it)
   remote: { on: false, port: 47613 },
+  // 서브에이전트 조력자 (server/helperRules.js, which reads this file): who goes first, who may go, no evolving while helping
+  helpers: { order: 'random', only: 'all', noEvolve: true },
 })
 
 const isTime = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
@@ -59,6 +61,8 @@ const CHECKS = {
   'terminal.font': (v) => TERMINAL_FONTS.includes(v),
   'today.account': (v) => v === 'main' || /^[0-9a-f]{8}$/.test(v),
   'today.model': (v) => ['sonnet', 'opus', 'haiku'].includes(v),
+  'helpers.order': (v) => ['random', 'high', 'low'].includes(v),
+  'helpers.only': (v) => ['all', 'final', 'unevolved'].includes(v),
   'remote.port': (v) => Number.isInteger(v) && v >= 1024 && v <= 65535,
 }
 

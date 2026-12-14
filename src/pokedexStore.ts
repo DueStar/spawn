@@ -62,6 +62,8 @@ export interface CaughtInfo {
 /** One Pokémon the trainer owns */
 export interface Mon {
   uid: string
+  /** 진화하지 않기: levels up without evolving */
+  noEvolve?: boolean
   dex: number
   steps: number
   evos: number

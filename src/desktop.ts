@@ -266,6 +266,8 @@ interface spawnBridge {
     exchange(boxUid: string, partyUid: string): Promise<{ ok: boolean; reason?: string }>
     /** The box in the trainer's own order (every box Pokémon, each once) */
     arrange(order: string[]): Promise<{ ok: boolean; reason?: string }>
+    /** 진화하지 않기: levels up without evolving until switched off (server/pokedex.js setNoEvolve) */
+    noEvolve?(uid: string, on: boolean): Promise<{ ok: boolean; reason?: string }>
     swap(sessionId: string, uid: string): Promise<{ ok: boolean; reason?: string }>
   }
   update: {
@@ -371,6 +373,8 @@ export interface AppSettings {
   today: { on: boolean; account: string; model: 'sonnet' | 'opus' | 'haiku' }
   /** 폰에서 쓰기 (electron/remoteServer.cjs) */
   remote: { on: boolean; port: number }
+  /** 서브에이전트 조력자 (server/helperRules.js) */
+  helpers: { order: 'random' | 'high' | 'low'; only: 'all' | 'final' | 'unevolved'; noEvolve: boolean }
 }
 /** The terminal font choices (their font stacks: src/termFont.ts) */
 export type TerminalFont = 'default' | 'consolas' | 'cascadia' | 'd2coding'
