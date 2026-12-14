@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.13.2
+- 왼쪽 5시간·주간 사용량이 Claude의 `/usage`와 같은 곳에서 바로 와요. 앱을 켤 때, 창으로 돌아올 때, 답이 끝날 때마다, 세션이 도는 동안 30초마다 맞춰져서 늦지 않고 `/usage`와 같은 숫자예요(Windows; macOS는 전처럼 답이 끝날 때).
+- 리셋 무렵 사용량이 불러오는 중 모양으로 바뀌던 것을 고쳤어요. 한 번 받은 숫자는 계속 보여요.
+- 세션 줄도 spawn 디자인 시스템 부품으로 바꿨어요. 보이는 모습과 동작은 그대로예요.
+
 ### 1.13.1
 - 여러 개 고르는 질문 카드에서 직접 입력을 빈 칸부터 쓰기 시작하면 체크가 풀려요(그 뒤에 체크하면 쓴 글과 같이 보내요). 질문이 하나뿐인 카드에 질문이 두 번 나오던 것도 고쳤어요.
 - 세션 머리에 `원격` 알약이 생겼어요. 그 세션의 Remote Control이 켜져 있는지 보여 주고, 눌러서 켜고 끌 수 있어요.
@@ -651,6 +656,11 @@
 
 ## spawn (English)
 
+### 1.13.2
+- The 5-hour and weekly usage on the left now comes from where Claude's `/usage` reads it: on start, when you come back to the window, after each answer and every 30 s while a session runs, so it is no longer late and shows the same numbers as `/usage` (Windows; on macOS it still updates when an answer finishes).
+- Around a reset the usage no longer turns into its loading look: numbers once heard stay.
+- The session rows are now built from spawn's design system parts too. They look and work as before.
+
 ### 1.13.1
 - In a multi-select question card, starting your own answer from an empty field lets go of the ticks (tick again afterwards and both are sent). A card with a single question no longer shows it twice.
 - A `Remote` pill in the session header shows whether the session's Remote Control is on, and turns it on or off.
@@ -1159,6 +1169,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.2
+- 左の5時間・週間の使用量がClaudeの`/usage`と同じところから直接届きます。起動時、ウィンドウに戻ったとき、回答が終わるたび、セッション実行中は30秒ごとに合わせるので遅れず、`/usage`と同じ数字です（Windows。macOSは従来どおり回答が終わったとき）。
+- リセットの頃に使用量が読み込み中の表示に変わっていたのを直しました。一度届いた数字は表示され続けます。
+- セッション行もspawnのデザインシステム部品に置き換えました。見た目と動きは同じです。
 
 ### 1.13.1
 - 複数選択の質問カードで、自由入力を空の欄から書き始めるとチェックが外れます（その後チェックすると書いた内容と一緒に送ります）。質問が1つだけのカードで質問が2回出ていたのも直しました。
