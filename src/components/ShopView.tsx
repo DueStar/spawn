@@ -9,7 +9,7 @@ import { t, useLang, josa, nameOf, typeName } from '../i18n'
 import { usePokedex, levelOf, ballName, BALLS, type Mon } from '../pokedexStore'
 import { POKEMON, pokemonById, iconUrl } from '../theme'
 import { bridge, type RemindMove } from '../desktop'
-import { EVO_ITEMS, EVO_PRICE, ITEM_NAME, PRICES, formatDust } from '../shop'
+import { EVO_ITEMS, EVO_PRICE, ITEM_NAME, PRICES, formatDust, itemArt } from '../shop'
 import { Dialog, PICKER_PAGE } from './PartyPickers'
 import { PokeBall } from './Icons'
 import { EggIcon, type EggKind } from './EggIcon'
@@ -83,14 +83,14 @@ const Art: React.FC<{ p: Product }> = ({ p }) => {
     <span className="shop-icon" aria-hidden="true">
       {'egg' in a ? <EggIcon kind={a.egg} type={a.type} size={22} />
         : 'ball' in a ? <PokeBall ball={a.ball} size={20} />
-        : 'lure' in a ? <img src="/sprites/items/honey.png" alt="" draggable={false} />
-        : <img src={`/sprites/items/${a.item}.png`} alt="" draggable={false} />}
+        : 'lure' in a ? <img src={itemArt('honey')} alt="" draggable={false} />
+        : <img src={itemArt(a.item)} alt="" draggable={false} />}
     </span>
   )
 }
 
 const Dust: React.FC<{ n: number }> = ({ n }) => (
-  <span className="shop-dust" title={n.toLocaleString()}><img src="/sprites/items/stardust.png" alt="" draggable={false} />{formatDust(n)}</span>
+  <span className="shop-dust" title={n.toLocaleString()}><img src={itemArt('stardust')} alt="" draggable={false} />{formatDust(n)}</span>
 )
 
 /** Box Pokémon to pick from (a search, a page at a time) */

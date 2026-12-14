@@ -108,3 +108,6 @@ export function formatDust(n: number): string {
   const shown = v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)
   return `${sign}${shown}${u}`
 }
+
+/** An item's picture (server/sprites.js ITEM_ART); `v` asks anew whenever the art changes (the server caches a day) */
+export const itemArt = (name: string) => `/sprites/items/${name}.png?v=sv`

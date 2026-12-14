@@ -37,4 +37,16 @@ describe('the shop\'s pictures', () => {
     for (const n of [...names, 'stardust']) expect(ITEM_ART).toHaveProperty(n)
     expect((await import('node:fs')).existsSync(require('node:path').join(__dirname, '../public/sprites/items'))).toBe(false)
   })
+  it('the Scarlet/Violet art where it exists (as the Pokémon icons), smooth stand-ins for the rest; a new cache, the page asks anew', async () => {
+    const { ITEM_ART, ITEM_CACHE } = await import('../server/sprites.js')
+    const SV = 'https://www.serebii.net/itemdex/sprites/sv/'
+    for (const n of ['rare-candy', 'fire-stone', 'stardust', 'honey', 'prison-bottle', 'gimmighoul-coin']) expect(ITEM_ART[n]).toBe(`${SV}${n.replace(/-/g, '')}.png`)
+    expect(ITEM_ART['meltan-candy']).toBe(`${SV}exp.candyl.png`)
+    expect(ITEM_ART['eon-flute']).toBe('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-world/blue-flute.png')
+    expect(ITEM_ART['heart-scale']).toBe('https://www.serebii.net/itemdex/sprites/pgl/heartscale.png')
+    for (const url of Object.values(ITEM_ART) as string[]) expect(url).toMatch(/^https:\/\/(www\.serebii\.net|raw\.githubusercontent\.com)\//)
+    expect(ITEM_CACHE).toBe('items-sv')
+    const shop = (await import('node:fs')).readFileSync(require('node:path').join(__dirname, '../src/components/ShopView.tsx'), 'utf8')
+    expect(shop).not.toMatch(/sprites\/items\/[^'"`]*\.png['"`]/)
+  })
 })

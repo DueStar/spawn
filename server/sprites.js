@@ -37,26 +37,51 @@ const PARALLEL = 6
 const BALL_ID = /^[a-z]+-ball$/
 const BALL_SOURCE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items'
 /**
- * The shop's items (src/components/ShopView.tsx): the games' own item art — the Dream World drawing where the item
- * has one, else its bag icon (the newer items have only that). Fetched on first use, trimmed and fitted to ITEM_SIZE
- * so every item shows at one size, kept on this PC; never in the repository (Nintendo's art).
+ * The shop's items (src/components/ShopView.tsx): the Scarlet/Violet item art (the same games as the Pokémon's box
+ * icons, server/sprites.js /icon), smooth stand-ins where those games have none: the PGL Heart Scale, the Dream World
+ * Blue Flute for the Eon Flute, the Exp. Candy L for the Meltan Candy, the bag art of the Leader's Crest. Fetched on
+ * first use, trimmed and fitted to ITEM_SIZE so every item shows at one size, kept on this PC (in ITEM_CACHE: a new
+ * folder when the art changes, so an old picture is never served); never in the repository (Nintendo's art).
  */
+const SV_ITEMS = 'https://www.serebii.net/itemdex/sprites/sv'
+export const ITEM_CACHE = 'items-sv'
 export const ITEM_ART = {
-  'rare-candy': 'dream-world/rare-candy', 'honey': 'dream-world/honey', 'star-piece': 'dream-world/star-piece',
-  'stardust': 'dream-world/stardust', 'fire-stone': 'dream-world/fire-stone',
-  'water-stone': 'dream-world/water-stone', 'thunder-stone': 'dream-world/thunder-stone',
-  'leaf-stone': 'dream-world/leaf-stone', 'moon-stone': 'dream-world/moon-stone',
-  'sun-stone': 'dream-world/sun-stone', 'shiny-stone': 'dream-world/shiny-stone',
-  'dusk-stone': 'dream-world/dusk-stone', 'dawn-stone': 'dream-world/dawn-stone',
-  'oval-stone': 'dream-world/oval-stone', 'razor-claw': 'dream-world/razor-claw',
-  'razor-fang': 'dream-world/razor-fang', 'soothe-bell': 'dream-world/soothe-bell',
-  'heart-scale': 'dream-world/heart-scale',
-  'ice-stone': 'ice-stone', 'sweet-apple': 'sweet-apple', 'tart-apple': 'tart-apple', 'syrupy-apple': 'syrupy-apple',
-  'cracked-pot': 'cracked-pot', 'unremarkable-teacup': 'unremarkable-teacup', 'black-augurite': 'black-augurite',
-  'peat-block': 'peat-block', 'auspicious-armor': 'auspicious-armor', 'malicious-armor': 'malicious-armor',
-  'metal-alloy': 'metal-alloy', 'leaders-crest': 'leaders-crest', 'meltan-candy': 'meltan-candy',
-  'gimmighoul-coin': 'gimmighoul-coin', 'scroll-of-darkness': 'scroll-of-darkness',
-  'scroll-of-waters': 'scroll-of-waters', 'eon-flute': 'eon-flute', 'prison-bottle': 'prison-bottle',
+  'rare-candy': `${SV_ITEMS}/rarecandy.png`,
+  'honey': `${SV_ITEMS}/honey.png`,
+  'star-piece': `${SV_ITEMS}/starpiece.png`,
+  'stardust': `${SV_ITEMS}/stardust.png`,
+  'fire-stone': `${SV_ITEMS}/firestone.png`,
+  'water-stone': `${SV_ITEMS}/waterstone.png`,
+  'thunder-stone': `${SV_ITEMS}/thunderstone.png`,
+  'leaf-stone': `${SV_ITEMS}/leafstone.png`,
+  'moon-stone': `${SV_ITEMS}/moonstone.png`,
+  'sun-stone': `${SV_ITEMS}/sunstone.png`,
+  'shiny-stone': `${SV_ITEMS}/shinystone.png`,
+  'dusk-stone': `${SV_ITEMS}/duskstone.png`,
+  'dawn-stone': `${SV_ITEMS}/dawnstone.png`,
+  'oval-stone': `${SV_ITEMS}/ovalstone.png`,
+  'razor-claw': `${SV_ITEMS}/razorclaw.png`,
+  'razor-fang': `${SV_ITEMS}/razorfang.png`,
+  'soothe-bell': `${SV_ITEMS}/soothebell.png`,
+  'heart-scale': 'https://www.serebii.net/itemdex/sprites/pgl/heartscale.png',
+  'ice-stone': `${SV_ITEMS}/icestone.png`,
+  'sweet-apple': `${SV_ITEMS}/sweetapple.png`,
+  'tart-apple': `${SV_ITEMS}/tartapple.png`,
+  'syrupy-apple': `${SV_ITEMS}/syrupyapple.png`,
+  'cracked-pot': `${SV_ITEMS}/crackedpot.png`,
+  'unremarkable-teacup': `${SV_ITEMS}/unremarkableteacup.png`,
+  'black-augurite': `${SV_ITEMS}/blackaugurite.png`,
+  'peat-block': `${SV_ITEMS}/peatblock.png`,
+  'auspicious-armor': `${SV_ITEMS}/auspiciousarmor.png`,
+  'malicious-armor': `${SV_ITEMS}/maliciousarmor.png`,
+  'metal-alloy': `${SV_ITEMS}/metalalloy.png`,
+  'leaders-crest': `${BALL_SOURCE}/leaders-crest.png`,
+  'meltan-candy': `${SV_ITEMS}/exp.candyl.png`,
+  'gimmighoul-coin': `${SV_ITEMS}/gimmighoulcoin.png`,
+  'scroll-of-darkness': `${SV_ITEMS}/scrollofdarkness.png`,
+  'scroll-of-waters': `${SV_ITEMS}/scrollofwaters.png`,
+  'eon-flute': `${BALL_SOURCE}/dream-world/blue-flute.png`,
+  'prison-bottle': `${SV_ITEMS}/prisonbottle.png`,
 }
 const ITEM_SIZE = 96
 
@@ -182,12 +207,12 @@ export function mountSprites(app, { runtimeDir, uiDir, fetchImpl = fetch }) {
   }
 
   async function obtainItem(name) {
-    const file = join(cacheDir, 'items', `${name}.png`)
+    const file = join(cacheDir, ITEM_CACHE, `${name}.png`)
     if (existsSync(file)) return file
-    const res = await fetchImpl(`${BALL_SOURCE}/${ITEM_ART[name]}.png`)
+    const res = await fetchImpl(ITEM_ART[name])
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const png = fitPng(Buffer.from(await res.arrayBuffer()), ITEM_SIZE)
-    mkdirSync(join(cacheDir, 'items'), { recursive: true })
+    mkdirSync(join(cacheDir, ITEM_CACHE), { recursive: true })
     writeFileSync(file, png)
     return file
   }
