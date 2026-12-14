@@ -4,14 +4,14 @@
  */
 import type { Tier } from './pokedexStore'
 
-export const DUST: Record<Tier, [number, number]> = { common: [10, 30], rare: [30, 60], sub: [100, 200], legendary: [300, 500], mythical: [500, 800] }
+export const DUST: Record<Tier, [number, number]> = { common: [100, 300], rare: [300, 600], sub: [1000, 2000], legendary: [3000, 5000], mythical: [5000, 8000] }
 export const SHINY_DUST = 10
 export const PRICES = {
-  candy: 100, sootheBell: 500, heartScale: 300, ball: 200, sparkle: 2000, lure: 300,
-  eggRandom: 400, eggType: 700, eggCommon: 500, eggRare: 1000,
-  flute: 4000, ring: 15000, gift: 30000,
+  candy: 1000, sootheBell: 5000, heartScale: 3000, ball: 2000, sparkle: 20000, lure: 3000,
+  eggRandom: 4000, eggType: 7000, eggCommon: 5000, eggRare: 10000,
+  flute: 40000, ring: 150000, gift: 300000,
 } as const
-export const EVO_PRICE = { stone: 300, tool: 500, special: 1000 } as const
+export const EVO_PRICE = { stone: 3000, tool: 5000, special: 10000 } as const
 export type EvoKind = keyof typeof EVO_PRICE
 /** The evolution items sold (server/shop.js EVO_ITEMS, kept equal by tests/shop-client.test.ts), with their names */
 export const EVO_ITEMS: Record<string, { kind: EvoKind; name: string }> = {
@@ -34,16 +34,40 @@ export const EVO_ITEMS: Record<string, { kind: EvoKind; name: string }> = {
 
 export const EGG_STEPS = { common: 150, rare: 300 } as const
 
-export function dustRange(tier: Tier, shiny: boolean): [number, number] {
+/** 별의모래 came in ×10 units from 1.13.3 (ledger entries with `u: 10`; older ones count ×10) */
+export const DUST_UNIT = 10
+/** a release leaves more the later its stage: first, second, third */
+export const STAGE_DUST = [1, 1.25, 1.5]
+
+/**
+ * A species' evolution stage, 1 to 3: its depth in the line. One that evolves from nothing and into nothing counts as
+ * second (the owner: "진화가 없는 포켓몬은 기본적으로 2단계로"); an unknown one as first.
+ */
+export function stageOf(id: number, lookup: (id: number) => { from: number | null; next: boolean } | undefined): number {
+  const me = lookup(id)
+  if (!me) return 1
+  let depth = 1
+  const seen = new Set([id])
+  for (let cur = me; cur && cur.from != null && !seen.has(cur.from) && depth < 3;) { seen.add(cur.from); depth++; cur = lookup(cur.from) }
+  return depth === 1 && !me.next ? 2 : depth
+}
+
+/** × (1 + level/50) × the stage's: Lv.5 ×1.1, Lv.50 ×2, Lv.100 ×3; no level given: ×1 */
+export function dustFactor(level: number | undefined, stage = 1): number {
+  const lv = typeof level === 'number' && Number.isFinite(level) ? 1 + Math.max(1, Math.min(100, level)) / 50 : 1
+  return lv * (STAGE_DUST[stage - 1] ?? 1)
+}
+
+export function dustRange(tier: Tier, shiny: boolean, level?: number, stage = 1): [number, number] {
   const [lo, hi] = DUST[tier] ?? DUST.common
-  const k = shiny ? SHINY_DUST : 1
-  return [lo * k, hi * k]
+  const k = (shiny ? SHINY_DUST : 1) * dustFactor(level, stage)
+  return [Math.round(lo * k), Math.round(hi * k)]
 }
 
 /** The range several releases leave, summed */
-export function dustRangeOf(list: { tier: Tier; shiny: boolean }[]): [number, number] {
+export function dustRangeOf(list: { tier: Tier; shiny: boolean; level?: number; stage?: number }[]): [number, number] {
   let lo = 0, hi = 0
-  for (const m of list) { const [a, b] = dustRange(m.tier, m.shiny); lo += a; hi += b }
+  for (const m of list) { const [a, b] = dustRange(m.tier, m.shiny, m.level, m.stage); lo += a; hi += b }
   return [lo, hi]
 }
 
@@ -72,4 +96,15 @@ export const ITEM_NAME: Record<string, string> = {
   candy: '이상한사탕', sootheBell: '평온의방울', heartScale: '하트비늘', ball: '볼 고르기', lure: '만남파워', sparkle: '반짝파워',
   evo: '진화 아이템', eggRandom: '무작위 알', eggType: '타입 알', eggCommon: '일반 알', eggRare: '희귀 알',
   flute: '무한의피리', ring: '굴레의항아리', gift: '이상한소포',
+}
+
+/** 별의모래 short: as is under 1,000, then 1.2k, 30k, 1.2M (cut, never rounded up: never more than there is) */
+export function formatDust(n: number): string {
+  const sign = n < 0 ? '-' : ''
+  const a = Math.abs(Math.trunc(n))
+  if (a < 1000) return sign + a
+  const [d, u] = a < 1_000_000 ? [1000, 'k'] : [1_000_000, 'M']
+  const v = a / d
+  const shown = v < 10 ? Math.floor(v * 10) / 10 : Math.floor(v)
+  return `${sign}${shown}${u}`
 }

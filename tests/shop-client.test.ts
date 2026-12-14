@@ -12,8 +12,8 @@ describe('the page\'s 별의모래 table', () => {
     expect(Object.fromEntries(Object.entries(EVO_ITEMS).map(([k, v]) => [k, v.kind]))).toEqual(server.EVO_ITEMS)
   })
   it('sums the range of several', () => {
-    expect(dustRange('sub', false)).toEqual([100, 200])
-    expect(dustRangeOf([{ tier: 'common', shiny: false }, { tier: 'rare', shiny: true }])).toEqual([310, 630])
+    expect(dustRange('sub', false)).toEqual([1000, 2000])
+    expect(dustRangeOf([{ tier: 'common', shiny: false }, { tier: 'rare', shiny: true }])).toEqual([3100, 6300])
   })
   it('겹친 포켓몬 고르기 keeps the best of each species and never picks working, shiny or legendary ones', () => {
     const m = (uid: string, dex: number, level: number, extra: Partial<{ shiny: boolean; tier: any; steps: number }> = {}) =>

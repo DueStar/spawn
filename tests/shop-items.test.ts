@@ -34,7 +34,7 @@ function setup(rand: () => number = () => 0.5) {
   dex.publicState(); (dex as any)._state().attendedOn = '2026-12-11'
   const st = (dex as any)._state()
   const put = (uid: string, d: number, extra = {}) => { st.mons[uid] = { uid, dex: d, steps: 0, evos: 0, shiny: false, how: 'wild', place: 'x', at: 1, metLevel: 5, workMs: 0, ...extra }; st.box.push(uid) }
-  const give = (n: number) => st.dust.push({ id: `g${st.dust.length}`, n, why: 'test', at: 0 })
+  const give = (n: number) => st.dust.push({ id: `g${st.dust.length}`, n: n * 10, u: 10, why: 'test', at: 0 }) // (in the old units: ×10)
   return { dex, st, put, give, tick: (ms: number) => { t += ms } }
 }
 
@@ -43,7 +43,7 @@ describe('도움 아이템', () => {
     const { dex, put, give } = setup()
     put('a', 10); give(99)
     expect(dex.buy('candy', { uid: 'a' })).toEqual({ ok: false, reason: 'short' })
-    expect(dex.publicState().dust.balance).toBe(99)
+    expect(dex.publicState().dust.balance).toBe(990)
   })
   it('이상한사탕: one level up, 100 spent, evolves when that level is its evolution level', () => {
     const { dex, st, put, give } = setup()
@@ -51,11 +51,11 @@ describe('도움 아이템', () => {
     const r = dex.buy('candy', { uid: 'a' })
     expect(r.ok).toBe(true)
     expect(st.mons.a.dex).toBe(11) // level 7: 캐터피 → 단데기
-    expect(dex.publicState().dust.balance).toBe(150)
+    expect(dex.publicState().dust.balance).toBe(1500)
     put('b', 16, { metLevel: 100 })
     expect(dex.buy('candy', { uid: 'b' })).toEqual({ ok: false, reason: 'max-level' })
     expect(dex.buy('candy', { uid: 'zzz' })).toEqual({ ok: false, reason: 'unknown-pokemon' })
-    expect(dex.publicState().dust.balance).toBe(150)
+    expect(dex.publicState().dust.balance).toBe(1500)
   })
   it('진화 아이템: only the Pokémon its item evolves; asks for the Pokémon, then the form; refused before paying', () => {
     const { dex, st, put, give } = setup()
@@ -65,11 +65,11 @@ describe('도움 아이템', () => {
     expect(dex.buy('evo', { item: 'water-stone', uid: 'a' })).toEqual({ ok: false, reason: 'cannot-evolve' })
     expect(dex.buy('evo', { item: 'moon-stone' })).toEqual({ ok: false, reason: 'pick-mon', uids: ['n'] })
     expect(dex.buy('evo', { item: 'dusk-stone' })).toEqual({ ok: false, reason: 'no-one' })
-    expect(dex.publicState().dust.balance).toBe(1000)
+    expect(dex.publicState().dust.balance).toBe(10000)
     expect(dex.publicState().shopCan.evo).toMatchObject({ 'water-stone': 1, 'thunder-stone': 1, 'fire-stone': 1, 'moon-stone': 1 })
     expect(dex.buy('evo', { item: 'thunder-stone', uid: 'e' }).ok).toBe(true)
     expect(st.mons.e.dex).toBe(135)
-    expect(dex.publicState().dust.balance).toBe(700)
+    expect(dex.publicState().dust.balance).toBe(7000)
     // a branch by one item asks which form
     expect(dex.buy('evo', { item: 'moon-stone', uid: 'n' })).toMatchObject({ ok: false, reason: 'pick', options: [31, 32] })
     expect(dex.buy('evo', { item: 'moon-stone', uid: 'n', to: 32 }).ok).toBe(true)
@@ -141,11 +141,11 @@ describe('도움 아이템', () => {
     dex.buy('sparkle', {})
     const buys = st.dust.filter((e: any) => e.n < 0)
     expect(buys).toHaveLength(1)
-    expect(buys[0]).toMatchObject({ n: -2000, why: 'sparkle' })
+    expect(buys[0]).toMatchObject({ n: -20000, u: 10, why: 'sparkle' })
     const local = dex.exportState()
     const remote = { ...JSON.parse(JSON.stringify(local)), shopFx: { sparkle: 3 } }
     const m = mergeGames(local, remote)
-    expect(dustBalance(m.dust)).toBe(1000)
+    expect(dustBalance(m.dust)).toBe(10000)
     expect(m.shopFx).toEqual(local.shopFx)
   })
 })

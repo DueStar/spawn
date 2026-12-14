@@ -6,20 +6,20 @@
  */
 
 /** 별의모래 per release, by tier: [min, max] (a shiny ×SHINY_DUST) */
-export const DUST = { common: [10, 30], rare: [30, 60], sub: [100, 200], legendary: [300, 500], mythical: [500, 800] }
+export const DUST = { common: [100, 300], rare: [300, 600], sub: [1000, 2000], legendary: [3000, 5000], mythical: [5000, 8000] }
 export const SHINY_DUST = 10
 /** A little on the way: a step finds some now and then; a Pokémon that gets away drops some. Release stays the big one */
 export const WALK_DUST_ODDS = 0.002
-export const WALK_DUST = [1, 5]
-export const FLEE_DUST = [1, 5]
+export const WALK_DUST = [10, 50]
+export const FLEE_DUST = [10, 50]
 
 /** Prices in 별의모래 (evo: an evolution item, by its kind in EVO_ITEMS) */
 export const PRICES = {
-  candy: 100, sootheBell: 500, heartScale: 300, ball: 200, sparkle: 2000, lure: 300,
-  eggRandom: 400, eggType: 700, eggCommon: 500, eggRare: 1000,
-  flute: 4000, ring: 15000, gift: 30000,
+  candy: 1000, sootheBell: 5000, heartScale: 3000, ball: 2000, sparkle: 20000, lure: 3000,
+  eggRandom: 4000, eggType: 7000, eggCommon: 5000, eggRare: 10000,
+  flute: 40000, ring: 150000, gift: 300000,
 }
-export const EVO_PRICE = { stone: 300, tool: 500, special: 1000 }
+export const EVO_PRICE = { stone: 3000, tool: 5000, special: 10000 }
 
 /**
  * The evolution items sold (PokeAPI item names, the games' art): stones; the other items an evolution uses (held
@@ -74,16 +74,40 @@ export function mergeHatched(a, b) {
   return out
 }
 
-export function dustRange(tier, shiny) {
-  const [lo, hi] = DUST[tier] ?? DUST.common
-  const k = shiny ? SHINY_DUST : 1
-  return [lo * k, hi * k]
+/** 별의모래 came in ×10 units from 1.13.3 (ledger entries with `u: 10`; older ones count ×10) */
+export const DUST_UNIT = 10
+/** a release leaves more the later its stage: first, second, third */
+export const STAGE_DUST = [1, 1.25, 1.5]
+
+/**
+ * A species' evolution stage, 1 to 3: its depth in the line. One that evolves from nothing and into nothing counts as
+ * second (the owner: "진화가 없는 포켓몬은 기본적으로 2단계로"); an unknown one as first.
+ */
+export function stageOf(id, lookup) {
+  const me = lookup(id)
+  if (!me) return 1
+  let depth = 1
+  const seen = new Set([id])
+  for (let cur = me; cur && cur.from != null && !seen.has(cur.from) && depth < 3;) { seen.add(cur.from); depth++; cur = lookup(cur.from) }
+  return depth === 1 && !me.next ? 2 : depth
 }
 
-export function rollDust(tier, shiny, random = Math.random) {
+/** × (1 + level/50) × the stage's: Lv.5 ×1.1, Lv.50 ×2, Lv.100 ×3; no level given: ×1 */
+export function dustFactor(level, stage = 1) {
+  const lv = typeof level === 'number' && Number.isFinite(level) ? 1 + Math.max(1, Math.min(100, level)) / 50 : 1
+  return lv * (STAGE_DUST[stage - 1] ?? 1)
+}
+
+export function dustRange(tier, shiny, level, stage = 1) {
+  const [lo, hi] = DUST[tier] ?? DUST.common
+  const k = (shiny ? SHINY_DUST : 1) * dustFactor(level, stage)
+  return [Math.round(lo * k), Math.round(hi * k)]
+}
+
+export function rollDust(tier, shiny, random = Math.random, level, stage = 1) {
   const [lo, hi] = DUST[tier] ?? DUST.common
   const n = lo + Math.min(hi - lo, Math.floor(random() * (hi - lo + 1)))
-  return n * (shiny ? SHINY_DUST : 1)
+  return Math.round(n * (shiny ? SHINY_DUST : 1) * dustFactor(level, stage))
 }
 
 const okEntry = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' && Number.isFinite(e.n)
@@ -91,7 +115,8 @@ const okEntry = (e) => !!e && typeof e === 'object' && typeof e.id === 'string' 
 export function dustBalance(ledger) {
   if (!Array.isArray(ledger)) return 0
   let sum = 0
-  for (const e of ledger) if (okEntry(e)) sum += e.n
+  // (an entry from before the ×10 units has no `u`: it counts ×10; entries are never rewritten, so two PCs merge as before)
+  for (const e of ledger) if (okEntry(e)) sum += e.u ? e.n : e.n * DUST_UNIT
   return sum
 }
 

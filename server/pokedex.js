@@ -30,7 +30,7 @@
 
 import { readFileSync, writeFileSync, renameSync, existsSync } from 'fs'
 import { randomUUID } from 'crypto'
-import { dustBalance, rollDust, rollRange, PRICES, EGG_STEPS, EVO_ITEMS, EVO_PRICE, evoItemsFor, ITEM_ONLY, WALK_DUST_ODDS, WALK_DUST, FLEE_DUST } from './shop.js'
+import { dustBalance, rollDust, stageOf, DUST_UNIT, rollRange, PRICES, EGG_STEPS, EVO_ITEMS, EVO_PRICE, evoItemsFor, ITEM_ONLY, WALK_DUST_ODDS, WALK_DUST, FLEE_DUST } from './shop.js'
 import { knownMoves, remindable, battleData } from './moves.js'
 
 /**
@@ -346,6 +346,8 @@ export function createPokedex({ file, species, natures = [], balls = [], stepSpa
   for (const s of species) (byTier[s.tier] ??= []).push(s)
   const nextOf = new Map()
   for (const s of species) if (s.evolvesFrom) (nextOf.get(s.evolvesFrom) ?? nextOf.set(s.evolvesFrom, []).get(s.evolvesFrom)).push(s.id)
+  // a species' evolution stage, for the 별의모래 a release leaves (server/shop.js stageOf)
+  const stageLookup = (id) => { const sp = byId.get(id); return sp ? { from: sp.evolvesFrom ?? null, next: nextOf.has(id) } : undefined }
 
   let state = load()
   // A throw holds its Pokémon only while that session starts up in this run: the
@@ -908,7 +910,7 @@ ${agentId}`
         toProfessor = true
         recordSpecies(sp.id, info)
         // sent to the professor: it leaves 별의모래 as a release would
-        professorDust = addDust(`prof:${sp.id}:${now()}:${state.encounters}`, rollDust(tier, !!shiny, random), 'professor', { dex: sp.id })
+        professorDust = addDust(`prof:${sp.id}:${now()}:${state.encounters}`, rollDust(tier, !!shiny, random, level, stageOf(sp.id, stageLookup)), 'professor', { dex: sp.id })
       } else {
         // newMon marks it seen again; keep the seen count honest
         state.seen[sp.id] -= 1
@@ -919,7 +921,7 @@ ${agentId}`
     // one that got away drops a little 별의모래
     const fleeDust = caught ? 0 : addDust(`flee:${sp.id}:${now()}:${state.encounters}`, rollRange(FLEE_DUST, random), 'flee', { dex: sp.id })
     const fresh = uid ? state.mons[uid] : null
-    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, ...(mon?.moves?.length ? { partnerMoves: [...mon.moves] } : {}), pity, attendance, uid, toProfessor, ...(professorDust || fleeDust ? { dust: professorDust || fleeDust } : {}), ...(bought ? { shop: bought } : {}), ...(helper ? { helper: true } : {}), at: now() }
+    const event = { kind: caught ? 'catch' : 'flee', id: sp.id, name: sp.ko, tier, shiny, place, via, gender: fresh?.gender ?? null, nature: fresh?.nature ?? null, ball, level, newSpecies: caught && (state.caught[sp.id]?.count ?? 0) === 1, sessionId, partner: mon?.dex, partnerLevel: mon ? levelOf(mon) : undefined, ...(mon?.moves?.length ? { partnerMoves: [...mon.moves] } : {}), pity, attendance, uid, toProfessor, ...(professorDust || fleeDust ? { dust: professorDust || fleeDust, u: DUST_UNIT } : {}), ...(bought ? { shop: bought } : {}), ...(helper ? { helper: true } : {}), at: now() }
     pushLog(event)
     return event
   }
@@ -982,7 +984,7 @@ ${agentId}`
       // no meeting: now and then the step finds 별의모래 on the way instead (the same roll, so meetings keep their odds)
       if (roll >= ENCOUNTER_PER_STEP + WALK_DUST_ODDS) return null
       const n = addDust(`walk:${mon.uid}:${mon.steps}:${now()}`, rollRange(WALK_DUST, random), 'walk', { dex: mon.dex })
-      return n ? pushLog({ kind: 'find', id: mon.dex, name: byId.get(mon.dex)?.ko, uid: mon.uid, sessionId, dust: n, at: now() }) : null
+      return n ? pushLog({ kind: 'find', id: mon.dex, name: byId.get(mon.dex)?.ko, uid: mon.uid, sessionId, dust: n, u: DUST_UNIT, at: now() }) : null
     }
     return encounter(sessionId, mon, step.tool, false, step.via, step.helper === true)
   }
@@ -1313,7 +1315,7 @@ ${agentId}`
   function addDust(id, n, why, extra = {}) {
     if (!Array.isArray(state.dust)) state.dust = []
     if (state.dust.some(e => e?.id === id)) return 0
-    state.dust.push({ id, n, why, at: now(), ...extra })
+    state.dust.push({ id, n, u: DUST_UNIT, why, at: now(), ...extra })
     return n
   }
 
@@ -1510,8 +1512,8 @@ ${agentId}`
     // Remembered, so the next cloud sync does not bring it back from the copy uploaded before
     state.released = { ...(state.released ?? {}), [monKey(mon)]: now() }
     const tier = byId.get(mon.dex)?.tier ?? 'common'
-    const dust = addDust(`rel:${monKey(mon)}`, rollDust(tier, !!mon.shiny, random), 'release', { dex: mon.dex })
-    const event = { kind: 'release', id: mon.dex, name: byId.get(mon.dex)?.ko, uid, dust, at: now() }
+    const dust = addDust(`rel:${monKey(mon)}`, rollDust(tier, !!mon.shiny, random, levelOf(mon), stageOf(mon.dex, stageLookup)), 'release', { dex: mon.dex })
+    const event = { kind: 'release', id: mon.dex, name: byId.get(mon.dex)?.ko, uid, dust, u: DUST_UNIT, at: now() }
     pushLog(event)
     return { ok: true, dust, event }
   }

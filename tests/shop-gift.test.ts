@@ -14,7 +14,7 @@ function setup() {
   const dex = createPokedex({ file: join(dir, 'p.json'), species: SPECIES, broadcast: () => {}, now: () => 1_800_000_000_000, random: () => 0.5 })
   dex.publicState()
   const st = (dex as any)._state()
-  st.dust.push({ id: 'g', n: 70000, why: 'test', at: 0 })
+  st.dust.push({ id: 'g', n: 700000, u: 10, why: 'test', at: 0 })
   return { dex, st }
 }
 
@@ -27,7 +27,7 @@ describe('이상한소포', () => {
     expect(st.box).toContain(m.uid)
     expect(st.caught[151].count).toBe(1)
     expect(st.log.at(-1)).toMatchObject({ kind: 'gift', id: 151, newSpecies: true })
-    expect(dex.publicState().dust.balance).toBe(40000)
+    expect(dex.publicState().dust.balance).toBe(400000)
   })
   it('only a mythical; not into a full box; not when short', () => {
     const { dex, st } = setup()

@@ -25,7 +25,7 @@ function setup(next: () => number) {
   dex.publicState(); (dex as any)._state().attendedOn = '2026-12-11'
   const st = (dex as any)._state()
   st.mons.p = { uid: 'p', dex: 19, steps: 0, evos: 0, shiny: false, how: 'wild', place: 'x', at: 1, metLevel: 5, workMs: 0 }; st.box.push('p')
-  st.dust.push({ id: 'g', n: 100000, why: 'test', at: 0 })
+  st.dust.push({ id: 'g', n: 1000000, u: 10, why: 'test', at: 0 })
   dex.noteEvent({ type: 'session_started', sessionId: 's1' }, {})
   const step = () => { t += 10 * 60_000; dex.noteEvent({ type: 'agent_working', sessionId: 's1', tool: 'Edit' }, {}); dex.tick() }
   return { dex, st, step }
