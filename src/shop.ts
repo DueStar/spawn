@@ -48,7 +48,7 @@ export function stageOf(id: number, lookup: (id: number) => { from: number | nul
   if (!me) return 1
   let depth = 1
   const seen = new Set([id])
-  for (let cur = me; cur && cur.from != null && !seen.has(cur.from) && depth < 3;) { seen.add(cur.from); depth++; cur = lookup(cur.from) }
+  for (let cur: ReturnType<typeof lookup> = me; cur && cur.from != null && !seen.has(cur.from) && depth < 3;) { seen.add(cur.from); depth++; cur = lookup(cur.from) }
   return depth === 1 && !me.next ? 2 : depth
 }
 

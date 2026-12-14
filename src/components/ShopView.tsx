@@ -9,7 +9,7 @@ import { t, useLang, josa, nameOf, typeName } from '../i18n'
 import { usePokedex, levelOf, ballName, BALLS, type Mon } from '../pokedexStore'
 import { POKEMON, pokemonById, iconUrl } from '../theme'
 import { bridge, type RemindMove } from '../desktop'
-import { EVO_ITEMS, EVO_PRICE, ITEM_NAME, PRICES } from '../shop'
+import { EVO_ITEMS, EVO_PRICE, ITEM_NAME, PRICES, formatDust } from '../shop'
 import { Dialog, PICKER_PAGE } from './PartyPickers'
 import { PokeBall } from './Icons'
 import { EggIcon, type EggKind } from './EggIcon'
@@ -90,7 +90,7 @@ const Art: React.FC<{ p: Product }> = ({ p }) => {
 }
 
 const Dust: React.FC<{ n: number }> = ({ n }) => (
-  <span className="shop-dust"><img src="/sprites/items/stardust.png" alt="" draggable={false} />{n.toLocaleString()}</span>
+  <span className="shop-dust" title={n.toLocaleString()}><img src="/sprites/items/stardust.png" alt="" draggable={false} />{formatDust(n)}</span>
 )
 
 /** Box Pokémon to pick from (a search, a page at a time) */
@@ -191,7 +191,7 @@ const ShopView: React.FC = () => {
     const n = countOf(p)
     const isWaiting = (p.key === 'flute' || p.key === 'ring') && waiting
     const off = balance < p.price || busy || isWaiting
-    const title = isWaiting ? t('이미 기다리는 만남이 있어요') : balance < p.price ? t('별의모래가 {n}개 모자라요', { n: p.price - balance }) : undefined
+    const title = isWaiting ? t('이미 기다리는 만남이 있어요') : balance < p.price ? t('별의모래가 {n}개 모자라요', { n: formatDust(p.price - balance) }) : undefined
     return (
       <li key={p.id} className={`shop-item${mini ? ' mini' : ''}`}>
         <Art p={p} />
@@ -245,7 +245,7 @@ const ShopView: React.FC = () => {
         </section>
       ))}
       {picking && (
-        <Dialog label={boughtName(picking.p)} title={<>{boughtName(picking.p)} · {t('별의모래 {n}개', { n: picking.p.price })}</>} onClose={() => setPicking(null)}>
+        <Dialog label={boughtName(picking.p)} title={<>{boughtName(picking.p)} · {t('별의모래 {n}개', { n: formatDust(picking.p.price) })}</>} onClose={() => setPicking(null)}>
           {picking.options ? (
             <div className="w-swap-box shop-forms">
               {picking.options.map(id => <button key={id} className="w-swap-cell" onClick={() => void buy(picking.p, { uid: picking.uid, to: id })} title={nameOf(pokemonById(id))} aria-label={nameOf(pokemonById(id))}><img src={iconUrl(id)} alt="" /><span>{nameOf(pokemonById(id))}</span></button>)}

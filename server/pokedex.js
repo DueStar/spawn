@@ -1462,7 +1462,7 @@ ${agentId}`
     if (dustBalance(state.dust) < price) return { ok: false, reason: 'short' }
     const forDex = mon?.dex ?? (item === 'gift' || item === 'ring' ? Number(arg.dex) : 0)
     addDust(`buy:${randomUUID()}`, -price, item, { ...(forDex ? { dex: forDex } : {}), ...(evoItem ? { item: evoItem } : {}) })
-    const bought = { kind: 'buy', item, price, id: forDex, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, evoItem: evoItem ?? undefined, move: item === 'heartScale' ? Number(arg.move) : undefined, at: now() }
+    const bought = { kind: 'buy', item, price, u: DUST_UNIT, id: forDex, uid: mon?.uid, ball: item === 'ball' ? String(arg.ball) : undefined, type: item === 'lure' || item === 'eggType' ? String(arg.type) : undefined, evoItem: evoItem ?? undefined, move: item === 'heartScale' ? Number(arg.move) : undefined, at: now() }
     pushLog(bought)
     const event = apply() ?? bought
     save()

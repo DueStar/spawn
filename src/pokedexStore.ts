@@ -116,6 +116,8 @@ export interface DexEvent {
   helper?: boolean
   /** 별의모래 it left behind (a release, or a catch sent to the professor) */
   dust?: number
+  /** the event's dust is in the ×10 units (1.13.3); without it, from before: shown ×10 */
+  u?: number
   /** a 'buy' of an evolution item: which (server/shop.js EVO_ITEMS) */
   evoItem?: string
   from?: number

@@ -9,13 +9,13 @@
 
 import React, { useMemo, useRef, useState } from 'react'
 import { trackPointerDrag } from '../pointerDrag'
-import { pokemonById, spriteUrl, iconUrl } from '../theme'
+import { pokemonById, spriteUrl, iconUrl, POKEMON } from '../theme'
 import { bridge } from '../desktop'
 import { t, locale, nameOf, statName, useLang, josa } from '../i18n'
 import { usePokedex, TIER_LABEL, NATURE_BY_ID, genderMark, sourceText, placeText, ballName, levelOf, minutesToNext, BALL_BY_ID, BALL_TIER_LABEL, type Mon, type Tier } from '../pokedexStore'
 import { PokeBall, SearchIcon } from './Icons'
 import { EggIcon } from './EggIcon'
-import { askFirst, dustRange, dustRangeOf, pickDuplicates } from '../shop'
+import { askFirst, dustRange, dustRangeOf, formatDust, pickDuplicates, stageOf } from '../shop'
 import { SegmentedControl } from '@spawn-ui/react'
 
 type Sort = 'mine' | 'recent' | 'dex' | 'tier' | 'steps'
@@ -35,6 +35,11 @@ const HOW: Record<string, string> = { starter: '스타팅', gift: '여행의 시
 
 const nameById = (dex: number) => nameOf(pokemonById(dex))
 
+/** A species' evolution stage for the 별의모래 a release leaves (src/shop.ts stageOf, the server's own) */
+const HAS_NEXT = new Set(POKEMON.filter(p => p.evolvesFrom).map(p => p.evolvesFrom as number))
+const stageLook = (id: number) => { const p = POKEMON.find(q => q.id === id); return p ? { from: p.evolvesFrom ?? null, next: HAS_NEXT.has(id) } : undefined }
+const stageFor = (dex: number) => stageOf(dex, stageLook)
+
 function tierOf(dex: number): Tier {
   return ((pokemonById(dex) as { tier?: Tier } | undefined)?.tier ?? 'common') as Tier
 }
@@ -43,7 +48,7 @@ function tierOf(dex: number): Tier {
  * The detail card's buttons, for one that is not working: a new session with it (`onStart`; the window opens it,
  * Widget.tsx spawn:start-with), and release (asked twice). A working one has none
  */
-const rangeText = ([a, b]: [number, number]) => (a === b ? String(a) : `${a}–${b}`)
+const rangeText = ([a, b]: [number, number]) => (a === b ? formatDust(a) : `${formatDust(a)}–${formatDust(b)}`)
 export const BoxActions: React.FC<{ working: boolean; releasing: boolean; onRelease: () => void; onCancel: () => void; onStart?: () => void; dust?: [number, number] }> = ({ working, releasing, onRelease, onCancel, onStart, dust }) =>
   working ? null : (
     <div className="box-actions">
@@ -107,7 +112,7 @@ const BoxView: React.FC = () => {
     const name = nameById(picked.dex)
     const r = await bridge.game.release(picked.uid)
     setReleasing(false)
-    if (r.ok) { setPick(null); setLeft(r.dust ? t('{name}{iga} 별의모래 {n}개를 두고 떠났어요', { name, iga: josa(name, '이가'), n: r.dust }) : null) }
+    if (r.ok) { setPick(null); setLeft(r.dust ? t('{name}{iga} 별의모래 {n}개를 두고 떠났어요', { name, iga: josa(name, '이가'), n: formatDust(r.dust) }) : null) }
     else setNote(t('놓아주지 못했어요 ({reason})', { reason: r.reason ?? t('알 수 없음') }))
   }
 
@@ -116,7 +121,7 @@ const BoxView: React.FC = () => {
     setManySure(false)
     setMany(cur => { const next = new Set(cur ?? []); if (next.has(uid)) next.delete(uid); else next.add(uid); return next })
   }
-  const asDup = (m: Mon) => ({ uid: m.uid, dex: m.dex, shiny: !!m.shiny, tier: tierOf(m.dex), level: levelOf(m), steps: m.steps })
+  const asDup = (m: Mon) => ({ uid: m.uid, dex: m.dex, shiny: !!m.shiny, tier: tierOf(m.dex), level: levelOf(m), stage: stageFor(m.dex), steps: m.steps })
   const dups = useMemo(() => pickDuplicates((state?.box ?? []).map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup), working), [state, mons, working])
   const manyList = many ? [...many].map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup) : []
   const manyRange = dustRangeOf(manyList)
@@ -130,7 +135,7 @@ const BoxView: React.FC = () => {
     const gone = r.released?.length ?? 0
     const stayed = r.kept?.length ?? 0
     setMany(null)
-    setLeft(t('{n}마리가 별의모래 {dust}개를 두고 떠났어요', { n: gone, dust: r.dust ?? 0 }) + (stayed ? ` · ${t('일하는 중이라 {n}마리는 남았어요', { n: stayed })}` : ''))
+    setLeft(t('{n}마리가 별의모래 {dust}개를 두고 떠났어요', { n: gone, dust: formatDust(r.dust ?? 0) }) + (stayed ? ` · ${t('일하는 중이라 {n}마리는 남았어요', { n: stayed })}` : ''))
   }
 
   // A drag goes in between: the gap on the near side of the Pokémon under the pointer
@@ -204,7 +209,7 @@ const BoxView: React.FC = () => {
         <div className="box-left">
           <div className="box-toolbar">
             <div className="box-title">{t('박스')} <span className={(state?.box.length ?? 0) >= (state?.boxLimit ?? 1200) ? 'full' : ''}>{state?.box.length ?? 0} / {state?.boxLimit ?? 1200}</span>
-              <span className="box-dust" title={t('가진 별의모래')} aria-label={t('가진 별의모래')}><img src="/sprites/items/stardust.png" alt="" draggable={false} />{(state?.dust?.balance ?? 0).toLocaleString()}</span>
+              <span className="box-dust" title={`${t('가진 별의모래')} ${(state?.dust?.balance ?? 0).toLocaleString()}`} aria-label={t('가진 별의모래')}><img src="/sprites/items/stardust.png" alt="" draggable={false} />{formatDust(state?.dust?.balance ?? 0)}</span>
               {(state?.eggs?.length ?? 0) > 0 && <span className="box-dust box-eggs" title={t('부화 중인 알 {n}개 · 다음 부화까지 {s}걸음', { n: state!.eggs!.length, s: Math.min(...state!.eggs!.map(e => Math.max(0, e.need - e.steps))) })}><EggIcon kind="eggCommon" size={18} />{state!.eggs!.length}</span>}</div>
             <button type="button" className={`box-many-btn${many ? ' on' : ''}`} aria-pressed={!!many} onClick={() => { setMany(many ? null : new Set()); setManySure(false); setPick(null) }}>{t('여러 마리 놓아주기')}</button>
             <div className="box-tools">
@@ -265,7 +270,7 @@ const BoxView: React.FC = () => {
                 <div className="wide"><span>{t('잡은 날')}</span><b>{new Date(picked.at).toLocaleDateString(locale())}</b></div>
               </div>
 
-              <BoxActions working={isWorking} releasing={releasing} onRelease={release} dust={dustRange(tierOf(picked.dex), !!picked.shiny)} onCancel={() => setReleasing(false)}
+              <BoxActions working={isWorking} releasing={releasing} onRelease={release} dust={dustRange(tierOf(picked.dex), !!picked.shiny, levelOf(picked), stageFor(picked.dex))} onCancel={() => setReleasing(false)}
                 onStart={() => window.dispatchEvent(new CustomEvent('spawn:start-with', { detail: picked.uid }))} />
               {note && <p className="dex-fine">{note}</p>}
             </div>
