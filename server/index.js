@@ -798,6 +798,7 @@ try {
   if (existsSync(grantFile)) {
     const g = JSON.parse(readFileSync(grantFile, 'utf8'))
     const got = pokedex.grantDust(String(g?.id ?? ''), Number(g?.n))
+    pokedex.flush()
     renameSync(grantFile, `${grantFile}.done`)
     console.log(`[dust] grant ${got ? 'paid' : 'skipped'}`)
   }
