@@ -6,7 +6,8 @@
  *   0. the session waits on the user → refused here (`waiting`)
  *   1. the prompt row read from the page's own terminal buffer; not readable → refused here (`screen`)
  *   2. the provisional bubble (not for a slash command), chat.send
- *   3. the echo watched every 50 ms for 1.5 s (+ 0.5 s an image): a dialog or another text stop at once;
+ *   3. the echo watched every 50 ms for 10 s (+ 2 s an image): a dialog stops at once; a row not right yet
+ *      (empty, half drawn, another text) is watched on — a slow PC drew it late and lost the Enter (1.13.6);
  *      once it is right, main's minimum before Enter is waited out here and the screen read once more
  *   4. chat.submit with what was seen last; the bubble is sent, or it goes and the text is said to be
  *      left on the terminal's prompt row (`leftOnPrompt`: sending again would double it)
@@ -43,8 +44,9 @@ export interface SendDeps {
 /** `row` (1.6.2): with main's prompt-busy, the text on the terminal's prompt row, so the note can say what is there */
 export type SendResult = { ok: true; command: boolean } | { ok: false; reason: SendRefusal | SubmitRefusal; leftOnPrompt: boolean; row?: string }
 
-const ECHO_MS = 1500
-const ECHO_IMAGE_MS = 500
+// (1.13.6: 1.5 s + 0.5 s lost sends on a busy PC — the text drawn late was left on the prompt row, no Enter)
+const ECHO_MS = 10_000
+const ECHO_IMAGE_MS = 2000
 const POLL_MS = 50
 
 /** A margin over main's minimum before Enter (two processes, one clock, rounding) */
@@ -138,7 +140,8 @@ export async function sendDraft(draft: { id: string; text: string; images: Outbo
     let seen: EchoState = 'pending'
     for (let waited = 0; ; waited += POLL_MS) {
       seen = echoState(d.readScreen(id), sent.expect, before)
-      if (seen !== 'pending' || waited >= limit || d.now() - answeredAt >= 2 * limit) break
+      // (only ok or a dialog ends it early: a mismatch may be the text half drawn, and is said only at the end)
+      if (seen === 'ok' || seen === 'blocked' || waited >= limit || d.now() - answeredAt >= 2 * limit) break
       await d.sleep(POLL_MS)
     }
     // the echo is there: wait out main's minimum before Enter, then look once more (a dialog that

@@ -86,12 +86,12 @@ describe('sendDraft', () => {
     expect(t.calls[0].arg.noDialog).toBe(true)
   })
 
-  it('the echo shows something else: submit says mismatch at once, the text is left on the prompt row', async () => {
+  it('the echo shows something else the whole wait: submit says mismatch, the text is left on the prompt row', async () => {
     const t = deps([screen('idle-empty'), screen('echo-after-suggestion')], { submit: { ok: false, reason: 'no-echo' } })
     const r = await sendDraft({ id: T1, text: 'Without tools, name three rivers', images: [] }, t.d)
     expect(r).toEqual({ ok: false, reason: 'no-echo', leftOnPrompt: true })
     expect(t.calls[1].arg.echo).toBe('mismatch')
-    expect(t.clock()).toBeLessThan(200)
+    expect(t.clock()).toBeGreaterThanOrEqual(10_000)
     expect(t.outbox.entries()).toEqual([])
   })
 
@@ -101,18 +101,29 @@ describe('sendDraft', () => {
     expect(t.calls[1].arg.echo).toBe('blocked')
   })
 
-  it('no echo: the wait is 1.5 s, + 500 ms an image; then timeout', async () => {
+  it('1.13.6: a slow PC draws the text late (3 s) or half-drawn first: still sent, with Enter', async () => {
+    const empty = screen('idle-empty'), echo = screen('echo-plain').replace('❯ Without tools, name three rivers', '❯ Without too')
+    const late = deps([empty, ...Array(60).fill(empty), screen('echo-plain')])
+    expect(await sendDraft({ id: T1, text: 'Without tools, name three rivers', images: [] }, late.d)).toEqual({ ok: true, command: false })
+    expect(late.calls[1].arg.echo).toBe('ok')
+    expect(late.clock()).toBeGreaterThanOrEqual(3000)
+    const half = deps([empty, ...Array(10).fill(echo), screen('echo-plain')])
+    expect(await sendDraft({ id: T1, text: 'Without tools, name three rivers', images: [] }, half.d)).toEqual({ ok: true, command: false })
+    expect(half.calls[1].arg.echo).toBe('ok')
+  })
+
+  it('no echo: the wait is 10 s, + 2 s an image; then timeout', async () => {
     const t = deps([screen('idle-empty'), screen('idle-empty')], { submit: { ok: false, reason: 'no-echo' } })
     await sendDraft({ id: T1, text: 'hi', images: [] }, t.d)
     expect(t.calls[1].arg.echo).toBe('timeout')
-    expect(t.clock()).toBeGreaterThanOrEqual(1500)
-    expect(t.clock()).toBeLessThan(1600)
+    expect(t.clock()).toBeGreaterThanOrEqual(10_000)
+    expect(t.clock()).toBeLessThan(10_100)
     const u = deps([screen('idle-empty'), screen('echo-image-pending')], { send: { ok: true, expect: { head: 'what is in this picture?', images: 2, long: false }, command: false }, submit: { ok: false, reason: 'no-echo' } })
     await sendDraft({ id: T1, text: 'what is in this picture?', images: [{ token: 'a'.repeat(24), url: 'blob:a' }, { token: 'b'.repeat(24), url: 'blob:b' }] }, u.d)
     expect(u.calls[0].arg.images).toEqual(['a'.repeat(24), 'b'.repeat(24)])
     expect(u.calls[1].arg.echo).toBe('timeout')
-    expect(u.clock()).toBeGreaterThanOrEqual(2500)
-    expect(u.clock()).toBeLessThan(2600)
+    expect(u.clock()).toBeGreaterThanOrEqual(14_000)
+    expect(u.clock()).toBeLessThan(14_100)
   })
 
   it('send refused by main: the bubble goes, nothing left on the prompt row', async () => {
@@ -224,8 +235,8 @@ describe('the composer\'s review: the page\'s half (fixed)', () => {
     t.d.readScreen = (id) => { clock += 200; return read(id) }
     await sendDraft({ id: T1, text: 'hi', images: [] }, t.d)
     expect(t.calls[1].arg.echo).toBe('timeout')
-    // (the read before the send, the wait at twice the limit, the read that ended it: under main's 4.3 s)
-    expect(clock).toBeLessThanOrEqual(200 + 2 * 1500 + 2 * 200)
+    // (the read before the send, the wait at twice the limit, the read that ended it: under main's patience)
+    expect(clock).toBeLessThanOrEqual(200 + 2 * 10_000 + 2 * 200)
   })
 
   it('I-2: images alone: the row must be exactly their markers; a stale marker or any text before them is a mismatch', () => {

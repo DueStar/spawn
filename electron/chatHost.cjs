@@ -719,10 +719,10 @@ function createChatHost({
   const PRE_POLL_MS = 25
   const ESC_MS = 1000
   const SEND_ID = /^[A-Za-z0-9_-]{8,64}$/
-  // the page watches the echo for 1.5 s (+ 0.5 s an image), then waits out minEnterMs and looks
+  // the page watches the echo for 10 s (+ 2 s an image; src/chat/send.ts ECHO_MS), then waits out minEnterMs and looks
   // again before it asks for Enter: a send whose submit has not come in twice that (a page that
   // died or was reloaded) goes, without Enter
-  const inFlightMs = (images, minEnterMs) => 2 * (1500 + 500 * images + minEnterMs) + 1000
+  const inFlightMs = (images, minEnterMs) => 2 * (10_000 + 2000 * images + minEnterMs) + 1000
 
   const inputs = new Map()       // terminal id → { draft, inFlight, sendIds, sideUntil, lastEsc, submittedTimer, permission… }
   let offAt = -Infinity          // the last time the chat was turned off (input went unheard after it)
