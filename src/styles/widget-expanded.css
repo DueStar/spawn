@@ -747,3 +747,6 @@
 .procs-ask { display: inline-flex; gap: 4px; }
 .procs-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 .procs-warn { grid-column: 1 / -1; font-size: var(--t-meta); color: var(--ink-3); }
+/* a session row's right-click menu (one item: 실행 중인 것 보기), at the pointer */
+.w-row-menu { position: fixed; right: auto; z-index: 60; width: 200px; }
+.procs-all { margin-left: 8px; font-size: var(--t-meta); }

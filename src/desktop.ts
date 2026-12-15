@@ -333,8 +333,13 @@ export interface BoardTile {
   picture?: 'pokemon' | 'glyph' | 'shell'
   /** what the rename box starts with: the session's own name */
   ownName?: string | null
-  /** with several accounts: the account's name (read only on the board) */
+  /** with several accounts: the account's name */
   account?: string | null
+  /** 1.13.6: switched from the board too (the main window's AccountSwitch): its id, the accounts, the re-read cost, busy */
+  accountId?: string
+  accounts?: { id: string; label: string }[]
+  reloadCost?: number | null
+  switchBusy?: boolean
 }
 
 /** /usage's rows: Current session, Current week (all models), Current week (<model>) */

@@ -12,7 +12,7 @@ import { memText, memUse, type ProcRow, type ProcsList } from '../procs'
 
 const GAP_MS = 3000
 
-export const ProcessPanel: React.FC<{ names: Record<string, string>; onClose(): void }> = ({ names, onClose }) => {
+export const ProcessPanel: React.FC<{ names: Record<string, string>; onClose(): void; focus?: string | null; onAll?(): void }> = ({ names, onClose, focus = null, onAll }) => {
   const [list, setList] = useState<ProcsList | null>(null)
   const [failed, setFailed] = useState(false)
   const [asking, setAsking] = useState<number | null>(null)
@@ -81,16 +81,18 @@ export const ProcessPanel: React.FC<{ names: Record<string, string>; onClose(): 
           {!list && !failed && <p className="procs-note"><span className="w-limit-wait" aria-hidden="true" />{t('읽는 중… 몇 초 걸려요')}</p>}
           {failed && !list && <p className="procs-note">{t('목록을 읽지 못했어요')}</p>}
           {list && <>
-            <h3 className="procs-head">{t('spawn 세션')}</h3>
+            <h3 className="procs-head">{t('spawn 세션')}{focus && <button type="button" className="board-link procs-all" onClick={onAll}>{t('전체 보기')}</button>}</h3>
             {list.sessions.length === 0 && <p className="procs-note">{t('열린 세션이 없어요')}</p>}
-            {list.sessions.map(s => (
+            {list.sessions.filter(s => !focus || s.id === focus).map(s => (
               <section key={s.id} className="procs-sess">
                 <div className="procs-sess-head"><b>{names[s.id] ?? t('세션')}</b><span className="procs-mem">{memText(s.mem)}</span></div>
                 {s.children.length === 0 ? <p className="procs-note small">{t('따로 켠 프로그램 없음')}</p> : <ul>{s.children.map(c => row(c, false))}</ul>}
               </section>
             ))}
-            <h3 className="procs-head">{t('spawn 밖')}</h3>
-            <ul>{list.outside.map(o => row(o, true))}</ul>
+            {!focus && <>
+              <h3 className="procs-head">{t('spawn 밖')}</h3>
+              <ul>{list.outside.map(o => row(o, true))}</ul>
+            </>}
           </>}
         </div>
       </aside>

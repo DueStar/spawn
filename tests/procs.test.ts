@@ -81,4 +81,11 @@ describe('the panel and its wiring', () => {
     const panel = read('src/components/ProcessPanel.tsx')
     expect(panel).toMatch(/outside \? setAsking\(p\.pid\) : void kill\(p\.pid\)/)
   })
+  it('the board\'s tile switches its account as the main window does; a row\'s right-click opens the panel on it', () => {
+    const { readFileSync } = require('node:fs')
+    const { join } = require('node:path')
+    const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
+    expect(read('src/deck/DeckApp.tsx')).toMatch(/<AccountSwitch accounts=\{fact\.accounts\}[\s\S]{0,200}bridge\?\.terminals\.switchAccount\(term\.id, id\)/)
+    expect(read('src/Widget.tsx')).toMatch(/onContextMenu=\{e => \{ if \(!r\.terminal\) return; e\.preventDefault\(\); setRowMenu/)
+  })
 })

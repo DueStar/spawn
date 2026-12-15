@@ -17,6 +17,7 @@ import { t } from '../i18n'
 import { bridge, useTerminals, type BoardLayout, type BoardState, type BoardTile, type TerminalInfo } from '../desktop'
 import { trackPointerDrag } from '../pointerDrag'
 import { useSettings, useWorkMode } from '../settingsStore'
+import { AccountSwitch } from '../components/AccountSwitch'
 import { SessionHeader } from '../components/SessionHeader'
 import { ChatBoundary } from '../components/ChatBoundary'
 import { CloseIcon, MinimizeIcon, TerminalIcon } from '../components/Icons'
@@ -90,7 +91,11 @@ const Tile: React.FC<{ term: TerminalInfo; fact: BoardTile | undefined; workMode
           lens={chatOk ? { mode: chat ? 'chat' : 'terminal', enabled: true, reason: null, onMode: setMode } : undefined}
           account={<>
             {fact && <span className={`w-pill mood-${fact.state}`}><i className="w-pill-dot" /><span className="w-pill-text">{fact.stateLabel}</span></span>}
-            {fact?.account && <span className="w-acsw-chip" title={t('{name} 계정으로 열린 세션', { name: fact.account })}>{fact.account}</span>}
+            {/* the account: switched here as in the main window (the session reads its conversation again) */}
+            {fact?.accountId && fact.accounts?.length
+              ? <AccountSwitch accounts={fact.accounts} current={fact.accountId} cost={fact.reloadCost ?? null} busy={!!fact.switchBusy}
+                onSwitch={(id: string) => { void bridge?.terminals.switchAccount(term.id, id) }} />
+              : fact?.account && <span className="w-acsw-chip" title={t('{name} 계정으로 열린 세션', { name: fact.account })}>{fact.account}</span>}
             <button type="button" className="deck-icon" onClick={back} title={t('메인 창으로')} aria-label={t('메인 창으로')}><BackGlyph /></button>
           </>}
         />

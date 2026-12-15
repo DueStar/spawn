@@ -3345,6 +3345,18 @@ const FLOWS = {
       await page.keyboard.press('Escape')
       await sleep(200)
       if (await page.locator('.procs-panel').count()) bad('Esc did not close the panel')
+      // a session row's right-click: one item, 실행 중인 것 보기, the panel on that session only
+      await page.locator('.w-row').first().click({ button: 'right' })
+      await page.waitForSelector('.w-row-menu', { timeout: 5000 })
+      await page.locator('.w-row-menu button').click()
+      await page.waitForSelector('.procs-sess', { timeout: 10_000 })
+      await sleep(200)
+      await shot('flow-procs-panel-focus.png')
+      if ((await page.locator('.procs-sess').count()) !== 1) bad('the row\'s panel shows more than its session')
+      if (await page.locator('.procs-head', { hasText: 'spawn 밖' }).count()) bad('the row\'s panel shows outside spawn')
+      await page.locator('.procs-all').click()
+      await sleep(150)
+      if (!(await page.locator('.procs-head', { hasText: 'spawn 밖' }).count())) bad('전체 보기 did not show everything')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
     } finally {

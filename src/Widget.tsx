@@ -1401,6 +1401,7 @@ const Widget: React.FC = () => {
         control: controlOf(r), mode: effectiveMode(r.terminal, 'window', lensAll), chatOk: lensAvailability(r.terminal, 'window').enabled,
         picture: parts.picture, ownName: ownName(r) ?? null,
         account: multiAccounts && (r.terminal.tool ?? 'claude') === 'claude' ? (accountList.find(a => a.id === (r.terminal?.account ?? 'main'))?.label ?? null) : null,
+        ...(multiAccounts && (r.terminal.tool ?? 'claude') === 'claude' ? { accountId: r.terminal.account ?? 'main', accounts: accountList, reloadCost: reloadCost(r.meter?.context), switchBusy: r.mood === 'working' || switching === r.sessionId } : {}),
       }
     }
     pushTiles(facts)
@@ -1430,6 +1431,18 @@ const Widget: React.FC = () => {
   const [usageModal, setUsageModal] = useState(false)
   // 실행 중 패널 (src/components/ProcessPanel.tsx): the top bar's memory figure, read every 10 s (the OS's two numbers)
   const [procsOpen, setProcsOpen] = useState(false)
+  // (a session row's right-click menu opens the panel on that session only)
+  const [procsFocus, setProcsFocus] = useState<string | null>(null)
+  const [rowMenu, setRowMenu] = useState<{ x: number; y: number; id: string } | null>(null)
+  useEffect(() => {
+    if (!rowMenu) return
+    const off = (e: Event) => { if (!(e.target as Element)?.closest?.('.w-row-menu')) setRowMenu(null) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setRowMenu(null) } }
+    document.addEventListener('pointerdown', off, true)
+    document.addEventListener('keydown', key, true)
+    window.addEventListener('blur', off)
+    return () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', key, true); window.removeEventListener('blur', off) }
+  }, [rowMenu])
   const [mem, setMem] = useState<{ total: number; free: number } | null>(null)
   useEffect(() => {
     if (!bridge?.procs) return
@@ -1865,7 +1878,14 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           )}
 
           {usageModal && <UsageModal info={accountInfo} meters={meters} codexRows={codexRows} onClose={() => setUsageModal(false)} />}
-          {procsOpen && <ProcessPanel names={Object.fromEntries(rows.filter(r => r.terminal).map(r => [r.terminal!.id, sessionLabel({ ...r, noPokemon: noPokemon(r) }, workMode) ?? t('새 세션')]))} onClose={() => setProcsOpen(false)} />}
+          {rowMenu && (
+            <div className="w-dens-menu w-row-menu" role="menu" style={{ left: Math.min(rowMenu.x, window.innerWidth - 260), top: Math.min(rowMenu.y, window.innerHeight - 60) }}>
+              <button type="button" role="menuitem" className="w-dens-item" autoFocus onClick={() => { setProcsFocus(rowMenu.id); setProcsOpen(true); setRowMenu(null) }}>
+                <span className="w-dens-text"><span className="w-dens-item-name">{t('실행 중인 것 보기')}</span></span>
+              </button>
+            </div>
+          )}
+          {procsOpen && <ProcessPanel focus={procsFocus} onAll={() => setProcsFocus(null)} names={Object.fromEntries(rows.filter(r => r.terminal).map(r => [r.terminal!.id, sessionLabel({ ...r, noPokemon: noPokemon(r) }, workMode) ?? t('새 세션')]))} onClose={() => { setProcsOpen(false); setProcsFocus(null) }} />}
 
           {/* (spawn-ui Launcher, plan 5c: the card is spawn's, the buttons in it spawn-ui's; the icons stay the app's) */}
           <section className="w-card w-launch">
@@ -1979,6 +1999,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 key={r.sessionId}
                 ref={el => { if (el) rowEls.current.set(sid, el); else rowEls.current.delete(sid) }}
                 data-sid={sid}
+                onContextMenu={e => { if (!r.terminal) return; e.preventDefault(); setRowMenu({ x: e.clientX, y: e.clientY, id: r.terminal.id }) }}
                 style={slideY ? { transform: `translateY(${slideY}px)` } : undefined}
                 className={`w-row${lifted === sid && rowSlide?.out ? ' home' : ''}`}
                 mood={r.mood} moodLabel={t(MOOD_LABEL[r.mood])} chosen={shown?.sessionId === r.sessionId} compact={compact}
