@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.13.5
+- 박스의 포켓몬마다 "진화하지 않기"를 켤 수 있어요. 레벨은 오르지만 진화하지 않고, 끄면 다음 레벨업 때 진화해요.
+- 설정 › 세션 › 서브에이전트 조력자: 먼저 보낼 포켓몬(무작위·레벨 높은 순·낮은 순), 보낼 수 있는 포켓몬(전부·최종 진화체만·진화 전만)을 고르고, 돕는 동안에는 진화하지 않게 할 수 있어요(기본 켜짐).
+
 ### 1.13.4
 - 상점 아이템 그림을 포켓몬 아이콘과 같은 스칼렛·바이올렛 그림으로 바꿨어요. 그 게임에 없는 무한의피리·멜탄의사탕은 비슷한 매끈한 그림으로 보여요.
 
@@ -664,6 +668,10 @@
 
 ## spawn (English)
 
+### 1.13.5
+- Each box Pokémon can have "Don't evolve" on: it levels up without evolving, and evolves at its next level-up once turned off.
+- Settings › Session › Subagent helpers: choose who goes first (random, highest or lowest level), who may go (everyone, final forms, not yet evolved), and no evolving while helping (on by default).
+
 ### 1.13.4
 - The shop's item pictures are now the Scarlet/Violet art, like the Pokémon icons. The Eon Flute and the Meltan Candy, which those games lack, show a similar smooth picture.
 
@@ -1185,6 +1193,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.5
+- ボックスのポケモンごとに「進化しない」をオンにできます。レベルは上がっても進化せず、オフにすると次のレベルアップで進化します。
+- 設定 › セッション › サブエージェントの助っ人：先に送るポケモン（ランダム・レベルが高い順・低い順）、送れるポケモン（すべて・最終進化のみ・進化前のみ）を選べ、手伝う間は進化しないようにできます（初期はオン）。
 
 ### 1.13.4
 - ショップのアイテムの絵を、ポケモンのアイコンと同じスカーレット・バイオレットの絵に変えました。そのゲームにない むげんのふえ・メルタンのアメは、似たなめらかな絵で表示されます。
