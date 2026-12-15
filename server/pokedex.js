@@ -1332,6 +1332,18 @@ ${agentId}`
     return { ok: true }
   }
 
+  /**
+   * 별의모래 given by hand (a test account; server/index.js reads <runtime>/dust-grant.json at start): one ledger entry
+   * per grant id, so the same file never pays twice (and two PCs merge it once)
+   */
+  function grantDust(id, n) {
+    if (typeof id !== 'string' || !/^[\w.-]{1,40}$/.test(id) || !Number.isInteger(n) || n <= 0 || n > 100_000_000) return 0
+    ensureTrainer()
+    const got = addDust(`grant:${id}`, n, 'grant')
+    if (got) { save(); publish(null) }
+    return got
+  }
+
   /** 별의모래 earned or spent: one ledger entry (the balance is the sum; server/shop.js) */
   function addDust(id, n, why, extra = {}) {
     if (!Array.isArray(state.dust)) state.dust = []
@@ -1569,5 +1581,5 @@ ${agentId}`
     return true
   }
 
-  return { _warmEggs: warmEggs, noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, setNoEvolve, publicState, exportState, importState, flush, _state: () => state }
+  return { _warmEggs: warmEggs, noteEvent, tick, swap, throwBall, release, releaseMany, buy, exchange, arrangeBox, setNoEvolve, grantDust, publicState, exportState, importState, flush, _state: () => state }
 }

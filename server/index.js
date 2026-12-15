@@ -16,7 +16,7 @@
 import express from 'express'
 import { createServer } from 'http'
 import { WebSocketServer, WebSocket } from 'ws'
-import { readFileSync, existsSync, mkdirSync, realpathSync, chmodSync } from 'fs'
+import { readFileSync, existsSync, mkdirSync, realpathSync, chmodSync, renameSync } from 'fs'
 import { homedir } from 'os'
 import { join, basename } from 'path'
 import { fileURLToPath } from 'url'
@@ -791,6 +791,17 @@ const pokedex = createPokedex({
   // 설정 › 세션 › 서브에이전트 조력자 (the app passes its settings file; read when a helper is picked or grows)
   helperRules: () => readHelperRules(process.env.SPAWN_SETTINGS_FILE || undefined),
 })
+// 별의모래 by hand (a test account): <runtime>/dust-grant.json { "id": "…", "n": 1000000 } is paid once at start (one
+// ledger entry per id), then the file is renamed .done
+try {
+  const grantFile = join(RUNTIME_DIR, 'dust-grant.json')
+  if (existsSync(grantFile)) {
+    const g = JSON.parse(readFileSync(grantFile, 'utf8'))
+    const got = pokedex.grantDust(String(g?.id ?? ''), Number(g?.n))
+    renameSync(grantFile, `${grantFile}.done`)
+    console.log(`[dust] grant ${got ? 'paid' : 'skipped'}`)
+  }
+} catch (err) { console.log(`[dust] grant failed: ${err.message}`) }
 setInterval(() => { try { pokedex.tick() } catch (err) { console.error('[pokedex] tick:', err.message) } }, 2000).unref()
 
 // Google sign-in (Supabase Auth) and the cloud copy of the game (server/cloud.js)
