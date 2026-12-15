@@ -1808,7 +1808,12 @@ function registerTerminalIpc() {
     }
     if (win.isVisible()) {
       win.flashFrame(true)
-      win.once('focus', () => { if (!win.isDestroyed()) win.flashFrame(false) })
+      // one stop-flashing listener per window however many alerts come while away (each alert added one: past 10,
+      // MaxListenersExceededWarning)
+      if (!win.__flashStop) {
+        win.__flashStop = true
+        win.once('focus', () => { win.__flashStop = false; if (!win.isDestroyed()) win.flashFrame(false) })
+      }
     }
   }))
   ipcMain.handle('widget:minimize', guard(() => { if (widgetWin && !widgetWin.isDestroyed()) widgetWin.minimize() }))
