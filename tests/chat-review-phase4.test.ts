@@ -87,6 +87,16 @@ describe('review C3: every input key is shown, or the card is answered in the te
     expect(JSON.parse(mcp.args)).toEqual({ a: 1, b: 'two' })
   })
 
+  it('a tool asked with no input at all (EnterWorktree) shows no empty {} box: the card says it takes nothing', async () => {
+    const { lens, holds, status, run } = setup()
+    lens.hook('PermissionRequest', { ...perm('Bash').body, tool_name: 'EnterWorktree', tool_input: {} }, 0, 'e1', T1)
+    await run(10)
+    expect(holds[0]).toMatchObject({ t: 'hold-bind', holdId: 'e1' })
+    const [card] = status().asks
+    expect(card.args).toBeUndefined()
+    expect(card).toMatchObject({ holdId: 'e1', state: 'open', noInput: true })
+  })
+
   it('review M13: a command card names the folder it runs in (the hook\'s cwd, else the session\'s)', async () => {
     const { lens, status, run } = setup()
     lens.hook('PermissionRequest', bash({ command: 'ls' }, { cwd: 'D:\\elsewhere' }), 0, 'c1', T1)

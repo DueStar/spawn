@@ -143,6 +143,7 @@ export interface AskCard {
   tool: string                                  // the tool's name as Claude Code gave it
   input: ToolInput                              // Bash / PowerShell: the whole command; Edit / Write: the file; WebFetch: the URL; a plan: its text
   args?: string                                 // any other tool: its whole input as JSON
+  noInput?: true                                // a call with nothing in it (EnterWorktree): no box, a line says so
   diff?: DiffBlock                              // Edit / Write: what would change (whole)
   replaceAll?: boolean                          // an Edit that replaces every occurrence
   overwrite?: boolean                           // a Write over a file that is there (it replaces the file's contents)

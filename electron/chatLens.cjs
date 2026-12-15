@@ -201,6 +201,8 @@ function cardInput(tool, input, cwd) {
   const cut = (why) => { if (!out.cut) { out.cut = true; out.why = why } }
   const whole = (v, n) => { if (typeof v !== 'string' || !v) return undefined; if (v.length > n) { cut('long'); return undefined } return v }
   const json = () => {
+    // a call with nothing in it (EnterWorktree): no empty {} box, the card says so
+    if (!Object.keys(input).length) { out.noInput = true; return }
     let text = ''
     try { text = JSON.stringify(input, null, 2) ?? '' } catch { text = '' }
     if (!text) cut('fields')
@@ -1074,7 +1076,7 @@ function createLens({
       const card = {
         key: cut ? `ask:${holdId}` : holdId, holdId: cut ? null : holdId, kind: 'permission',
         toolId: t.calls.get(key) ?? null, agent: typeof body.agent_id === 'string', tool, input: shown.input,
-        ...(shown.args ? { args: shown.args } : {}), ...(diff ? { diff: overwrite ? { ...diff, kind: 'write' } : diff } : {}), ...(shown.replaceAll ? { replaceAll: true } : {}),
+        ...(shown.args ? { args: shown.args } : {}), ...(shown.noInput ? { noInput: true } : {}), ...(diff ? { diff: overwrite ? { ...diff, kind: 'write' } : diff } : {}), ...(shown.replaceAll ? { replaceAll: true } : {}),
         ...(shown.cwd ? { cwd: shown.cwd } : {}), ...(shown.sandboxOff ? { sandboxOff: true } : {}), ...(shown.background ? { background: true } : {}),
         ...(shown.timeoutMs ? { timeoutMs: shown.timeoutMs } : {}), ...(shown.fetchPrompt ? { fetchPrompt: shown.fetchPrompt } : {}),
         ...(overwrite ? { overwrite: true } : {}),

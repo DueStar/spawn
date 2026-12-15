@@ -119,6 +119,7 @@ export const PermissionCard: React.FC<CardProps> = ({ card, who, local, shownAt,
       {input.url !== undefined && <ExactBox id={`${what}-url`} name="url" text={input.url} onSeen={onSeen} />}
       {card.diff ? <CardDiff id={`${what}-diff`} card={card} onSeen={onSeen} /> : input.file !== undefined && <ExactBox id={`${what}-file`} name="file" text={input.file} onSeen={onSeen} />}
       {card.args !== undefined && <ExactBox id={`${what}-args`} name="args" text={card.args} className="args" onSeen={onSeen} />}
+      {card.noInput && <Fact>{t('따로 넘기는 값 없이 실행해요')}</Fact>}
       {card.sandboxOff && <Fact warn>{t('격리 환경(sandbox) 밖에서 실행해요')}</Fact>}
       {card.background && <Fact>{t('백그라운드에서 실행해요')}</Fact>}
       {timeoutS > 0 && <Fact>{t('시간 제한 {n}초', { n: timeoutS })}</Fact>}
