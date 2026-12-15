@@ -2,6 +2,9 @@
 
 ## spawn
 
+### 1.13.7
+- 포켓몬 그림(도감 그림·색이 다른 그림·박스 아이콘)과 상점 그림을 한 번에 받아 PC에 두어요. 앱을 켜면 뒤에서 한 번만 받고, 그 뒤로는 그림을 네트워크로 받거나 줄이지 않아서 도감을 넘길 때 멈칫하지 않아요. 앱 업데이트 크기는 그대로예요.
+
 ### 1.13.6
 - 채팅에서 보낸 글이 터미널 입력줄에만 채워지고 전송되지 않던 일을 고쳤어요. 느린 PC에서 글이 늦게 그려져도 끝까지 기다렸다가 보내요.
 - "오늘 할 일"이 **대시보드**가 됐어요. 탭 맨 앞에 있고, 설정에서 계정을 여러 개 골라 한 화면에 모아 볼 수 있어요.
@@ -679,6 +682,9 @@
 
 ## spawn (English)
 
+### 1.13.7
+- Every Pokémon picture (art, shiny art, box icons) and the shop's pictures now come once and stay on the PC. The app gets them in the background the first time it starts; after that no picture is fetched or scaled, so paging through the Pokédex no longer stutters. App updates stay the same size.
+
 ### 1.13.6
 - Fixed a chat message that filled the terminal's prompt but was never sent. On a slow PC it now waits for the text to be drawn and sends it.
 - "Today" is now the **Dashboard**: first in the tabs, and it can gather from several accounts at once (Settings).
@@ -1215,6 +1221,9 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.7
+- ポケモンの絵（図鑑の絵・色違いの絵・ボックスのアイコン）とショップの絵を一度にまとめて受け取り、PC に置くようにしました。アプリを起動すると裏で一度だけ受け取り、その後は絵をネットワークから取ったり縮めたりしないので、図鑑をめくってもカクつきません。アプリの更新サイズは変わりません。
 
 ### 1.13.6
 - チャットで送った文がターミナルの入力行に入るだけで送信されないことがあったのを直しました。遅い PC でも描かれるまで待ってから送ります。
