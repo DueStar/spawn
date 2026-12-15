@@ -1571,6 +1571,38 @@ function registerTerminalIpc() {
     })().catch(() => ({ ok: false, reason: 'fill' })).finally(() => { todayRun = null })
     return todayRun
   }))
+  // 대시보드 › 인증 필요 › 연결하기 (electron/mcpAuth.cjs): signed in from here, the browser opened; one at a time
+  let todayAuth = null
+  ipcMain.handle('today:auth', guard(async (a) => {
+    const section = a && typeof a.section === 'string' ? a.section : ''
+    const T = require('./today.cjs')
+    if (!T.SECTIONS.includes(section)) return { ok: false, reason: 'bad' }
+    const account = a && typeof a.account === 'string' && accountStore.known().includes(a.account) ? a.account : null
+    if (!account) return { ok: false, reason: 'bad' }
+    if (todayAuth) return { ok: false, reason: 'busy' }
+    todayAuth = (async () => {
+      const M = require('./mcpAuth.cjs')
+      const C = require('./connections.cjs')
+      const ud = app.getPath('userData')
+      const env = { ...C.baseEnv(process.env), ...accountsApi.accountEnv(account, ud) }
+      delete env.SPAWN_ACCOUNT_ID
+      const cwd = path.join(ud, 'today', account)
+      await fs.promises.mkdir(cwd, { recursive: true })
+      const base = { command: claudeCommand(), env, cwd, spawn, writeJson: async (f, v) => fs.promises.writeFile(f, JSON.stringify(v)) }
+      const init = await T.initFor(base)
+      if (!init) return { ok: false, reason: 'init' }
+      const server = M.serverFor(init.servers, section, T.SERVES)
+      if (!server) return { ok: true, server: null } // (signed in meanwhile: nothing to do)
+      const r = await M.signIn({
+        spawnPty: (...x) => require('node-pty').spawn(...x), command: claudeCommand(), env, dir: path.join(ud, 'usage-probe'), server,
+        openUrl: (u) => { if (/^https:\/\//i.test(u)) shell.openExternal(u) },
+        connected: async () => ((await T.initFor(base))?.servers ?? []).some(x => x.name === server && x.status === 'connected'),
+      })
+      log.write(`[today] auth ${r.ok ? 'ok' : r.reason}`)
+      return { ...r, server }
+    })().catch(() => ({ ok: false, reason: 'start' })).finally(() => { todayAuth = null })
+    return todayAuth
+  }))
   ipcMain.handle('accounts:act', guard(async (a) => {
     if (!a || typeof a !== 'object') return { ok: false, reason: 'bad' }
     const id = typeof a.id === 'string' ? a.id : ''

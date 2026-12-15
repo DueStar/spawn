@@ -38,6 +38,18 @@ export const TodayBoard: React.FC = () => {
   const [running, setRunning] = useState(false)
   const started = useRef(false)
 
+  // 연결하기: signed in from here (electron/mcpAuth.cjs), then gathered again; if that fails, a session of that account
+  // is asked to do it (src/Widget.tsx spawn:mcp-auth)
+  const [authing, setAuthing] = useState<string | null>(null)
+  const signIn = async (account: string, section: TodaySection) => {
+    setAuthing(`${account}:${section}`)
+    let r: { ok: boolean; reason?: string; server?: string | null } = { ok: false, reason: 'start' }
+    try { r = (await bridge?.today?.auth?.(account, section)) ?? r } catch {}
+    setAuthing(null)
+    if (r.ok) { void run(); return }
+    if (r.reason === 'busy') return
+    window.dispatchEvent(new CustomEvent('spawn:mcp-auth', { detail: { account, section, server: r.server ?? null } }))
+  }
   const run = async () => {
     if (!bridge?.today) return
     setRunning(true)
@@ -81,10 +93,9 @@ export const TodayBoard: React.FC = () => {
         <div className="board-grid">
           {TODAY_SECTIONS.map(s => {
             const v = sectionView(runs, s)
-            const connect = (account: string) => (
-              // signing in (src/Widget.tsx spawn:mcp-auth): in the background first, else a session asked to do it
-              <button type="button" className="board-link" title={t('브라우저에서 허용하면 다시 모아요')} onClick={() => window.dispatchEvent(new CustomEvent('spawn:mcp-auth', { detail: { account, section: s } }))}>{t('연결하기')}</button>
-            )
+            const connect = (account: string) => authing === `${account}:${s}`
+              ? <span className="board-link-wait"><span className="w-limit-wait" aria-hidden="true" />{t('브라우저에서 허용해 주세요')}</span>
+              : <button type="button" className="board-link" disabled={!!authing} title={t('브라우저에서 허용하면 다시 모아요')} onClick={() => void signIn(account, s)}>{t('연결하기')}</button>
             return (
               <section key={s} className="board-sec" aria-label={t(TITLE[s])}>
                 <h3>{t(TITLE[s])}{v.items.length > 0 && <span className="board-n">{v.items.length}</span>}</h3>

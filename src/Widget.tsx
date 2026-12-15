@@ -1582,15 +1582,22 @@ const Widget: React.FC = () => {
     window.addEventListener('spawn:account-login', onLogin)
     return () => window.removeEventListener('spawn:account-login', onLogin)
   }, [])
-  // 오늘 할 일 › 인증 필요 › 연결하기: a Claude Code tab under that account, /mcp typed once its prompt is empty (the
-  // browser's sign-in finishes in a live Claude Code only; claude -p has gone by then)
+  // 대시보드 › 인증 필요 › 연결하기, when signing in from the board failed (src/components/TodayBoard.tsx): a Claude Code
+  // tab under that account, asked in words to sign the app in, sent once its prompt row is empty
   useEffect(() => {
     const onAuth = (e: Event) => {
-      const account = (e as CustomEvent<{ account?: string }>).detail?.account
+      const d = (e as CustomEvent<{ account?: string; section?: string; server?: string | null }>).detail
+      const account = d?.account
       if (!bridge || typeof account !== 'string') return
+      // (the request says what and why, so the session can do it: the server's own authenticate tool when known)
+      const app = d?.server ? d.server.replace(/^claude\.ai\s+/i, '') : ({ calendar: t('캘린더'), mail: t('메일'), slack: 'Slack', issues: t('이슈') } as Record<string, string>)[d?.section ?? ''] ?? t('앱')
+      const tool = d?.server ? `mcp__${d.server.replace(/[^A-Za-z0-9_-]/g, '_')}__authenticate` : null
+      const ask = tool
+        ? t('대시보드에서 {app}이(가) 인증 필요로 나와서 다시 연결하려고 해요. {tool} 도구로 인증을 시작하고, 받은 주소를 브라우저로 열어 주세요.', { app, tool })
+        : t('대시보드에서 {app}이(가) 인증 필요로 나와서 다시 연결하려고 해요. 인증이 필요한 연결 앱의 인증을 시작하고, 받은 주소를 브라우저로 열어 주세요.', { app })
       void bridge.terminals.create({ tool: 'claude', account }).then(r => {
         if ('error' in r) { setNote(t('세션을 열 수 없어요: {error}', { error: r.error })); return }
-        pendingCommand.current.set(r.id, '/mcp')
+        pendingCommand.current.set(r.id, ask)
         setTarget(r.sessionId)
         setView('terminal')
         setExpanded(true)

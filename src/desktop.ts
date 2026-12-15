@@ -232,6 +232,8 @@ interface spawnBridge {
     get(): Promise<{ last: import('./today').TodayResult | null; running: boolean; date: string }>
     run(): Promise<import('./today').TodayResult>
     open(url: string): Promise<void>
+    /** 인증 필요 › 연결하기 (electron/mcpAuth.cjs): signs the section's connector in; server null: nothing needed it */
+    auth?(account: string, section: string): Promise<{ ok: boolean; reason?: string; server?: string | null }>
   }
   /** 설정 › 계정 › 연동된 앱 (electron/connections.cjs): read only, names and states */
   connections?: {

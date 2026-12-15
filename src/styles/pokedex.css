@@ -608,6 +608,8 @@ button.board-item:hover { background: var(--hover); }
 .board-off { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; font-size: var(--t-meta); color: var(--ink-3); }
 .board-link { padding: 0; font: inherit; color: var(--ink-2); background: none; border: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .board-link:hover { color: var(--ink); }
+.board-link:disabled { opacity: .5; cursor: default; }
+.board-link-wait { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
 .board-foot { margin: 16px 0 0; font-size: var(--t-micro); color: var(--ink-3); }
 
 /* 별의모래 (src/shop.ts): the balance by the box's count, 여러 마리 놓아주기 and what the last release left */

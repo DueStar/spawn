@@ -199,6 +199,7 @@ contextBridge.exposeInMainWorld('spawn', {
     get: () => ipcRenderer.invoke('today:get'),
     run: () => ipcRenderer.invoke('today:run'),
     open: (url) => ipcRenderer.invoke('today:open', String(url)),
+    auth: (account, section) => ipcRenderer.invoke('today:auth', { account: String(account), section: String(section) }),
   },
   connections: {
     list: (fresh) => ipcRenderer.invoke('connections:list', { fresh: !!fresh }),

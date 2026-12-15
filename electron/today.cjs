@@ -199,12 +199,18 @@ function runLines(spawn, file, args, { env, cwd, timeout, onLine }) {
  * The whole run → { ok, data?, sources, cost?, reason? }. reason: 'init' (no init event: Claude Code missing or not
  * logged in), 'none' (no section has a usable connector: no model call made), 'fill' (the fill failed).
  */
-async function runToday({ command, env, cwd, model, lang, date, tz, spawn, writeJson }) {
+/** The account's tools and connectors as Claude Code starts (no model call): { tools, servers } or null */
+async function initFor({ command, env, cwd, spawn, writeJson }) {
   const initPath = require('path').join(cwd, 'today-init.json')
-  const runPath = require('path').join(cwd, 'today-run.json')
   await writeJson(initPath, runSettings())
   let init = null
   await runLines(spawn, command, initArgs({ settingsPath: initPath }), { env, cwd, timeout: INIT_MS, onLine: (l) => !!(init = initOf(l)) })
+  return init
+}
+
+async function runToday({ command, env, cwd, model, lang, date, tz, spawn, writeJson }) {
+  const runPath = require('path').join(cwd, 'today-run.json')
+  const init = await initFor({ command, env, cwd, spawn, writeJson })
   if (!init) return { ok: false, reason: 'init', sources: null }
   const sources = sourcesOf(init.servers)
   if (!SECTIONS.some(s => sources[s] === 'connected')) return { ok: false, reason: 'none', sources }
@@ -215,4 +221,4 @@ async function runToday({ command, env, cwd, model, lang, date, tz, spawn, write
   return { ok: true, data: parsed.data, cost: parsed.cost, sources }
 }
 
-module.exports = { runLines, runToday, SECTIONS, MODELS, TODAY_SCHEMA, isReadName, sourcesOf, toolRules, runSettings, initArgs, fillArgs, todayPrompt, parseResult, initOf }
+module.exports = { runLines, runToday, initFor, SERVES, SECTIONS, MODELS, TODAY_SCHEMA, isReadName, sourcesOf, toolRules, runSettings, initArgs, fillArgs, todayPrompt, parseResult, initOf }
