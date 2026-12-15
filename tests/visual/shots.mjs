@@ -2863,6 +2863,69 @@ const FLOWS = {
     return problems
   },
 
+  /**
+   * Ctrl+Enter twice on a numbered list, typed with the Korean IME (1.13.6 report: the draft wiped or the caret at
+   * the top). Each case logs the text and the caret; the text must keep every item and the caret its place.
+   */
+  'chat-ctrl-enter-list': async ({ browser }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, { chat: 'chat' })
+      const { page } = app
+      const id = await firstTerm(page)
+      await page.waitForSelector('.chat-composer textarea.chat-input:not(.chat-input-twin)', { timeout: 15_000 })
+      await screenTo(page, id, 'idle-empty')
+      const field = composerField(page)
+      const fire = (type, init) => field.evaluate((el, [t, i]) => {
+        if (t === 'keydown') el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...i }))
+        else el.dispatchEvent(new CompositionEvent(t, { bubbles: true, ...i }))
+      }, [type, init])
+      const state = () => field.evaluate(el => ({ v: el.value, c: el.selectionStart }))
+      const setup = async () => { await field.fill('1. 첫째\n2. 둘째\n3. '); await field.click(); await field.evaluate(el => el.setSelectionRange(el.value.length, el.value.length)) }
+      const check = async (name) => {
+        const st = await state()
+        console.log(`  ${name}: ${JSON.stringify(st.v)} caret ${st.c}/${st.v.length}`)
+        if (!st.v.startsWith('1. 첫째\n2. 둘째\n')) bad(`${name}: the list lost (${JSON.stringify(st.v)})`)
+        if (st.c < 10) bad(`${name}: the caret went to the top (${st.c})`)
+      }
+      // A: plain keys, twice quickly
+      await setup(); await page.keyboard.type('셋째'); await page.keyboard.press('Control+Enter'); await page.keyboard.press('Control+Enter'); await sleep(400); await check('A plain twice')
+      // B: mid-composition (the IME's 229 keydown, its repeat after commit), then a second press 200 ms later
+      await setup()
+      await fire('compositionstart', { data: '' }); await page.keyboard.insertText('셋째')
+      await fire('keydown', { key: 'Process', code: 'Enter', keyCode: 229, ctrlKey: true, isComposing: true })
+      await fire('compositionend', { data: '째' })
+      await fire('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, ctrlKey: true })
+      await sleep(200)
+      await fire('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, ctrlKey: true })
+      await sleep(400); await check('B composing then again')
+      // C: two presses both mid-composition-ish within 100 ms, no compositionend for the second
+      await setup()
+      await fire('compositionstart', { data: '' }); await page.keyboard.insertText('셋째')
+      await fire('keydown', { key: 'Process', code: 'Enter', keyCode: 229, ctrlKey: true, isComposing: true })
+      await sleep(50)
+      await fire('keydown', { key: 'Process', code: 'Enter', keyCode: 229, ctrlKey: true, isComposing: true })
+      await fire('compositionend', { data: '째' })
+      await sleep(500); await check('C two while composing')
+      { const st = await state(); if (st.v !== '1. 첫째\n2. 둘째\n3. 셋째\n\n') bad(`C: two presses before the commit make two new lines (${JSON.stringify(st.v)})`) }
+      // D: the empty item: Ctrl+Enter twice on "3. " (mark goes, then a new line)
+      await setup(); await page.keyboard.press('Control+Enter'); await page.keyboard.press('Control+Enter'); await sleep(400); await check('D empty item twice')
+      { const st = await state(); if (st.v !== '1. 첫째\n2. 둘째\n\n' || st.c !== st.v.length) bad(`D: the mark should go, then one new line, the caret at the end (${JSON.stringify(st.v)} ${st.c})`) }
+      // E: composing, press, real commit by typing on (no compositionend listener firing before the fallback)
+      await setup()
+      await fire('compositionstart', { data: '' }); await page.keyboard.insertText('셋')
+      await fire('keydown', { key: 'Process', code: 'Enter', keyCode: 229, ctrlKey: true, isComposing: true })
+      await sleep(350)
+      await fire('compositionend', { data: '셋' })
+      await fire('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, ctrlKey: true })
+      await sleep(400); await check('E fallback then commit')
+      { const st = await state(); if (st.v !== '1. 첫째\n2. 둘째\n3. 셋\n') bad(`E: one press (its keydown passed on again after a late commit) makes one new line (${JSON.stringify(st.v)})`) }
+    } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
+    return problems
+  },
+
   /** Shift+Enter twice → one chat.send whose text has two newlines (never one prompt per line) */
   'chat-send-multiline': async ({ browser }) => {
     const problems = []

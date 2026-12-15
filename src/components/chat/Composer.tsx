@@ -627,11 +627,16 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
   function replaceRange(el: HTMLTextAreaElement, start: number, end: number, s: string) {
     el.focus({ preventScroll: true })
     el.setSelectionRange(start, end)
+    const want = el.value.slice(0, start) + s + el.value.slice(end)
     let done = false
-    try { done = document.execCommand('insertText', false, s) } catch { done = false }
-    if (!done || el.value.slice(start, start + s.length) !== s) {
-      setDraft(el.value.slice(0, start) + s + el.value.slice(end))
-      requestAnimationFrame(() => { el.focus({ preventScroll: true }); el.setSelectionRange(start + s.length, start + s.length) })
+    // (an empty insertText does nothing in Chromium: a range to take out is set below, on the field itself)
+    try { done = s ? document.execCommand('insertText', false, s) : start === end } catch { done = false }
+    if (!done || el.value !== want) {
+      // at once on the field itself, so a second key right after reads the new text, not the old one (1.13.6: a
+      // second Ctrl+Enter on an emptied list item was lost and the caret went up a line); then the state follows
+      el.value = want
+      el.setSelectionRange(start + s.length, start + s.length)
+      setDraft(want)
     }
   }
 
@@ -781,15 +786,17 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
                 const el = e.currentTarget
                 const apply = () => { const c = el.selectionStart ?? el.value.length; const edit = el.selectionStart === el.selectionEnd ? leaveList(el.value, c) : { start: c, end: el.selectionEnd ?? c, insert: '\n' }; replaceRange(el, edit.start, edit.end, edit.insert) }
                 if (ime.composing() || e.nativeEvent.isComposing || e.keyCode === 229) {
-                  imeBreakAt.current = Date.now()
+                  imeBreakAt.current = performance.now()
                   let done = false
-                  const once = () => { if (!done) { done = true; apply() } }
-                  el.addEventListener('compositionend', () => setTimeout(once, 10), { once: true })
+                  // (the IME passes this press on again right after it commits, however late the commit comes on a busy
+                  // PC: the window that swallows it starts at the commit too, not only at the press — 1.13.6)
+                  const once = () => { if (!done) { done = true; imeBreakAt.current = performance.now(); apply() } }
+                  el.addEventListener('compositionend', () => { imeBreakAt.current = performance.now(); setTimeout(once, 10) }, { once: true })
                   setTimeout(once, 300)
                   return
                 }
                 e.preventDefault()
-                if (Date.now() - imeBreakAt.current < 150) { imeBreakAt.current = 0; return }
+                if (performance.now() - imeBreakAt.current < 150) { imeBreakAt.current = 0; return }
                 apply()
                 return
               }
