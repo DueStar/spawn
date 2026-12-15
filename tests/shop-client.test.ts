@@ -46,6 +46,12 @@ describe('the shop\'s pictures', () => {
     expect(ITEM_ART['heart-scale']).toBe('https://www.serebii.net/itemdex/sprites/pgl/heartscale.png')
     for (const url of Object.values(ITEM_ART) as string[]) expect(url).toMatch(/^https:\/\/(www\.serebii\.net|raw\.githubusercontent\.com)\//)
     expect(ITEM_CACHE).toBe('items-sv')
+    // a picture that failed (the first visit fetches all 36 at once, a flaky line drops some) asks again, a few times
+    const art = (await import('node:fs')).readFileSync(require('node:path').join(__dirname, '../src/components/ItemArt.tsx'), 'utf8')
+    expect(art).toMatch(/onError/)
+    expect(art).toMatch(/RETRIES = \d/)
+    const sprites = (await import('node:fs')).readFileSync(require('node:path').join(__dirname, '../server/sprites.js'), 'utf8')
+    expect(sprites).toMatch(/ITEM_FETCHES = \d/)
     const shop = (await import('node:fs')).readFileSync(require('node:path').join(__dirname, '../src/components/ShopView.tsx'), 'utf8')
     expect(shop).not.toMatch(/sprites\/items\/[^'"`]*\.png['"`]/)
   })

@@ -15,8 +15,9 @@ import { t, locale, nameOf, statName, useLang, josa } from '../i18n'
 import { usePokedex, TIER_LABEL, NATURE_BY_ID, genderMark, sourceText, placeText, ballName, levelOf, minutesToNext, BALL_BY_ID, BALL_TIER_LABEL, type Mon, type Tier } from '../pokedexStore'
 import { PokeBall, SearchIcon } from './Icons'
 import { EggIcon } from './EggIcon'
-import { askFirst, dustRange, dustRangeOf, formatDust, itemArt, pickDuplicates, stageOf } from '../shop'
+import { askFirst, dustRange, dustRangeOf, formatDust, pickDuplicates, stageOf } from '../shop'
 import { SegmentedControl, Switch } from '@spawn-ui/react'
+import { ItemArt } from './ItemArt'
 
 type Sort = 'mine' | 'recent' | 'dex' | 'tier' | 'steps'
 /** The sort is remembered: an arranged box opens in its own order */
@@ -209,7 +210,7 @@ const BoxView: React.FC = () => {
         <div className="box-left">
           <div className="box-toolbar">
             <div className="box-title">{t('박스')} <span className={(state?.box.length ?? 0) >= (state?.boxLimit ?? 1200) ? 'full' : ''}>{state?.box.length ?? 0} / {state?.boxLimit ?? 1200}</span>
-              <span className="box-dust" title={`${t('가진 별의모래')} ${(state?.dust?.balance ?? 0).toLocaleString()}`} aria-label={t('가진 별의모래')}><img src={itemArt('stardust')} alt="" draggable={false} />{formatDust(state?.dust?.balance ?? 0)}</span>
+              <span className="box-dust" title={`${t('가진 별의모래')} ${(state?.dust?.balance ?? 0).toLocaleString()}`} aria-label={t('가진 별의모래')}><ItemArt name={'stardust'} />{formatDust(state?.dust?.balance ?? 0)}</span>
               {(state?.eggs?.length ?? 0) > 0 && <span className="box-dust box-eggs" title={t('부화 중인 알 {n}개 · 다음 부화까지 {s}걸음', { n: state!.eggs!.length, s: Math.min(...state!.eggs!.map(e => Math.max(0, e.need - e.steps))) })}><EggIcon kind="eggCommon" size={18} />{state!.eggs!.length}</span>}</div>
             <button type="button" className={`box-many-btn${many ? ' on' : ''}`} aria-pressed={!!many} onClick={() => { setMany(many ? null : new Set()); setManySure(false); setPick(null) }}>{t('여러 마리 놓아주기')}</button>
             <div className="box-tools">

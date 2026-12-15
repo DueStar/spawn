@@ -84,6 +84,8 @@ export const ITEM_ART = {
   'prison-bottle': `${SV_ITEMS}/prisonbottle.png`,
 }
 const ITEM_SIZE = 96
+/** Item pictures fetched at once (the shop asks for all of them on its first visit) */
+const ITEM_FETCHES = 4
 
 /** Crop to the opaque pixels, then scale down (area average) to fit size x size. */
 export function fitPng(buffer, size = SPRITE_SIZE) {
@@ -206,12 +208,37 @@ export function mountSprites(app, { runtimeDir, uiDir, fetchImpl = fetch }) {
     return file
   }
 
-  async function obtainItem(name) {
+  // The shop's first visit asks for every item at once: a few fetches at a time, each tried once more
+  // (a flaky line or a busy site dropped most of them on 1.13.4's first open)
+  let itemSlots = ITEM_FETCHES
+  const itemWaiting = []
+  const itemSlot = () => (itemSlots > 0 ? (itemSlots--, Promise.resolve()) : new Promise(r => itemWaiting.push(r)))
+  const itemDone = () => { const next = itemWaiting.shift(); if (next) next(); else itemSlots++ }
+  const itemInFlight = new Map()
+  async function fetchItem(url) {
+    let last
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchImpl(url)
+        if (res.ok) return Buffer.from(await res.arrayBuffer())
+        last = new Error(`HTTP ${res.status}`)
+        if (res.status === 404) break
+      } catch (err) { last = err }
+    }
+    throw last
+  }
+  function obtainItem(name) {
     const file = join(cacheDir, ITEM_CACHE, `${name}.png`)
+    if (existsSync(file)) return Promise.resolve(file)
+    if (!itemInFlight.has(name)) {
+      const job = itemSlot().then(() => fetchOneItem(name, file)).finally(() => { itemDone(); itemInFlight.delete(name) })
+      itemInFlight.set(name, job)
+    }
+    return itemInFlight.get(name)
+  }
+  async function fetchOneItem(name, file) {
     if (existsSync(file)) return file
-    const res = await fetchImpl(ITEM_ART[name])
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const png = fitPng(Buffer.from(await res.arrayBuffer()), ITEM_SIZE)
+    const png = fitPng(await fetchItem(ITEM_ART[name]), ITEM_SIZE)
     mkdirSync(join(cacheDir, ITEM_CACHE), { recursive: true })
     writeFileSync(file, png)
     return file
