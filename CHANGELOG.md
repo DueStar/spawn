@@ -2,6 +2,17 @@
 
 ## spawn
 
+### 1.13.6
+- 채팅에서 보낸 글이 터미널 입력줄에만 채워지고 전송되지 않던 일을 고쳤어요. 느린 PC에서 글이 늦게 그려져도 끝까지 기다렸다가 보내요.
+- "오늘 할 일"이 **대시보드**가 됐어요. 탭 맨 앞에 있고, 설정에서 계정을 여러 개 골라 한 화면에 모아 볼 수 있어요.
+- 대시보드의 **연결하기**가 그 자리에서 인증해요. 브라우저에서 허용만 누르면 다시 모아요(사용량이 들지 않아요). 안 되면 그 계정 세션에 인증을 부탁하는 글을 보내 둬요.
+- **실행 중** 패널: 위 막대의 메모리 표시를 누르면 세션마다 켠 개발 서버(포트·메모리)와 메모리를 많이 쓰는 프로그램이 보이고, 끌 수 있어요. spawn 밖의 프로그램은 끄기 전에 한 번 물어요. 세션 줄을 우클릭하면 그 세션 것만 볼 수 있어요.
+- 보드 칸 머리에서도 계정을 바꿀 수 있어요.
+- 왼쪽 최근 도감 목록이 배틀 결과가 나온 뒤에 바뀌어요. 진화로 도감이 새로 채워진 포켓몬도 들어가요.
+- 번호 목록을 쓰다가 Ctrl+Enter를 두 번 눌러도 내용이 지워지거나 커서가 맨 위로 가지 않아요.
+- 상점 그림이 처음 열 때 비면 다시 받아 와요.
+- 넘기는 값이 없는 도구의 확인 카드에 빈 `{}` 대신 "따로 넘기는 값 없이 실행해요"가 나와요.
+
 ### 1.13.5
 - 박스의 포켓몬마다 "진화하지 않기"를 켤 수 있어요. 레벨은 오르지만 진화하지 않고, 끄면 다음 레벨업 때 진화해요.
 - 설정 › 세션 › 서브에이전트 조력자: 먼저 보낼 포켓몬(무작위·레벨 높은 순·낮은 순), 보낼 수 있는 포켓몬(전부·최종 진화체만·진화 전만)을 고르고, 돕는 동안에는 진화하지 않게 할 수 있어요(기본 켜짐).
@@ -668,6 +679,17 @@
 
 ## spawn (English)
 
+### 1.13.6
+- Fixed a chat message that filled the terminal's prompt but was never sent. On a slow PC it now waits for the text to be drawn and sends it.
+- "Today" is now the **Dashboard**: first in the tabs, and it can gather from several accounts at once (Settings).
+- The Dashboard's **Connect** signs the app in right there: allow it in the browser and it gathers again (no usage). If that fails, a session of that account is asked to do it.
+- **Running** panel: click the memory figure in the top bar to see the dev servers each session started (ports, memory) and the programs holding the most memory, and stop them. A program outside spawn asks first. Right-click a session row to see only that session's.
+- A board tile's header can switch the account too.
+- The side panel's recent Pokédex list waits until the battle's result is shown, and includes a new entry filled by evolving.
+- Ctrl+Enter twice while writing a numbered list no longer clears the text or moves the caret to the top.
+- A shop picture that fails on the first visit is fetched again.
+- A tool's permission card with no input says "Runs with no input" instead of an empty `{}`.
+
 ### 1.13.5
 - Each box Pokémon can have "Don't evolve" on: it levels up without evolving, and evolves at its next level-up once turned off.
 - Settings › Session › Subagent helpers: choose who goes first (random, highest or lowest level), who may go (everyone, final forms, not yet evolved), and no evolving while helping (on by default).
@@ -1193,6 +1215,17 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.6
+- チャットで送った文がターミナルの入力行に入るだけで送信されないことがあったのを直しました。遅い PC でも描かれるまで待ってから送ります。
+- 「今日のやること」が**ダッシュボード**になりました。タブの先頭にあり、設定で複数のアカウントからまとめて集められます。
+- ダッシュボードの**接続**がその場で認証します。ブラウザーで許可するだけで、もう一度集めます（使用量はかかりません）。うまくいかないときは、そのアカウントのセッションに認証を頼む文を送ります。
+- **実行中**パネル：上のバーのメモリ表示を押すと、セッションごとに起動した開発サーバー（ポート・メモリ）と、メモリを多く使うプログラムが見られ、止められます。spawn の外のプログラムは止める前に一度確認します。セッション行を右クリックすると、そのセッションのものだけ見られます。
+- ボードのタイルの見出しでもアカウントを切り替えられます。
+- 左の最近の図鑑リストは、バトルの結果が出てから変わります。進化で新しく図鑑が埋まったポケモンも入ります。
+- 番号付きリストを書いている途中で Ctrl+Enter を2回押しても、内容が消えたりカーソルが先頭に移ったりしません。
+- ショップの絵が最初に開いたときに欠けたら、もう一度取りに行きます。
+- 入力のないツールの確認カードに、空の `{}` の代わりに「入力なしで実行します」と出ます。
 
 ### 1.13.5
 - ボックスのポケモンごとに「進化しない」をオンにできます。レベルは上がっても進化せず、オフにすると次のレベルアップで進化します。
