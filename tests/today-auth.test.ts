@@ -13,7 +13,9 @@ const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
 describe('연결하기 for a source that needs signing in', () => {
   it('the board asks for a Claude Code tab under the account it runs on', () => {
     const src = read('src/components/TodayBoard.tsx')
-    expect(src).toMatch(/state === 'needs-auth'[\s\S]{0,400}new CustomEvent\('spawn:mcp-auth', \{ detail: \{ account: last\.account \?\? st\.account \} \}\)/)
+    // (1.13.6: one 연결하기 per account that needs it, several accounts on one board)
+    expect(src).toMatch(/new CustomEvent\('spawn:mcp-auth', \{ detail: \{ account, section: s \} \}\)/)
+    expect(src).toMatch(/v\.needsAuth\.map\(a =>/)
     // a source with no app at all still goes to claude.ai's connection settings
     expect(src).toContain('bridge?.connections?.openSettings()')
   })

@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   session: { defaultCwd: '', model: '', permissionMode: '', confirmClose: true, restoreOnStart: true, tools: [], defaultTool: 'claude', chatView: true, chatViewOn: false, linkPreviews: false, autoSort: false, manualOrderOn: false },
   app: { openAtLogin: false, startHidden: false, widgetOnTop: true, language: 'auto', workMode: false },
   terminal: { scrollback: 5000, font: 'default' },
-  today: { on: false, account: 'main', model: 'sonnet' },
+  today: { on: false, account: 'main', accounts: ['main'], model: 'sonnet' },
   remote: { on: false, port: 47613 },
   helpers: { order: 'random', only: 'all', noEvolve: true },
 }

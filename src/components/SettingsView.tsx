@@ -5,6 +5,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react'
+import { todayAccounts } from '../today'
 import { bridge, type AppSettings, type SettingsPatch } from '../desktop'
 import { useSettings, changeSettings } from '../settingsStore'
 import { cloudErrorText, useCloud } from '../cloudStore'
@@ -247,12 +248,19 @@ const SettingsView: React.FC<{ onClose: () => void; version?: string; onFeedback
             <AccountsSection data={accounts} act={accountAct} pickFolder={async () => (await bridge?.terminals.pickFolder()) ?? null} />
             <ConnectionsSection />
             {/* 오늘 할 일 (electron/today.cjs): off by default, each run spends the chosen account's usage */}
-            <h3>{t('오늘 할 일')}</h3>
-            <Toggle label={t('오늘 할 일 모아보기')} hint={t('연결된 일정·메일·Slack·이슈에서 오늘 할 일을 모아 오늘 할 일 탭에 보여 줘요. 하루 한 번 탭을 열 때와 새로고침할 때만 모으고, 그때마다 아래 계정의 사용량이 들어요(한 번에 Sonnet 기준 약 $0.2). 읽기만 하고 아무것도 보내지 않아요')}
+            <h3>{t('대시보드')}</h3>
+            <Toggle label={t('대시보드 켜기')} hint={t('연결된 일정·메일·Slack·이슈에서 오늘 할 일을 모아 대시보드 탭에 보여 줘요. 하루 한 번 탭을 열 때와 새로고침할 때만 모으고, 그때마다 고른 계정마다 사용량이 들어요')}
               on={s.today.on} onChange={v => set('today', { on: v })} />
-            <Choice label={t('모을 계정')} hint={t('그 계정에 연결된 앱만 읽어요')} value={s.today.account}
-              options={[['main', accountLabel(accounts, 'main', t('기본 계정'))] as [string, string], ...(accounts?.extra ?? []).map(a => [a.id, a.label || t('이름 없는 계정')] as [string, string])]}
-              onChange={v => set('today', { account: v })} />
+            {/* 모을 계정 (1.13.6): several at once; the last one on cannot be turned off */}
+            <div className="set-row set-row-stack">
+              <span className="set-text"><b>{t('모을 계정')}</b><small>{t('고른 계정마다 연결된 앱을 읽어 한 화면에 모아요')}</small></span>
+            </div>
+            {[['main', accountLabel(accounts, 'main', t('기본 계정'))] as [string, string], ...(accounts?.extra ?? []).map(a => [a.id, a.label || t('이름 없는 계정')] as [string, string])].map(([id, label]) => {
+              const on = todayAccounts(s.today).includes(id)
+              const only = on && todayAccounts(s.today).length === 1
+              return <Toggle key={id} label={label} on={on} disabled={only} title={only ? t('하나는 골라야 해요') : undefined}
+                onChange={v => set('today', { accounts: v ? [...todayAccounts(s.today), id] : todayAccounts(s.today).filter(x => x !== id) })} />
+            })}
             <Choice label={t('모델')} hint={t('Sonnet이면 충분해요. Opus는 더 꼼꼼하지만 사용량이 더 들어요')} value={s.today.model}
               options={[['sonnet', 'Sonnet'], ['opus', 'Opus'], ['haiku', 'Haiku']]} onChange={v => set('today', { model: v })} />
           </>}

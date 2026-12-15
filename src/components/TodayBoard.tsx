@@ -10,7 +10,7 @@ import { t } from '../i18n'
 import { bridge } from '../desktop'
 import { useSettings } from '../settingsStore'
 import { accountLabel, useAccounts } from '../accounts'
-import { TODAY_SECTIONS, itemLines, shouldAutoRun, type TodayResult, type TodaySection } from '../today'
+import { TODAY_SECTIONS, itemLines, runsOf, sectionView, shouldAutoRun, todayAccounts, type TodayResult, type TodaySection } from '../today'
 
 const TITLE: Record<TodaySection, string> = { calendar: '일정', mail: '메일', slack: 'Slack', issues: '이슈' }
 const EMPTY: Record<TodaySection, string> = { calendar: '오늘 일정이 없어요', mail: '답할 메일이 없어요', slack: '나를 찾는 메시지가 없어요', issues: '맡은 이슈가 없어요' }
@@ -33,6 +33,7 @@ export const TodayBoard: React.FC = () => {
   const settings = useSettings()
   const { accounts } = useAccounts()
   const st = settings.today
+  const asked = todayAccounts(st)
   const [last, setLast] = useState<TodayResult | null>(null)
   const [running, setRunning] = useState(false)
   const started = useRef(false)
@@ -50,44 +51,48 @@ export const TodayBoard: React.FC = () => {
       if (gone) return
       setLast(r.last)
       if (r.running) { setRunning(true); void bridge!.today!.run().then(x => { if (!gone) { setLast(x); setRunning(false) } }) }
-      else if (!started.current && shouldAutoRun({ on: st.on, running: false, today: r.date, last: r.last, account: st.account, model: st.model })) { started.current = true; void run() }
+      else if (!started.current && shouldAutoRun({ on: st.on, running: false, today: r.date, last: r.last, accounts: asked, model: st.model })) { started.current = true; void run() }
     }).catch(() => {})
     return () => { gone = true }
-  }, [st.on, st.account, st.model]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [st.on, asked.join(','), st.model]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const who = accountLabel(accounts, last?.account ?? st.account, t('기본 계정'))
+  const runs = runsOf(last)
+  const name = (id: string) => accountLabel(accounts, id, t('기본 계정'))
+  const who = (runs.length ? runs.map(r => r.account) : asked).map(name).join(', ')
+  // (more than one account: each item and each 인증 필요 says whose it is)
+  const many = runs.length > 1
   const failed = last && !last.ok && last.reason && last.reason !== 'off' ? FAILED[last.reason] : null
   return (
     <div className="board">
       <div className="board-head">
-        <h2 className="board-title">{t('오늘 할 일')}</h2>
+        <h2 className="board-title">{t('대시보드')}</h2>
         <span className="board-meta" role="status">
           {running ? <><span className="w-limit-wait" aria-hidden="true" />{t('모으는 중… 20초쯤 걸려요')}</>
             : last?.at ? `${who} · ${MODEL[last.model ?? ''] ?? last.model} · ${ago(last.at, Date.now())}` : ''}
         </span>
         <Button size="xs" disabled={running || !st.on} onClick={() => void run()}>{t('새로고침')}</Button>
       </div>
-      {!st.on && <p className="board-note">{t('설정 › 계정에서 오늘 할 일 모아보기를 켜면 볼 수 있어요')}</p>}
+      {!st.on && <p className="board-note">{t('설정 › 계정에서 대시보드를 켜면 볼 수 있어요')}</p>}
       {failed && <p className="board-note warn">{t(failed)}</p>}
-      {last?.sources && (
+      {runs.some(r => r.sources) && (
         <div className="board-grid">
           {TODAY_SECTIONS.map(s => {
-            const state = last.sources?.[s] ?? 'absent'
-            const items = last.data?.[s] ?? []
+            const v = sectionView(runs, s)
+            const connect = (account: string) => (
+              // signing in (src/Widget.tsx spawn:mcp-auth): in the background first, else a session asked to do it
+              <button type="button" className="board-link" title={t('브라우저에서 허용하면 다시 모아요')} onClick={() => window.dispatchEvent(new CustomEvent('spawn:mcp-auth', { detail: { account, section: s } }))}>{t('연결하기')}</button>
+            )
             return (
               <section key={s} className="board-sec" aria-label={t(TITLE[s])}>
-                <h3>{t(TITLE[s])}{state === 'connected' && items.length > 0 && <span className="board-n">{items.length}</span>}</h3>
-                {state !== 'connected'
-                  ? <p className="board-off">{state === 'needs-auth' ? t('인증 필요') : t('연결된 앱 없음')}
-                    {state === 'needs-auth'
-                      // signing in finishes in a live Claude Code: a tab opens under that account with /mcp typed (src/Widget.tsx)
-                      ? <button type="button" className="board-link" title={t('Claude Code 탭에서 /mcp로 연결해요. 브라우저에서 허용한 뒤 새로고침하세요')} onClick={() => window.dispatchEvent(new CustomEvent('spawn:mcp-auth', { detail: { account: last.account ?? st.account } }))}>{t('연결하기')}</button>
-                      : <button type="button" className="board-link" onClick={() => void bridge?.connections?.openSettings()}>{t('연결하기')}</button>}</p>
-                  : !last.ok ? null
-                  : items.length === 0 ? <p className="board-off">{t(EMPTY[s])}</p>
-                  : <ul>{items.map((it, n) => {
+                <h3>{t(TITLE[s])}{v.items.length > 0 && <span className="board-n">{v.items.length}</span>}</h3>
+                {v.needsAuth.map(a => <p key={a} className="board-off">{many ? `${name(a)} · ` : ''}{t('인증 필요')}{connect(a)}</p>)}
+                {!v.connected && !v.needsAuth.length
+                  ? <p className="board-off">{t('연결된 앱 없음')}<button type="button" className="board-link" onClick={() => void bridge?.connections?.openSettings()}>{t('연결하기')}</button></p>
+                  : !v.connected || !runs.some(r => r.ok) ? null
+                  : v.items.length === 0 ? <p className="board-off">{t(EMPTY[s])}</p>
+                  : <ul>{v.items.map(({ account, item: it }, n) => {
                       const l = itemLines(s, it)
-                      const body = <>{l.lead && <span className="board-lead">{l.lead}</span>}<span className="board-main">{l.main}</span>{l.sub && <span className="board-sub">{l.sub}</span>}</>
+                      const body = <>{l.lead && <span className="board-lead">{l.lead}</span>}<span className="board-main">{l.main}</span>{(l.sub || many) && <span className="board-sub">{[many ? name(account) : '', l.sub].filter(Boolean).join(' · ')}</span>}</>
                       return <li key={n}>{it.link ? <button type="button" className="board-item" title={t('브라우저에서 열기')} onClick={() => void bridge?.today?.open(it.link!)}>{body}</button> : <div className="board-item">{body}</div>}</li>
                     })}</ul>}
               </section>
@@ -95,7 +100,7 @@ export const TodayBoard: React.FC = () => {
           })}
         </div>
       )}
-      {st.on && <p className="board-foot">{t('읽기만 해요. 모을 때마다 {name} 계정의 사용량이 들어요', { name: accountLabel(accounts, st.account, t('기본 계정')) })}</p>}
+      {st.on && <p className="board-foot">{t('읽기만 해요. 모을 때마다 {name} 계정의 사용량이 들어요', { name: asked.map(name).join(', ') })}</p>}
     </div>
   )
 }

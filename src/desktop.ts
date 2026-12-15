@@ -370,7 +370,7 @@ export interface AppSettings {
   app: { openAtLogin: boolean; startHidden: boolean; widgetOnTop: boolean; language: 'auto' | Lang; workMode: boolean }
   terminal: { scrollback: 1000 | 5000 | 10000; font: TerminalFont }
   /** 오늘 할 일 모아보기 (electron/today.cjs) */
-  today: { on: boolean; account: string; model: 'sonnet' | 'opus' | 'haiku' }
+  today: { on: boolean; account: string; accounts: string[]; model: 'sonnet' | 'opus' | 'haiku' }
   /** 폰에서 쓰기 (electron/remoteServer.cjs) */
   remote: { on: boolean; port: number }
   /** 서브에이전트 조력자 (server/helperRules.js) */

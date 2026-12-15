@@ -39,7 +39,8 @@ const DEFAULTS = Object.freeze({
   // the terminals' look, applied to open terminals at once (the text size stays per PC: src/termFont.ts)
   terminal: { scrollback: 5000, font: 'default' },
   // 오늘 할 일 모아보기 (electron/today.cjs): off by default, it spends the chosen account's usage
-  today: { on: false, account: 'main', model: 'sonnet' },
+  // accounts (1.13.6): 대시보드 gathers from each at once; account: the one account before it (read once into accounts)
+  today: { on: false, account: 'main', accounts: ['main'], model: 'sonnet' },
   // 폰에서 쓰기 (electron/remoteServer.cjs): off by default; a loopback server on this port (Tailscale serve reaches it)
   remote: { on: false, port: 47613 },
   // 서브에이전트 조력자 (server/helperRules.js, which reads this file): who goes first, who may go, no evolving while helping
@@ -60,6 +61,7 @@ const CHECKS = {
   'terminal.scrollback': (v) => SCROLLBACKS.includes(v),
   'terminal.font': (v) => TERMINAL_FONTS.includes(v),
   'today.account': (v) => v === 'main' || /^[0-9a-f]{8}$/.test(v),
+  'today.accounts': (v) => Array.isArray(v) && v.length > 0 && v.length <= 6 && new Set(v).size === v.length && v.every(x => typeof x === 'string' && (x === 'main' || /^[0-9a-f]{8}$/.test(x))),
   'today.model': (v) => ['sonnet', 'opus', 'haiku'].includes(v),
   'helpers.order': (v) => ['random', 'high', 'low'].includes(v),
   'helpers.only': (v) => ['all', 'final', 'unevolved'].includes(v),
@@ -75,10 +77,12 @@ function sanitize(input, base = DEFAULTS) {
       let v = input?.[group]?.[key]
       // A choice that was taken away becomes the nearest one left
       if (group === 'terminal' && key === 'scrollback' && v === 50000) v = 10000
+      // a settings file from before the list: its one account becomes the list
+      if (group === 'today' && key === 'accounts' && v === undefined && !base?.today?.accounts && typeof input?.today?.account === 'string') v = [input.today.account]
       const check = CHECKS[`${group}.${key}`]
       const ok = v !== undefined && typeof v === typeof def && (!check || check(v))
       // (the one list, session.tools, is kept to its three fields)
-      out[group][key] = ok ? (Array.isArray(v) ? v.map(x => ({ id: x.id, name: x.name.trim(), command: x.command.trim() })) : v) : (base?.[group]?.[key] ?? def)
+      out[group][key] = ok ? (Array.isArray(v) ? (key === 'tools' ? v.map(x => ({ id: x.id, name: x.name.trim(), command: x.command.trim() })) : [...v]) : v) : (base?.[group]?.[key] ?? def)
     }
   }
   return out

@@ -2076,9 +2076,9 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           <TopBar className="w-term-tabs" ref={viewBarRef}>
             {/* The views: icon and name, the names dropped only while the bar is too narrow for them */}
             <div className={`w-view-switch w-view-tabs${viewsCompact ? ' w-view-icons' : ''}`}>
+              {/* 대시보드 (was 오늘 할 일; first since 1.13.6, the work views before the game's): only while its setting is on, in 업무 모드 too */}
+              {settings.today?.on && <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'board' ? ' on' : ''}`} onClick={() => setView('board')} title={t('대시보드')} aria-label={t('대시보드')}><ChecklistIcon size={14} />{!viewsCompact && t('대시보드')}</button>}
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'terminal' ? ' on' : ''}`} onClick={() => setView('terminal')} title={t('세션 ({key})', { key: modCombo('1') })} aria-label={t('세션')}><TerminalIcon size={14} />{!viewsCompact && t('세션')}</button>
-              {/* 오늘 할 일: only while its setting is on, in 업무 모드 too (src/workMode.ts visibleViews) */}
-              {settings.today?.on && <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'board' ? ' on' : ''}`} onClick={() => setView('board')} title={t('오늘 할 일')} aria-label={t('오늘 할 일')}><ChecklistIcon size={14} />{!viewsCompact && t('오늘 할 일')}</button>}
               {/* 업무 모드: the sessions view alone (src/workMode.ts visibleViews) */}
               {!workMode && <>
               <button className={`${viewsCompact ? 'icon-only' : ''}${view === 'dex' ? ' on' : ''}`} onClick={() => setView('dex')} title={t('도감 ({key})', { key: modCombo('2') })} aria-label={t('도감')}><DexIcon size={14} />{!viewsCompact && t('도감')}{hasNew && <span className="w-new-dot" aria-label={t('새로 잡은 포켓몬')} />}</button>

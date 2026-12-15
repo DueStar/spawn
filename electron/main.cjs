@@ -1533,7 +1533,7 @@ function registerTerminalIpc() {
   // a link of the last result only (never an address the page makes up), in the browser
   ipcMain.handle('today:open', guard((url) => {
     const last = todayRead()
-    const links = Object.values(last?.data ?? {}).flat().map(x => x?.link).filter(Boolean)
+    const links = [last, ...(Array.isArray(last?.runs) ? last.runs : [])].flatMap(r => Object.values(r?.data ?? {}).flat()).map(x => x?.link).filter(Boolean)
     if (typeof url === 'string' && /^https?:\/\//i.test(url) && links.includes(url)) shell.openExternal(url)
   }))
   ipcMain.handle('today:run', guard(async () => {
@@ -1544,16 +1544,28 @@ function registerTerminalIpc() {
       const T = require('./today.cjs')
       const C = require('./connections.cjs')
       const ud = app.getPath('userData')
-      const account = accountStore.known().includes(st.account) ? st.account : 'main'
-      const env = { ...C.baseEnv(process.env), ...accountsApi.accountEnv(account, ud) }
-      delete env.SPAWN_ACCOUNT_ID
+      // 대시보드 (1.13.6): every account asked, at once, each in its own folder (their run files never meet); a gone
+      // account is left out, none left: the default one
+      const asked = Array.isArray(st.accounts) && st.accounts.length ? st.accounts : [st.account]
+      const known = accountStore.known()
+      const accounts = [...new Set(asked.filter(a => known.includes(a)))]
+      if (!accounts.length) accounts.push('main')
       const date = localDate()
-      const r = await T.runToday({
-        command: claudeCommand(), env, cwd: ud, model: st.model, date,
-        lang: cardLang(appSettings().app.language, app.getLocale()), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-        spawn, writeJson: async (f, v) => fs.promises.writeFile(f, JSON.stringify(v)),
-      })
-      const saved = { date, account, asked: st.account, model: st.model, at: Date.now(), ...r }
+      const runs = await Promise.all(accounts.map(async (account) => {
+        const env = { ...C.baseEnv(process.env), ...accountsApi.accountEnv(account, ud) }
+        delete env.SPAWN_ACCOUNT_ID
+        const cwd = path.join(ud, 'today', account)
+        await fs.promises.mkdir(cwd, { recursive: true })
+        const r = await T.runToday({
+          command: claudeCommand(), env, cwd, model: st.model, date,
+          lang: cardLang(appSettings().app.language, app.getLocale()), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          spawn, writeJson: async (f, v) => fs.promises.writeFile(f, JSON.stringify(v)),
+        }).catch(() => ({ ok: false, reason: 'fill', sources: null }))
+        return { account, ...r }
+      }))
+      // (the first run's fields stay at the top, for a page from before the list)
+      const first = runs[0]
+      const saved = { date, account: first.account, asked, model: st.model, at: Date.now(), ...first, ok: runs.some(r => r.ok), runs }
       try { await fs.promises.writeFile(todayFile(), JSON.stringify(saved)) } catch {}
       return saved
     })().catch(() => ({ ok: false, reason: 'fill' })).finally(() => { todayRun = null })
