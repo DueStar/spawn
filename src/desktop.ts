@@ -228,6 +228,12 @@ interface spawnBridge {
     tailscaleClose(): Promise<{ ok: boolean; reason?: string }>
   }
   /** 오늘 할 일 (electron/today.cjs): the last result, a run (only with the setting on), a link of the result */
+  /** 실행 중 패널 (electron/procs.cjs) */
+  procs?: {
+    mem(): Promise<{ total: number; free: number }>
+    list(): Promise<import('./procs').ProcsList>
+    kill(pid: number): Promise<{ ok: boolean; reason?: string }>
+  }
   today?: {
     get(): Promise<{ last: import('./today').TodayResult | null; running: boolean; date: string }>
     run(): Promise<import('./today').TodayResult>

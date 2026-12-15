@@ -117,7 +117,7 @@ describe('sessions without a Pokémon', () => {
 
   it('a Pokémon-less session is never named after a Pokémon in a notification or the ask card', () => {
     const calls = widget.match(/sessionLabel\([^)]*\)/g) ?? []
-    expect(calls.length).toBe(2)
+    expect(calls.length).toBe(3) // (1.13.6: the 실행 중 panel's session names)
     for (const c of calls) expect(c, c).toMatch(/noPokemon: noPokemon\(/)
   })
 

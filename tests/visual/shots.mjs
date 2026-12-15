@@ -3278,8 +3278,8 @@ const FLOWS = {
       app = await openApp(browser, { settings: { today: { on: true, account: 'main', model: 'opus' } }, today: { last, date: '2026-12-08' } })
       const { page } = app
       const shot = async (name) => { if (opts?.out) await page.screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
-      const tab = page.locator('.w-view-tabs button', { hasText: '오늘 할 일' })
-      if (!(await tab.count())) bad('no 오늘 할 일 tab with the setting on')
+      const tab = page.locator('.w-view-tabs button', { hasText: '대시보드' })
+      if (!(await tab.count())) bad('no 대시보드 tab with the setting on')
       await tab.click()
       await page.waitForSelector('.board-grid', { timeout: 10_000 })
       await sleep(200)
@@ -3288,7 +3288,8 @@ const FLOWS = {
       const offs = await page.locator('.board-off').allInnerTexts()
       if (!offs.some(x => x.includes('인증 필요')) || !offs.some(x => x.includes('연결된 앱 없음'))) bad(`the off sections say ${offs.join(' / ')}`)
       if ((await page.locator('.board-item').count()) !== 3) bad('want 3 items')
-      // 인증 필요 › 연결하기: a Claude Code tab under the board's account (/mcp then typed there); 연결된 앱 없음 › claude.ai's settings
+      // 인증 필요 › 연결하기: signing in from the board fails here (no today.auth), so a Claude Code tab under the board's
+      // account is asked in words; 연결된 앱 없음 › claude.ai's settings
       await page.locator('.board-sec', { hasText: '일정' }).locator('.board-link').click()
       await sleep(200)
       const made = (await calls(page)).filter(x => x.fn === 'create').map(x => x.args[0])
@@ -3300,7 +3301,50 @@ const FLOWS = {
       // 업무 모드: the tab stays
       await page.keyboard.press('Control+Shift+H')
       await sleep(300)
-      if (!(await page.locator('.w-view-tabs button', { hasText: '오늘 할 일' }).count())) bad('the tab is gone in 업무 모드')
+      if (!(await page.locator('.w-view-tabs button', { hasText: '대시보드' }).count())) bad('the tab is gone in 업무 모드')
+    } catch (err) {
+      bad(String(err.message).split('\n')[0])
+    } finally {
+      if (app) await app.ctx.close()
+    }
+    return problems
+  },
+  // 실행 중 패널: the top bar's memory figure (amber at 80 %+) opens it; a dev server under a session stops at once,
+  // a program outside spawn asks first; the system's own has no 끄기
+  'procs-panel': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      const shot = async (name) => { if (opts?.out) await page.screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+      const btn = page.locator('.w-mem')
+      await btn.waitFor({ timeout: 10_000 })
+      if (!(await btn.evaluate(el => el.classList.contains('high')))) bad('13.1 of 16 GB used, but the figure is not amber')
+      await btn.click()
+      await page.waitForSelector('.procs-row', { timeout: 10_000 })
+      await sleep(200)
+      await shot('flow-procs-panel.png')
+      const vite = page.locator('.procs-sess .procs-row', { hasText: ':5173' })
+      if (!(await vite.count())) bad('no vite row under the session')
+      if (!(await vite.innerText()).includes(':5173')) bad('the dev server does not name its port')
+      await vite.locator('button', { hasText: '끄기' }).click()
+      await sleep(200)
+      if (!(await calls(page)).some(x => x.fn === 'procs.kill' && x.args[0] === 4202)) bad('the session\'s dev server was not stopped at once')
+      const chrome = page.locator('.procs-row', { hasText: 'chrome-headless-shell' })
+      await chrome.locator('button', { hasText: '끄기' }).click()
+      await sleep(150)
+      if ((await calls(page)).some(x => x.fn === 'procs.kill' && x.args[0] === 5400)) bad('a program outside spawn stopped without asking')
+      if (!(await page.locator('.procs-row.confirm .procs-warn').count())) bad('no question before stopping a program outside spawn')
+      await shot('flow-procs-panel-ask.png')
+      await page.locator('.procs-row.confirm .procs-danger').click()
+      await sleep(150)
+      if (!(await calls(page)).some(x => x.fn === 'procs.kill' && x.args[0] === 5400)) bad('the program outside spawn did not stop after 끄기')
+      if (await page.locator('.procs-row', { hasText: 'Memory Compression' }).locator('button').count()) bad('the system\'s own has a 끄기')
+      await page.keyboard.press('Escape')
+      await sleep(200)
+      if (await page.locator('.procs-panel').count()) bad('Esc did not close the panel')
     } catch (err) {
       bad(String(err.message).split('\n')[0])
     } finally {

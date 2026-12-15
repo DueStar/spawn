@@ -321,6 +321,28 @@
       open: (url, terminalId) => { record('design.open', [url, terminalId]); return Promise.resolve(/^https?:|^[a-z0-9.-]+:\d+/i.test(url) ? { ok: true, url } : { ok: false, reason: 'url' }) },
       onPick: (fn) => { window.__designPick = fn; return () => { if (window.__designPick === fn) window.__designPick = null } },
     },
+    // 실행 중 패널: demo processes (the first terminal's id names the session); a kill is recorded
+    procs: {
+      mem: () => Promise.resolve({ total: 16 * 1024 ** 3, free: 2.9 * 1024 ** 3 }),
+      list: () => {
+        const MB = 1 << 20
+        const tid = terminals[0]?.id ?? 't1'
+        return Promise.resolve({ total: 16 * 1024 ** 3, free: 2.9 * 1024 ** 3, at: Date.now(),
+          sessions: [
+            { id: tid, sessionId: null, mem: 1060 * MB, children: [
+              { pid: 4202, name: 'node.exe', label: 'vite', cmd: 'node node_modules/vite/bin/vite.js', mem: 340 * MB, ports: [5173], killable: true },
+              { pid: 4210, name: 'node.exe', label: 'vitest', cmd: 'node node_modules/vitest/vitest.mjs run', mem: 310 * MB, ports: [], killable: true },
+            ] },
+            { id: 'other', sessionId: null, mem: 380 * MB, children: [] },
+          ],
+          outside: [
+            { pid: 5400, name: 'chrome-headless-shell.exe', label: 'chrome-headless-shell', cmd: 'chrome-headless-shell --headless', mem: 1300 * MB, ports: [], killable: true },
+            { pid: 3612, name: 'Memory Compression', label: 'Memory Compression', cmd: 'Memory Compression', mem: 997 * MB, ports: [], killable: false },
+            { pid: 5500, name: 'python.exe', label: 'scripts/server.py', cmd: 'python scripts/server.py', mem: 765 * MB, ports: [8000], killable: true },
+          ] })
+      },
+      kill: (pid) => { record('procs.kill', [pid]); return Promise.resolve({ ok: true }) },
+    },
     // 오늘 할 일: shot.today ({ last, date }); a run is recorded and gives shot.today.next (or the last again)
     today: {
       get: () => Promise.resolve({ last: shot.today?.last ?? null, running: false, date: shot.today?.date ?? '2026-12-08' }),

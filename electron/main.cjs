@@ -1603,6 +1603,30 @@ function registerTerminalIpc() {
     })().catch(() => ({ ok: false, reason: 'start' })).finally(() => { todayAuth = null })
     return todayAuth
   }))
+  // 실행 중 패널 (electron/procs.cjs): read only while the panel is open; a kill only for a pid of the last list
+  let procsLast = null
+  let procsRun = null
+  ipcMain.handle('procs:mem', guard(() => ({ total: os.totalmem(), free: os.freemem() })))
+  ipcMain.handle('procs:list', guard(async () => {
+    procsRun ??= (async () => {
+      const P = require('./procs.cjs')
+      const { execFile } = require('child_process')
+      const run = (file, args) => new Promise((ok, no) => execFile(file, args, { windowsHide: true, maxBuffer: 64 << 20, timeout: 30_000 }, (e, out) => (e ? no(e) : ok(out))))
+      const snap = await P.snapshot({ run })
+      const g = P.groupProcs(snap, terminals?.pids?.() ?? [], process.pid, path.basename(process.execPath))
+      procsLast = g
+      return { total: os.totalmem(), free: os.freemem(), sessions: g.sessions, outside: g.outside, at: Date.now() }
+    })().finally(() => { procsRun = null })
+    return procsRun
+  }))
+  ipcMain.handle('procs:kill', guard(async (pid) => {
+    const P = require('./procs.cjs')
+    if (!Number.isInteger(pid) || !P.canKill(procsLast, pid)) return { ok: false, reason: 'refused' }
+    await require('./terminals.cjs').killTreeNow(pid)
+    procsLast.killable.delete(pid)
+    log.write(`[procs] killed a process tree`)
+    return { ok: true }
+  }))
   ipcMain.handle('accounts:act', guard(async (a) => {
     if (!a || typeof a !== 'object') return { ok: false, reason: 'bad' }
     const id = typeof a.id === 'string' ? a.id : ''

@@ -21,6 +21,7 @@ import { ArrowsLeftRightIcon as ArrowsLeftRight } from '@phosphor-icons/react/di
 import { BookOpenIcon as BookOpen } from '@phosphor-icons/react/dist/csr/BookOpen'
 import { CalendarBlankIcon as CalendarBlank } from '@phosphor-icons/react/dist/csr/CalendarBlank'
 import { ListChecksIcon as ListChecks } from '@phosphor-icons/react/dist/csr/ListChecks'
+import { CpuIcon as Cpu } from '@phosphor-icons/react/dist/csr/Cpu'
 import { CursorClickIcon as CursorClick } from '@phosphor-icons/react/dist/csr/CursorClick'
 import { GitBranchIcon as GitBranch } from '@phosphor-icons/react/dist/csr/GitBranch'
 import { CheckIcon as Check } from '@phosphor-icons/react/dist/csr/Check'
@@ -96,6 +97,8 @@ export const FullscreenIcon = ph(CornersOut)
 export const TodayIcon = ph(CalendarBlank)
 /** 오늘 할 일 (src/components/TodayBoard.tsx) */
 export const ChecklistIcon = ph(ListChecks)
+/** 실행 중 패널 (src/components/ProcessPanel.tsx): the top bar's memory figure */
+export const MemoryIcon = ph(Cpu)
 /** 디자인 모드 (src/components/DesignButton.tsx) */
 export const DesignIcon = ph(CursorClick)
 /** 작업 폴더 나눠서 새 세션 (git worktree) */

@@ -432,6 +432,8 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
   }
 
   function list() { return [...terms.values()].map(info) }
+  /** 실행 중 패널 (electron/procs.cjs): each running tab's pty pid */
+  function pids() { return [...terms.values()].filter(t => t.status !== 'exited' && Number.isInteger(t.pty?.pid)).map(t => ({ id: t.id, sessionId: t.sessionId, pid: t.pty.pid })) }
 
   function create({ cwd, resume, sessionId: wanted, tool, account: chosenAccount } = {}) {
     const adapter = adapterFor(tool, toolList())
@@ -887,7 +889,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { exited: running.length - stuck, stuck }
   }
 
-  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, codexFile, recentlyClosed, openConversations }
+  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, pids, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, codexFile, recentlyClosed, openConversations }
 }
 
 module.exports = { GOODBYE, createTerminalManager, killTreeNow, writeSessionSettings, sessionSettingsJson, gameHookEntries, cleanEnv, readOpenSessions, hasTranscript, linkedConversation, gitBranch, HOOK_EVENTS }

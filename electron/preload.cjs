@@ -195,6 +195,11 @@ contextBridge.exposeInMainWorld('spawn', {
     tailscaleClose: () => ipcRenderer.invoke('remote:tailscale-close'),
   },
   // 오늘 할 일 (electron/today.cjs): the last result, and a run (only with the setting on)
+  procs: {
+    mem: () => ipcRenderer.invoke('procs:mem'),
+    list: () => ipcRenderer.invoke('procs:list'),
+    kill: (pid) => ipcRenderer.invoke('procs:kill', Number(pid)),
+  },
   today: {
     get: () => ipcRenderer.invoke('today:get'),
     run: () => ipcRenderer.invoke('today:run'),

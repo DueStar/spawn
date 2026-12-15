@@ -27,6 +27,8 @@ import { sessionTools, shownCodexLimits } from './features'
 import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetMode, type UpdateState } from './desktop'
 import { AccountLimits, Limit, usageOpener } from './components/AccountLimits'
 import { UsageModal } from './components/UsageModal'
+import { ProcessPanel } from './components/ProcessPanel'
+import { memText, memUse } from './procs'
 import { outsideWindow, pushTiles, sendOut as sendToDeck, useDeck } from './deck/deckClient'
 import type { BoardTile } from './desktop'
 import { AccountSwitch } from './components/AccountSwitch'
@@ -60,7 +62,7 @@ import type { ComposerControl, ComposerHandle } from './components/chat/Composer
 import { ChatBoundary } from './components/ChatBoundary'
 import { TodayBoard } from './components/TodayBoard'
 import { DesignButton } from './components/DesignButton'
-import { BranchIcon, ChecklistIcon, BoxIcon, ShopIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
+import { BranchIcon, ChecklistIcon, MemoryIcon, BoxIcon, ShopIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
 // The views and the terminal (xterm) are their own chunks: the widget's first
 // paint needs none of them. They are fetched right after it (preloadViews), so
 // opening one later does not wait.
@@ -1426,6 +1428,17 @@ const Widget: React.FC = () => {
     if (left.length !== tabs.length) setTabs(left)
   }, [deck.ids.join(' ')]) // eslint-disable-line react-hooks/exhaustive-deps
   const [usageModal, setUsageModal] = useState(false)
+  // 실행 중 패널 (src/components/ProcessPanel.tsx): the top bar's memory figure, read every 10 s (the OS's two numbers)
+  const [procsOpen, setProcsOpen] = useState(false)
+  const [mem, setMem] = useState<{ total: number; free: number } | null>(null)
+  useEffect(() => {
+    if (!bridge?.procs) return
+    let gone = false
+    const read = () => { void bridge!.procs!.mem().then(m => { if (!gone) setMem(m) }, () => {}) }
+    read()
+    const timer = setInterval(read, 10_000)
+    return () => { gone = true; clearInterval(timer) }
+  }, [])
   const openUsage = usageOpener(() => setUsageModal(true))
   const showClaudeLimits = typeof fiveHour === 'number' || typeof sevenDay === 'number' || claudeOpen
   // Codex CLI's windows, labelled by their length (5 hours, a week on today's plans)
@@ -1852,6 +1865,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           )}
 
           {usageModal && <UsageModal info={accountInfo} meters={meters} codexRows={codexRows} onClose={() => setUsageModal(false)} />}
+          {procsOpen && <ProcessPanel names={Object.fromEntries(rows.filter(r => r.terminal).map(r => [r.terminal!.id, sessionLabel({ ...r, noPokemon: noPokemon(r) }, workMode) ?? t('새 세션')]))} onClose={() => setProcsOpen(false)} />}
 
           {/* (spawn-ui Launcher, plan 5c: the card is spawn's, the buttons in it spawn-ui's; the icons stay the app's) */}
           <section className="w-card w-launch">
@@ -2114,6 +2128,12 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             )}
             {/* 디자인 모드: the shown session's page picker (not for a shell) */}
             {view === 'terminal' && shown?.terminal && shown.terminal.tool !== 'shell' && shown.terminal.tool !== 'login' && <DesignButton terminalId={shown.terminal.id} />}
+            {/* 실행 중: what holds the memory, opened from its figure (amber from 80 %) */}
+            {(() => { const u = memUse(mem); return u && barLevel < 3 ? (
+              <button type="button" className={`w-mem${u.high ? ' high' : ''}`} onClick={() => setProcsOpen(true)}
+                title={t('실행 중인 것 보기 · 메모리 {used} / {total}', { used: memText(u.used), total: memText(mem!.total) })} aria-label={t('실행 중인 것 보기')}>
+                <MemoryIcon size={14} />{barLevel < 2 && memText(u.used)}
+              </button>) : null })()}
             {updateButton}
             {/* The widget on and off: here it turns the widget on (the widget's ⇤ turns it off again); left of the text size.
                 The last thing to give way in a narrow window (the tray reaches the widget too) */}
