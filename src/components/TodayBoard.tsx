@@ -73,7 +73,10 @@ export const TodayBoard: React.FC = () => {
         <Button size="xs" disabled={running || !st.on} onClick={() => void run()}>{t('새로고침')}</Button>
       </div>
       {!st.on && <p className="board-note">{t('설정 › 계정에서 대시보드를 켜면 볼 수 있어요')}</p>}
-      {failed && <p className="board-note warn">{t(failed)}</p>}
+      {many
+        // (several accounts: each one that failed says so, the others still show)
+        ? runs.filter(r => !r.ok && r.reason && r.reason !== 'off' && r.reason !== 'none').map(r => <p key={r.account} className="board-note warn">{name(r.account)} · {t(FAILED[r.reason!])}</p>)
+        : failed && <p className="board-note warn">{t(failed)}</p>}
       {runs.some(r => r.sources) && (
         <div className="board-grid">
           {TODAY_SECTIONS.map(s => {

@@ -80,8 +80,9 @@ describe('오늘 할 일', () => {
   it('a removed account (run on main instead): today\'s result counts, no new paid run on every tab open', async () => {
     const { shouldAutoRun } = await import('../src/today')
     const last = { ok: true, date: '2026-12-11', account: 'main', asked: 'a1b2c3d4', model: 'sonnet' }
-    expect(shouldAutoRun({ on: true, running: false, today: '2026-12-11', last, account: 'a1b2c3d4', model: 'sonnet' })).toBe(false)
-    expect(shouldAutoRun({ on: true, running: false, today: '2026-12-11', last, account: 'main', model: 'sonnet' })).toBe(true)
-    expect(main).toMatch(/const saved = \{ date, account, asked: st\.account,/)
+    expect(shouldAutoRun({ on: true, running: false, today: '2026-12-11', last, accounts: ['a1b2c3d4'], model: 'sonnet' })).toBe(false)
+    expect(shouldAutoRun({ on: true, running: false, today: '2026-12-11', last, accounts: ['main'], model: 'sonnet' })).toBe(true)
+    // (1.13.6: asked is the list the run was for)
+    expect(main).toMatch(/const saved = \{ date, account: first\.account, asked,/)
   })
 })

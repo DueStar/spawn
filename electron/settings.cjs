@@ -78,7 +78,7 @@ function sanitize(input, base = DEFAULTS) {
       // A choice that was taken away becomes the nearest one left
       if (group === 'terminal' && key === 'scrollback' && v === 50000) v = 10000
       // a settings file from before the list: its one account becomes the list
-      if (group === 'today' && key === 'accounts' && v === undefined && !base?.today?.accounts && typeof input?.today?.account === 'string') v = [input.today.account]
+      if (group === 'today' && key === 'accounts' && v === undefined && typeof input?.today?.account === 'string') v = [input.today.account]
       const check = CHECKS[`${group}.${key}`]
       const ok = v !== undefined && typeof v === typeof def && (!check || check(v))
       // (the one list, session.tools, is kept to its three fields)

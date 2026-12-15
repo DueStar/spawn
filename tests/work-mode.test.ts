@@ -69,10 +69,10 @@ describe('views', () => {
     for (const v of VIEWS) expect(viewIn(v, false)).toBe(v)
   })
 
-  it('오늘 할 일 (board): only when its setting is on, right after the sessions, in work mode too', () => {
-    expect(visibleViews(false, true)).toEqual(['terminal', 'board', 'dex', 'box', 'shop', 'today', 'rank'])
+  it('대시보드 (board): only when its setting is on, first (1.13.6), in work mode too', () => {
+    expect(visibleViews(false, true)).toEqual(['board', 'terminal', 'dex', 'box', 'shop', 'today', 'rank'])
     expect(viewIn('shop', true)).toBe('terminal')
-    expect(visibleViews(true, true)).toEqual(['terminal', 'board'])
+    expect(visibleViews(true, true)).toEqual(['board', 'terminal'])
     expect(visibleViews(false)).not.toContain('board')
     expect(viewIn('board', true, true)).toBe('board')
     expect(viewIn('board', false, false)).toBe('terminal')

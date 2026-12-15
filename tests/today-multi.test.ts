@@ -53,6 +53,10 @@ describe('several accounts', () => {
     expect(store.set({ today: { accounts: [] } }).today.accounts).toEqual(['main', 'ab12cd34'])
     expect(store.set({ today: { accounts: ['main', 'main'] } }).today.accounts).toEqual(['main', 'ab12cd34'])
     expect(store.set({ today: { accounts: ['../x'] } }).today.accounts).toEqual(['main', 'ab12cd34'])
+    // a file from before the list: its one account
+    const old = join(dir, 'old.json')
+    require('node:fs').writeFileSync(old, JSON.stringify({ today: { on: true, account: 'ab12cd34' } }))
+    expect(createSettingsStore(old).get().today.accounts).toEqual(['ab12cd34'])
   })
 
   it('main runs each account at once and keeps every run; the board is 대시보드, first in the bar', () => {
