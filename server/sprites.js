@@ -2,7 +2,9 @@
  * sprites.js — Pokémon artwork, fetched on first use and kept on this PC.
  *
  * The artwork is Nintendo / The Pokémon Company's, so it is never part of the
- * repository or a release. When the app first needs a picture it downloads
+ * repository or the app. Since 1.13.7 the whole set comes once as the picture
+ * pack (server/picturePack.js, its own GitHub release); until it is in, or for
+ * a picture it lacks, the app first needing a picture downloads
  * the Pokémon HOME render from PokeAPI's public sprites, trims it to its
  * opaque pixels, scales it to fit 128x128 (the same as tools/fetch-pokemon-art.py)
  * and saves it under <runtime dir>/sprites. From then on it is a local file.
@@ -29,9 +31,9 @@ import { PNG } from 'pngjs'
 
 export const SPRITE_SIZE = 128
 const SOURCE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home'
-const MAX_ID = 1025
+export const MAX_ID = 1025
 const ICON_SOURCE = 'https://img.pokemondb.net/sprites/scarlet-violet/icon'
-const ICON_SLUGS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'pokemon-icons.json'), 'utf8')).slugs
+export const ICON_SLUGS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'pokemon-icons.json'), 'utf8')).slugs
 const KINDS = new Set(['art', 'art-shiny', 'icon'])
 const PARALLEL = 6
 const BALL_ID = /^[a-z]+-ball$/
@@ -83,9 +85,16 @@ export const ITEM_ART = {
   'eon-flute': `${BALL_SOURCE}/dream-world/blue-flute.png`,
   'prison-bottle': `${SV_ITEMS}/prisonbottle.png`,
 }
-const ITEM_SIZE = 96
+export const ITEM_SIZE = 96
 /** Item pictures fetched at once (the shop asks for all of them on its first visit) */
 const ITEM_FETCHES = 4
+
+/** Where a Pokémon picture comes from (also tools/build-picture-pack.mjs): art, art-shiny or icon */
+export function pictureUrl(kind, id) {
+  return kind === 'icon'
+    ? `${ICON_SOURCE}/${ICON_SLUGS[id]}.png`
+    : `${SOURCE}/${kind === 'art-shiny' ? 'shiny/' : ''}${id}.png`
+}
 
 /** Crop to the opaque pixels, then scale down (area average) to fit size x size. */
 export function fitPng(buffer, size = SPRITE_SIZE) {
@@ -159,10 +168,7 @@ export function mountSprites(app, { runtimeDir, uiDir, fetchImpl = fetch }) {
     const job = (async () => {
       await slot()
       try {
-        const url = kind === 'icon'
-          ? `${ICON_SOURCE}/${ICON_SLUGS[id]}.png`
-          : `${SOURCE}/${kind === 'art-shiny' ? 'shiny/' : ''}${id}.png`
-        const res = await fetchImpl(url, { headers: { 'User-Agent': 'spawn' } })
+        const res = await fetchImpl(pictureUrl(kind, id), { headers: { 'User-Agent': 'spawn' } })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const png = fitPng(Buffer.from(await res.arrayBuffer()))
         mkdirSync(join(cacheDir, kind), { recursive: true })

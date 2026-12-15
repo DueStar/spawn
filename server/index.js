@@ -24,6 +24,7 @@ import { dirname } from 'path'
 import { mountStatus } from './status.js'
 import { mountRegistry, pidAlive } from './sessions.js'
 import { mountSprites } from './sprites.js'
+import { ensurePicturePack } from './picturePack.js'
 import { createPokedex, STEP_SPACING_MS } from './pokedex.js'
 import { createCloud, readHidePrompts } from './cloud.js'
 import { readHelperRules } from './helperRules.js'
@@ -1480,6 +1481,10 @@ setInterval(() => sweepStale(), 5 * 60_000).unref()
 
 // Pokémon artwork: fetched from PokeAPI on first use, then a local file (server/sprites.js)
 mountSprites(app, { runtimeDir: RUNTIME_DIR, uiDir: UI_DIR })
+// Every picture kept on this PC (server/picturePack.js): downloaded once, in the background, a little after start
+if (!process.env.VITEST && process.env.SPAWN_PICTURE_PACK !== '0') {
+  setTimeout(() => { void ensurePicturePack({ cacheDir: join(RUNTIME_DIR, 'sprites') }) }, 15_000).unref()
+}
 
 if (UI_AVAILABLE) {
   app.use(express.static(UI_DIR))
