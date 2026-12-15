@@ -10,6 +10,7 @@ import { rowDelays, sceneLines, type SceneLine } from '../../chat/battleText'
 import { iconUrl, pokemonById } from '../../theme'
 import { ballName, ballUrl } from '../../pokedexStore'
 import type { WildEntry } from '../../chat/wild'
+import { battleEnded, battleStarted } from '../../battleWatch'
 
 /** The log's rows for a meeting (pure: the same meeting, the same rows) */
 function battleRows(entry: WildEntry, data: BattleData, idx: number): SceneLine[] {
@@ -112,5 +113,13 @@ export const PlayingLog: React.FC<{ entry: WildEntry; data: BattleData; play: bo
   const delays = useMemo(() => rowDelays(battleRows(entry, data, idx)), [at, dex, partner, partnerLevel, level, kind, ball, data, idx])
   const { shown, done } = usePlayback(delays.length, delays, play)
   useEffect(() => { if (done) onDone?.() }, [done, onDone])
+  // the side panel's 도감 card waits while a scene tells its result (src/battleWatch.ts)
+  const playingScene = play && !done
+  useEffect(() => {
+    if (!playingScene) return
+    const e = { at, dex }
+    battleStarted(e)
+    return () => battleEnded(e)
+  }, [playingScene, at, dex])
   return <BattleLog entry={entry} data={data} shown={shown} />
 }

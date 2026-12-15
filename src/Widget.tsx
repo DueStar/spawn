@@ -41,6 +41,7 @@ import SettingsView, { type Section as SettingsSection } from './components/Sett
 import FeedbackPin from './components/FeedbackPin'
 import { changeSettings, useSettings, useWorkMode } from './settingsStore'
 import { restorePicks } from './resting'
+import { useRecentMons } from './battleWatch'
 import { autoPartner, hideTitleKey, sessionLabel, sessionRowParts, shouldToast, viewIn, visibleViews, VIEWS, type View } from './workMode'
 import { SwapPicker, ThrowPicker } from './components/PartyPickers'
 import { LensSwitch, SessionHeader } from './components/SessionHeader'
@@ -491,6 +492,8 @@ const Widget: React.FC = () => {
   const { state: dex, lastEvent } = usePokedex()
   const { isNew } = useViewed()
   const hasNew = Object.keys(dex?.caught ?? {}).some(id => isNew(Number(id)))
+  // 도감 card: catches once their battle is told, evolutions into a new entry (src/battleWatch.ts)
+  const recent = useRecentMons(dex?.log ?? [])
   // Catches, escapes, evolutions and level-ups pop up above every window (the ?toast window)
   useEffect(() => {
     if (!lastEvent || !bridge) return
@@ -1864,7 +1867,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
           {!workMode && <button className="w-card w-dex" onClick={() => { setView('dex'); setExpanded(true) }} title={t('도감 열기')}>
             <span className="w-label">{t('도감')}{hasNew && <span className="w-new-dot" aria-label={t('새로 잡은 포켓몬')} />}</span>
             <span className="w-dex-count"><b>{dex ? Object.keys(dex.caught).length : 0}</b><span> / {dex?.total ?? 1025}</span></span>
-            <DexRecent mons={(dex?.log ?? []).filter(e => e.kind === 'catch').slice(-6).reverse().map((e, i) => ({ key: `${e.at}-${i}`, src: iconUrl(e.id), name: nameOf(pokemonById(e.id)), shiny: !!e.shiny }))} />
+            <DexRecent mons={recent.map((e, i) => ({ key: `${e.at}-${i}`, src: iconUrl(e.id), name: nameOf(pokemonById(e.id)), shiny: !!e.shiny }))} />
           </button>}
 
           <section className="w-card w-party">

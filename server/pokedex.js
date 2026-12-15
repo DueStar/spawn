@@ -1137,8 +1137,10 @@ ${agentId}`
     mon.evos += 1
     delete mon.traded
     markSeen(next)
+    // (a first of its species: the side panel's 도감 card lists it as it does a catch)
+    const first = !state.caught[next]
     recordSpecies(next, { place: placeCode.evolve(state.projects[sessionId]), sessionId, project: state.projects[sessionId], how: 'evolve', shiny: mon.shiny })
-    const event = { kind: 'evolve', id: next, from, name: byId.get(next)?.ko, fromName: byId.get(from)?.ko, sessionId, uid: mon.uid, shiny: mon.shiny, at: now() }
+    const event = { kind: 'evolve', id: next, from, name: byId.get(next)?.ko, fromName: byId.get(from)?.ko, sessionId, uid: mon.uid, shiny: mon.shiny, newSpecies: first, at: now() }
     pushLog(event)
     return event
   }
