@@ -25,7 +25,7 @@ let a = ''
 let b = ''
 let c = ''
 beforeAll(async () => {
-  base = realpathSync(mkdtempSync(join(tmpdir(), 'spawn-wt-')))
+  base = realpathSync.native(mkdtempSync(join(tmpdir(), 'spawn-wt-')))
   repo = join(base, 'shop')
   execFileSync('git', ['init', '-q', '-b', 'main', repo])
   git(repo, 'config', 'user.email', 't@example.com'); git(repo, 'config', 'user.name', 't')

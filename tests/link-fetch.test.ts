@@ -735,11 +735,12 @@ describe('Size: 1 MB / 2 MB read, 512 KB of HTML, stop at </head> or <body, zlib
     expect(took).toBeLessThan(1500)
     expect(await waitFor(() => closed.some(c => c.path === '/forever'))).toBe(true)
   })
-  it('a 1 GB image stream → refused at 2 MB, socket destroyed, < 1.5 s', async () => {
+  it('a 1 GB image stream → refused at 2 MB, socket destroyed, < 1.5 s (×4 on CI)', async () => {
     route('/forever.png', forever('image/png'))
     const t0 = Date.now()
     expect(await fetchLimited(at('/forever.png'), { kind: 'image', ...local() })).toEqual({ ok: false, why: 'size' })
-    expect(Date.now() - t0).toBeLessThan(1500)
+    // (an Intel Mac runner once took 2.6 s: budget(), tests/timing.ts)
+    expect(Date.now() - t0).toBeLessThan(budget(1500))
     expect(await waitFor(() => closed.some(c => c.path === '/forever.png'))).toBe(true)
   })
   it('a 3 MB PNG → refused at 2 MB (with and without Content-Length); 2 MB exactly is fine', async () => {
