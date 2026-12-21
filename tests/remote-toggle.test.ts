@@ -53,13 +53,13 @@ describe('the /remote-control panel', () => {
 })
 
 describe('turning it on and off', () => {
-  it('on: /rc with the session name', async () => {
-    expect(await turnOn('t1', 'spawn work', deps(() => null))).toEqual({ ok: true })
-    expect(sent).toEqual(['/rc spawn work'])
+  it('on: /rc alone (words after it would reach Claude as a prompt since Claude Code 2.1.347)', async () => {
+    expect(await turnOn('t1', deps(() => null))).toEqual({ ok: true })
+    expect(sent).toEqual(['/rc'])
   })
   it('on, refused (text on the prompt): said', async () => {
     sendOk = false
-    const r = await turnOn('t1', null, deps(() => null))
+    const r = await turnOn('t1', deps(() => null))
     expect(r.ok).toBe(false)
   })
   it('off: /rc, then Enter on Disconnect (the mark on it already)', async () => {

@@ -32,7 +32,7 @@ function noteOf(r: ToggleResult): string | null {
   return '보내지 못했어요. 잠시 뒤 다시 눌러 주세요'
 }
 
-export const RemoteChip: React.FC<{ id: string; name: string | null }> = ({ id, name }) => {
+export const RemoteChip: React.FC<{ id: string; name: string | null }> = ({ id }) => {
   const [rc, setRc] = useState<RemoteState | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -85,7 +85,7 @@ export const RemoteChip: React.FC<{ id: string; name: string | null }> = ({ id, 
           key: async k => { try { return (await chat.dialogKey({ id, key: k })).ok } catch { return false } },
           paste: async text => { try { return (await chat.dialogKey({ id, key: 'text', text })).ok } catch { return false } },
         })
-        : await turnOn(id, name, deps)
+        : await turnOn(id, deps)
       fastUntil.current = Date.now() + FAST_FOR_MS
       const said = noteOf(r)
       if (alive.current && said) setNote(said)

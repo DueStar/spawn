@@ -2,7 +2,7 @@
  * Remote Control (/remote-control, /rc) for one session, from its header's 원격 pill (src/components/RemoteChip.tsx):
  * whether it is on (read by the chat worker from the transcript: electron/remoteControl.cjs), and turning it on or off.
  *
- * On: `/rc <the session's name>` sent as the composer sends a command (src/chat/send.ts), so it goes only onto an
+ * On: `/rc` sent as the composer sends a command (src/chat/send.ts), so it goes only onto an
  * empty prompt. Off: `/rc` the same way, then its panel's "Disconnect this session" row picked on the screen
  * (src/chat/dialog.ts answerDialog). A panel not seen, or without that row, is left as it is: the chat shows it as a
  * card (DialogCard) and the terminal has it, for the user to pick.
@@ -10,7 +10,6 @@
 
 import { answerDialog, parseDialog, type DialogDeps, type Dialog } from './dialog'
 import { sendDraft, type SendDeps, type SendResult } from './send'
-import { withRemoteName } from './slash'
 
 export type RemoteState = { state: 'on'; url?: string } | { state: 'off'; reason?: string } | { state: 'unknown' }
 
@@ -41,9 +40,12 @@ export type ToggleResult =
 /** How long the panel may take to show after `/rc` (Claude Code draws it at once; the screen is read every 100 ms) */
 export const PANEL_WAIT_MS = 3000
 
-/** On: `/rc <name>` (no name: `/rc`, Claude Code names it) */
-export async function turnOn(id: string, name: string | null, d: SendDeps): Promise<ToggleResult> {
-  const r = await sendDraft({ id, text: withRemoteName('/rc', name), images: [] }, d)
+/**
+ * On: `/rc` alone. Since Claude Code 2.1.347 words after it are a message for Claude, not the session's name (a name
+ * sent there went in as a prompt, 2026-12-21); the name comes from the widget's own `/rename`.
+ */
+export async function turnOn(id: string, d: SendDeps): Promise<ToggleResult> {
+  const r = await sendDraft({ id, text: '/rc', images: [] }, d)
   return r.ok ? { ok: true } : { ok: false, why: 'send', send: r }
 }
 
