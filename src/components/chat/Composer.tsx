@@ -33,7 +33,7 @@ import { isCommandText, newSendId, sendDraft, type SendDeps } from '../../chat/s
 import { useChat, type ChatState } from '../../chat/store'
 import { cardNote, shownCard } from '../../chat/answer'
 import type { ImageRefusal, InterruptRefusal, SendRefusal, SubmitRefusal } from '../../chat/types'
-import { ControlRow, effortLabel, type ComposerControl } from './ControlRow'
+import { ControlRow, effortLabel, type ComposerControl, MODELS } from './ControlRow'
 import { ImageChips, type Chip } from './ImageChips'
 import { FileChips } from './FileChips'
 import { withRefs } from '../../chat/mentions'
@@ -451,7 +451,7 @@ export const Composer: React.FC<ComposerProps> = ({ term, who, onTerminal, contr
       if (r.ok) {
         // Claude Code may ask first (switching mid-conversation clears the prompt cache): the dialog card asks then
         await new Promise(resolve => setTimeout(resolve, 600))
-        if (!parseDialog((deps?.termText ?? termText)(id))) say({ key: alias === 'default' ? '모델을 기본값으로 바꿨어요' : '모델을 바꿨어요 · {model}', vars: { model: alias[0].toUpperCase() + alias.slice(1) } }, 4000)
+        if (!parseDialog((deps?.termText ?? termText)(id))) say({ key: alias === 'default' ? '모델을 기본값으로 바꿨어요' : '모델을 바꿨어요 · {model}', vars: { model: MODELS.find(m => m.alias === alias)?.label ?? alias } }, 4000)
       }
       else say(refusalNote(r.reason, who, cardNote(shownCard(status?.asks)), r.ok === false && 'row' in r ? r.row : undefined))
     } finally {

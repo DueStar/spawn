@@ -24,11 +24,25 @@ export interface ComposerControl {
   usage: { fiveHour?: number; weekly?: number; extra?: number; fiveHourResetsAt?: number; weeklyResetsAt?: number; extraResetsAt?: number }
 }
 
-/** The models offered (Claude Code's own aliases, read from its binary 2.1.326: default, fable, opus, sonnet, haiku) */
+/**
+ * The models offered: Claude Code's own aliases (default, fable, opus, sonnet, haiku) and, by their full names, the
+ * newest Opus and Sonnet. An alias means what the running Claude Code knows: a session opened before an update
+ * keeps the old program, where `opus` is still the model before (2.1.348: Opus 5.5). A full name reaches the new one.
+ */
 export const MODELS: readonly { alias: string; label: string }[] = [
-  { alias: 'default', label: '기본값' }, { alias: 'fable', label: 'Fable' }, { alias: 'opus', label: 'Opus' },
-  { alias: 'sonnet', label: 'Sonnet' }, { alias: 'haiku', label: 'Haiku' },
+  { alias: 'default', label: '기본값' }, { alias: 'fable', label: 'Fable' },
+  { alias: 'claude-opus-5-6', label: 'Opus 5.6' }, { alias: 'opus', label: 'Opus' },
+  { alias: 'claude-sonnet-5-6', label: 'Sonnet 5.6' }, { alias: 'sonnet', label: 'Sonnet' }, { alias: 'haiku', label: 'Haiku' },
 ]
+/** "Opus 5.6", "claude-opus-5-6" and "claude-opus-5-6[1m]" in one form: opus-5-6 */
+const modelKey = (name: string) => name.toLowerCase().replace(/^claude-/, '').replace(/[ .]+/g, '-').replace(/[^a-z0-9-].*$/, '').replace(/-+$/, '')
+/** The entry of MODELS the session's model is: its full name first, then its family; null: none of them */
+export function modelOn(model: string | null): string | null {
+  if (!model) return null
+  const key = modelKey(model)
+  const named = MODELS.find(m => m.alias.startsWith('claude-') && modelKey(m.alias) === key)
+  return (named ?? MODELS.find(m => m.alias !== 'default' && !m.alias.startsWith('claude-') && key.startsWith(m.alias)))?.alias ?? null
+}
 /**
  * The effort levels offered, sent as `/effort <level>` (Claude Code 2.1.327: low, medium, high, xhigh,
  * max, and auto for the model's own default)
@@ -154,7 +168,7 @@ export const ControlRow: React.FC<{ control: ComposerControl; mode: PermissionMo
             <span className="chat-ctrl-menu" role="menu" aria-label={t('모델')}>
               {actions.modelWhy && <span className="chat-ctrl-menu-note">{t(actions.modelWhy)}</span>}
               {MODELS.map(m => {
-                const on = m.alias !== 'default' && !!control.model?.toLowerCase().startsWith(m.alias)
+                const on = m.alias === modelOn(control.model)
                 return (
                   <button key={m.alias} type="button" role="menuitemradio" aria-checked={on} className={`chat-ctrl-opt${on ? ' on' : ''}`}
                     disabled={!!actions.modelWhy} onClick={() => { setMenu(null); if (!on) actions.onModel(m.alias) }}>
