@@ -687,6 +687,11 @@
 
 ## spawn (English)
 
+### 1.13.8
+- The chat's model menu has **Opus 5.6** and **Sonnet 5.6**. Sessions opened before Claude Code updated can switch to them too.
+- When you change the model, the notice shows the same name as the menu.
+- Turning on remote no longer sends the session's name to Claude as text.
+
 ### 1.13.7
 - Every Pokémon picture (art, shiny art, box icons) and the shop's pictures now come once and stay on the PC. The app gets them in the background the first time it starts; after that no picture is fetched or scaled, so paging through the Pokédex no longer stutters. App updates stay the same size.
 
@@ -1226,6 +1231,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.8
+- チャットのモデルメニューに **Opus 5.6** と **Sonnet 5.6** を追加しました。Claude Code の更新前に開いたセッションでも切り替えられます。
+- モデルを変えたときのお知らせに、メニューと同じモデル名が出るようにしました。
+- リモートをオンにするとき、セッション名が Claude への文章として送られてしまう問題を直しました。
 
 ### 1.13.7
 - ポケモンの絵（図鑑の絵・色違いの絵・ボックスのアイコン）とショップの絵を一度にまとめて受け取り、PC に置くようにしました。アプリを起動すると裏で一度だけ受け取り、その後は絵をネットワークから取ったり縮めたりしないので、図鑑をめくってもカクつきません。アプリの更新サイズは変わりません。
