@@ -68,7 +68,7 @@ function createMade({ userDataDir, projectsDir, open, makeWorker = defaultWorker
     const here = i => i.kind !== 'file' || fs.existsSync(i.url)
     const tabOf = new Map(tabs.map(t => [t.conv, t.id]))
     const sessions = list.map(s => ({
-      conv: s.conv, tab: tabOf.get(s.conv) ?? null, title: s.title ?? null, folder: s.cwd ? path.basename(s.cwd) : null, at: s.at,
+      conv: s.conv, tab: tabOf.get(s.conv) ?? null, title: s.title ?? null, folder: s.cwd ? s.cwd.split(/[\\/]/).filter(Boolean).pop() ?? null : null, at: s.at,
       // (a past session's server that is off is gone; an open one's may be started again)
       items: s.items.filter(i => !marks.hidden[keyOf(i)] && here(i)).map(view).filter(i => i.kind !== 'local' || i.up || tabOf.has(s.conv)),
     })).filter(s => s.items.length)
