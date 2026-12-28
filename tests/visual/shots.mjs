@@ -5792,7 +5792,7 @@ const FLOWS = {
    */
   // pictures Claude shows (src/chat/pictures.ts): each read once; a click shows it large from a URL of its own
   // (the Lightbox's picture is decoded, and nothing is read again when the view changes)
-  'chat-pictures': async ({ browser }) => {
+  'chat-pictures': async ({ browser, opts }) => {
     const problems = []
     const bad = m => problems.push(m)
     let app
@@ -5838,6 +5838,35 @@ const FLOWS = {
       if (!box.top || box.x !== 0 || box.y !== 0 || box.w !== vp.width || box.h !== vp.height) bad(`the viewer does not cover the window: ${JSON.stringify(box)}`)
       const imgW = await page.$eval('.chat-lightbox img', img => img.getBoundingClientRect().width)
       if (imgW < 0.7 * vp.width) bad(`the picture is ${Math.round(imgW)}px wide in a ${vp.width}px window`)
+      // zoom: the wheel at a point keeps it there, a drag moves it, a click goes back, + and 0, Esc still closes
+      const pic = () => page.$eval('.chat-lightbox img', img => { const r = img.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })
+      const p0 = await pic()
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-zoom-fit.png') })
+      const px = p0.x + p0.w * 0.25, py = p0.y + p0.h * 0.25
+      await page.mouse.move(px, py)
+      // (the first turns may shift it: a side just past the window's stays at its edge)
+      for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120)
+      await sleep(150)
+      const pm = await pic()
+      for (let i = 0; i < 2; i++) await page.mouse.wheel(0, -120)
+      await sleep(150)
+      const p1 = await pic()
+      if (p1.w < p0.w * 2 || Math.abs((px - p1.x) / p1.w - (px - pm.x) / pm.w) > 0.002 || Math.abs((py - p1.y) / p1.h - (py - pm.y) / pm.h) > 0.002) bad(`the wheel did not zoom where it points: ${JSON.stringify([p0, pm, p1])}`)
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-zoom-in.png') })
+      await page.mouse.down(); await page.mouse.move(px - 60, py - 40, { steps: 4 }); await page.mouse.up()
+      await sleep(100)
+      const p2 = await pic()
+      if (Math.round(p1.x - p2.x) !== 60 || Math.round(p1.y - p2.y) !== 40 || p2.w !== p1.w) bad(`the drag: ${JSON.stringify([p1, p2])}`)
+      await page.mouse.click(px, py)
+      await sleep(100)
+      if (Math.abs((await pic()).w - p0.w) > 1) bad('a click on a zoomed picture did not put it back')
+      await page.mouse.click(px, py)
+      await sleep(100)
+      if ((await pic()).w < p0.w * 1.4) bad('a click did not zoom in')
+      await page.locator('.chat-lightbox-zoom button').first().click()
+      await page.keyboard.press('0'); await page.keyboard.press('+')
+      await sleep(100)
+      if (Math.abs((await pic()).w - p0.w * 1.5) > 2) bad('0 and + did not zoom')
       // one picture alone: no arrows
       if (await page.locator('.chat-lightbox-nav').count()) bad('arrows on a picture shown alone')
       await page.keyboard.press('Escape')

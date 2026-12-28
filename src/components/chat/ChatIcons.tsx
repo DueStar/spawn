@@ -24,6 +24,7 @@ import { LightbulbIcon as Lightbulb } from '@phosphor-icons/react/dist/csr/Light
 import { ListChecksIcon as ListChecks } from '@phosphor-icons/react/dist/csr/ListChecks'
 import { MagnifyingGlassIcon as MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass'
 import { PencilSimpleIcon as PencilSimple } from '@phosphor-icons/react/dist/csr/PencilSimple'
+import { MinusIcon as Minus } from '@phosphor-icons/react/dist/csr/Minus'
 import { PlusIcon as Plus } from '@phosphor-icons/react/dist/csr/Plus'
 import { QuestionIcon as Question } from '@phosphor-icons/react/dist/csr/Question'
 import { ShieldCheckIcon as ShieldCheck } from '@phosphor-icons/react/dist/csr/ShieldCheck'
@@ -59,6 +60,7 @@ export const ChevDownIcon = ph(CaretDown, S)
 // the composer: send, attach, mention, a chip's ×, the control row's model, effort and mode
 export const SendUpIcon = ph(ArrowUp, B)
 export const PlusIcon = ph(Plus, B)
+export const MinusIcon = ph(Minus, B)
 export const AtIcon = ph(At, B)
 export const XIcon = ph(X, S)
 // the sub-agent strip: a chip that finished

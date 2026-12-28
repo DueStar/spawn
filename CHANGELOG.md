@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.13.11
+- 채팅에서 크게 연 이미지를 이제 **확대**할 수 있어요. 마우스 휠로 가리킨 곳을 확대하고, 이미지를 누르면 확대와 원래 크기를 오가요. 확대한 뒤에는 끌어서 옮기고, 아래의 − + 버튼이나 키보드 + − 0으로도 조절해요.
+- 이미지를 눌러도 더는 닫히지 않아요. 바깥을 누르거나 Esc, ×로 닫아요.
+- Mac에도 **만든 것** 서랍이 들어가요. 1.13.10은 Mac용이 나오지 않았어요.
+
 ### 1.13.10
 - **만든 것** 서랍이 생겼어요. 세션이 만든 아티팩트, 로컬 페이지, 배포한 사이트, HTML 파일의 링크가 세션별로 모여요. 위쪽 막대의 책갈피 버튼이나 Ctrl+Shift+L(맥은 ⌘⇧L)로 열고, 누르면 브라우저에서 열려요.
 - 자주 가는 링크는 ★로 맨 위에 두고, 필요 없는 것은 숨길 수 있어요. 로컬 페이지는 지금 켜져 있는지도 보여요.
@@ -696,6 +701,11 @@
 
 ## spawn (English)
 
+### 1.13.11
+- You can now **zoom** a picture opened large in the chat. The wheel zooms where it points, a click on the picture zooms in and back, and a zoomed picture can be dragged. The − + buttons under it and the + − 0 keys work too.
+- A click on the picture no longer closes it: click outside it, or press Esc or ×.
+- The **Made** drawer comes to the Mac as well; 1.13.10 had no Mac build.
+
 ### 1.13.10
 - New **Made** drawer: links to the artifacts, local pages, deployed sites and HTML files your sessions made, grouped by session. Open it with the bookmark button in the top bar or Ctrl+Shift+L (⌘⇧L on a Mac); a click opens the link in your browser.
 - Keep the ones you use at the top with ★ and hide the ones you don't need. Local pages show whether they are running now.
@@ -1249,6 +1259,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.11
+- チャットで大きく開いた画像を**拡大**できるようになりました。マウスホイールで指した場所を拡大し、画像をクリックすると拡大と元の大きさを切り替えます。拡大した画像はドラッグで動かせ、下の − + ボタンやキーボードの + − 0 でも調整できます。
+- 画像をクリックしても閉じなくなりました。外側をクリックするか、Esc か × で閉じます。
+- Mac にも**作ったもの**パネルが入ります。1.13.10 には Mac 版がありませんでした。
 
 ### 1.13.10
 - **作ったもの**パネルを追加しました。セッションが作ったアーティファクト、ローカルページ、公開したサイト、HTMLファイルのリンクがセッションごとに集まります。上のバーのしおりボタンか Ctrl+Shift+L(Mac は ⌘⇧L)で開き、クリックするとブラウザで開きます。

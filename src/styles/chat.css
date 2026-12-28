@@ -321,11 +321,20 @@ span.chat-diff-file { display: inline-block; line-height: 24px; cursor: default;
 /* a picture shown large: over the view, nothing animates */
 /* over the whole window (a portal on the body), the top bar too: no-drag, so a click over the bar's
    drag region closes the viewer instead of moving the window (and nothing sits under the traffic lights) */
-.chat-lightbox { position: fixed; inset: 0; z-index: 8000; -webkit-app-region: no-drag; display: grid; place-items: center; background: rgba(6, 7, 10, 0.86); cursor: zoom-out; }
+.chat-lightbox { position: fixed; inset: 0; z-index: 8000; -webkit-app-region: no-drag; display: grid; place-items: center; overflow: hidden; background: rgba(6, 7, 10, 0.86); cursor: zoom-out; }
 .chat-lightbox figure { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0; max-width: 92vw; }
-.chat-lightbox img { max-width: 92vw; max-height: 84vh; object-fit: contain; border-radius: var(--r-m); background: #fff; }
+.chat-lightbox img { max-width: 92vw; max-height: min(84vh, calc(100vh - 148px)); object-fit: contain; border-radius: var(--r-m); background: #fff; cursor: zoom-in; touch-action: none; }
+.chat-lightbox img.zoomed { cursor: grab; border-radius: 0; }
+.chat-lightbox img.drag { cursor: grabbing; }
+.chat-lightbox figcaption.off { visibility: hidden; }
+/* − % +, under the picture */
+.chat-lightbox-zoom { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; height: 32px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); cursor: default; }
+.chat-lightbox-zoom button { display: grid; place-items: center; width: 32px; height: 100%; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--t-meta); font-variant-numeric: tabular-nums; cursor: pointer; }
+.chat-lightbox-zoom button.pct { width: 52px; }
+.chat-lightbox-zoom button:hover { color: var(--ink); }
+.chat-lightbox-zoom button[aria-disabled='true'] { opacity: 0.4; cursor: default; }
 /* (a portal on the body, outside .widget: the app's type, not the browser's serif) */
-.chat-lightbox figcaption { font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Hiragino Sans', system-ui, sans-serif; font-size: var(--t-ui); color: var(--ink-2); }
+.chat-lightbox figcaption, .chat-lightbox-zoom { font-family: 'W Uncut', 'Uncut Sans Variable', 'W Pretendard', 'Pretendard Variable', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Hiragino Sans', system-ui, sans-serif; font-size: var(--t-ui); color: var(--ink-2); }
 .chat-lightbox-x { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--ink-2); cursor: pointer; }
 .chat-lightbox-x:hover { color: var(--ink); border-color: var(--line-hover); }
 .chat-lightbox-copy { position: absolute; top: 14px; right: 54px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); color: var(--ink-2); font: inherit; font-size: var(--t-meta); cursor: pointer; }
