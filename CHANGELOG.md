@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.13.10
+- **만든 것** 서랍이 생겼어요. 세션이 만든 아티팩트, 로컬 페이지, 배포한 사이트, HTML 파일의 링크가 세션별로 모여요. 위쪽 막대의 책갈피 버튼이나 Ctrl+Shift+L(맥은 ⌘⇧L)로 열고, 누르면 브라우저에서 열려요.
+- 자주 가는 링크는 ★로 맨 위에 두고, 필요 없는 것은 숨길 수 있어요. 로컬 페이지는 지금 켜져 있는지도 보여요.
+- 링크는 이 컴퓨터의 세션 기록에서만 찾아서 토큰을 쓰지 않아요. 처음 열 때 한 번은 십여 초 걸릴 수 있어요.
+
 ### 1.13.9
 - 계정을 여러 개 쓸 때 claude-mem이 한 계정의 한도에 묶여 기억을 멈추던 일을 고쳤어요. 이제 세션마다 그 세션의 계정으로 기억을 정리하고, 세션이 없는 일은 기본 계정으로 해요. 앱을 켤 때 claude-mem 설정이 비어 있으면 채우고, 직접 정한 값은 그대로 둬요.
 - claude-mem의 뒤에서 도는 프로그램(bun)이 며칠 켜져 있으면서 메모리를 계속 쌓던 일을 막았어요. spawn이 10분마다 보고 1GB를 넘으면 claude-mem에 다시 시작하라고 해요. 몇 초 뒤 가벼운 상태로 다시 떠서 이어서 기억해요.
@@ -691,6 +696,11 @@
 
 ## spawn (English)
 
+### 1.13.10
+- New **Made** drawer: links to the artifacts, local pages, deployed sites and HTML files your sessions made, grouped by session. Open it with the bookmark button in the top bar or Ctrl+Shift+L (⌘⇧L on a Mac); a click opens the link in your browser.
+- Keep the ones you use at the top with ★ and hide the ones you don't need. Local pages show whether they are running now.
+- Links come only from the session records on this computer, so no tokens are used. The first time you open it can take ten-odd seconds.
+
 ### 1.13.9
 - With more than one account, claude-mem no longer stops remembering because one account hit its limit. Each session's memory is now written on that session's own account, and anything without a session on the main account. spawn fills claude-mem's settings at start only when they are empty; values you set stay.
 - claude-mem's background program (bun) no longer keeps piling up memory over days. spawn checks it every 10 minutes and, past 1 GB, asks claude-mem to restart it; it is back a few seconds later, light again, and keeps remembering.
@@ -1239,6 +1249,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.10
+- **作ったもの**パネルを追加しました。セッションが作ったアーティファクト、ローカルページ、公開したサイト、HTMLファイルのリンクがセッションごとに集まります。上のバーのしおりボタンか Ctrl+Shift+L(Mac は ⌘⇧L)で開き、クリックするとブラウザで開きます。
+- よく使うリンクは★で一番上に置き、いらないものは隠せます。ローカルページは今動いているかどうかも分かります。
+- リンクはこのパソコンのセッション記録からだけ探すので、トークンは使いません。最初に開くときだけ十数秒かかることがあります。
 
 ### 1.13.9
 - 複数のアカウントを使うとき、claude-mem が一つのアカウントの上限に縛られて記憶を止めていた問題を直しました。セッションごとにそのセッションのアカウントで記憶をまとめ、セッションのない処理はメインのアカウントで行います。起動時に claude-mem の設定が空のときだけ埋め、自分で決めた値はそのままにします。
