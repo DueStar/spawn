@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.13.9
+- 계정을 여러 개 쓸 때 claude-mem이 한 계정의 한도에 묶여 기억을 멈추던 일을 고쳤어요. 이제 세션마다 그 세션의 계정으로 기억을 정리하고, 세션이 없는 일은 기본 계정으로 해요. 앱을 켤 때 claude-mem 설정이 비어 있으면 채우고, 직접 정한 값은 그대로 둬요.
+- claude-mem의 뒤에서 도는 프로그램(bun)이 며칠 켜져 있으면서 메모리를 계속 쌓던 일을 막았어요. spawn이 10분마다 보고 1GB를 넘으면 claude-mem에 다시 시작하라고 해요. 몇 초 뒤 가벼운 상태로 다시 떠서 이어서 기억해요.
+
 ### 1.13.8
 - 채팅의 모델 메뉴에 **Opus 5.6**과 **Sonnet 5.6**이 생겼어요. Claude Code가 업데이트되기 전에 열어 둔 세션에서도 새 모델로 바뀌어요.
 - 모델을 바꾸면 알림에 고른 모델 이름이 메뉴와 똑같이 나와요.
@@ -687,6 +691,10 @@
 
 ## spawn (English)
 
+### 1.13.9
+- With more than one account, claude-mem no longer stops remembering because one account hit its limit. Each session's memory is now written on that session's own account, and anything without a session on the main account. spawn fills claude-mem's settings at start only when they are empty; values you set stay.
+- claude-mem's background program (bun) no longer keeps piling up memory over days. spawn checks it every 10 minutes and, past 1 GB, asks claude-mem to restart it; it is back a few seconds later, light again, and keeps remembering.
+
 ### 1.13.8
 - The chat's model menu has **Opus 5.6** and **Sonnet 5.6**. Sessions opened before Claude Code updated can switch to them too.
 - When you change the model, the notice shows the same name as the menu.
@@ -1231,6 +1239,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.9
+- 複数のアカウントを使うとき、claude-mem が一つのアカウントの上限に縛られて記憶を止めていた問題を直しました。セッションごとにそのセッションのアカウントで記憶をまとめ、セッションのない処理はメインのアカウントで行います。起動時に claude-mem の設定が空のときだけ埋め、自分で決めた値はそのままにします。
+- claude-mem のバックグラウンドのプログラム(bun)が何日も動き続けてメモリを溜め込む問題を防ぎました。spawn が10分ごとに確認し、1GBを超えたら claude-mem に再起動を頼みます。数秒後に軽い状態で戻り、そのまま記憶を続けます。
 
 ### 1.13.8
 - チャットのモデルメニューに **Opus 5.6** と **Sonnet 5.6** を追加しました。Claude Code の更新前に開いたセッションでも切り替えられます。

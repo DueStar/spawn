@@ -1295,6 +1295,21 @@ function registerTerminalIpc() {
   // The chat view (features.json chatView on): its host, told every terminal list; enabled by 설정 below
   // the Claude accounts (electron/accounts.cjs): extra ones run with their own config dir; the main one as before
   accountStore = require('./accounts.cjs').createAccountStore({ userDataDir: app.getPath('userData'), fs })
+  // claude-mem's one worker would otherwise bill (and pause) every session on the account that started it
+  try {
+    const pinned = require('./claudeMemAccounts.cjs').pinClaudeMemAccounts({
+      fs, home: os.homedir(), mainDir: require('./accounts.cjs').mainClaudeDir(), hasExtra: accountStore.list().extra.length > 0,
+    })
+    if (pinned === 'set') console.log('[claude-mem] memory now written on each session\'s own account')
+  } catch {}
+  // claude-mem's worker (bun) only grows over days: restarted when it holds too much
+  try {
+    const cmw = require('./claudeMemWatch.cjs')
+    cmw.createClaudeMemWatch({
+      fetchImpl: (url, init) => fetch(url, init), port: () => cmw.workerPort(fs, os.homedir()), memMb: pid => cmw.readMemMb(pid),
+      log: line => console.log(line),
+    }).start()
+  } catch {}
   if (CHAT_VIEW) chatHost = require('./chatHost.cjs').createChatHost({
     terminals: {
       list: () => terminals?.list() ?? [], refreshSettings: () => terminals?.refreshSettings(), armedCount: () => terminals?.armedCount() ?? 0,
