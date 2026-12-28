@@ -89,6 +89,10 @@ interface spawnBridge {
     send(id: string, text: string): Promise<{ ok: boolean; reason?: string }>
     close(id: string): Promise<void>
     rename(id: string, title: string): Promise<boolean>
+    /** The folders of the open and past sessions, the latest first, those still there */
+    folders?(): Promise<string[]>
+    /** The session's `/cd` was seen: the tab's folder from now on */
+    moved?(id: string, dir: string): Promise<boolean>
     /** Drag a tab: put it at `index` in the tab order */
     move(id: string, index: number): Promise<boolean>
     pathForFile(file: File): string

@@ -241,6 +241,8 @@
       resize: (id, cols, rows) => { sizes[id] = { cols, rows }; record('resize', [id, cols, rows]) },
       send: (id, text) => { record('send', [id, text]); return ok() },
       close: (id) => { record('close', [id]); return Promise.resolve() },
+      folders: () => Promise.resolve([terminals[0]?.cwd, 'C:\\Users\\me\\code\\blog', 'C:\\Users\\me\\Documents\\Personal\\a-very-long-folder-name\\climbing-world-remake'].filter(Boolean)),
+      moved: (id, dir) => { record('moved', [id, dir]); return Promise.resolve(true) },
       rename: (id, title) => { record('rename', [id, title]); return Promise.resolve(true) },
       move: (id, index) => { record('move', [id, index]); return Promise.resolve(true) },
       // a dropped file's path on disk: only a file named plan… has one (the others, like a blob from another app, none)

@@ -1816,6 +1816,14 @@ function registerTerminalIpc() {
     }
     return (await shell.openPath(abs)) === ''
   }))
+  // the folder menu in a session's header (src/components/FolderMenu.tsx): folders used lately, and the tab moved
+  ipcMain.handle('terminals:folders', guard(async () => {
+    let past = []
+    try { past = listHistory({ limit: 40, running: new Set() }) } catch { /* the open ones only */ }
+    const all = [...terminals.list().map(t => t.cwd), ...past.map(s => s.cwd)].filter(d => typeof d === 'string' && d)
+    return [...new Map(all.map(d => [d.toLowerCase(), d])).values()].slice(0, 40).filter(d => fs.existsSync(d)).slice(0, 8)
+  }))
+  ipcMain.handle('terminals:moved', guard(({ id, dir } = {}) => terminals.moved(String(id), String(dir ?? ''))))
   ipcMain.handle('terminals:rename', guard(({ id, title } = {}) => terminals.rename(String(id), String(title ?? ''))))
   ipcMain.handle('terminals:move', guard(({ id, index } = {}) => terminals.move(String(id), Number(index))))
   ipcMain.handle('terminals:close', guard((id) => terminals.close(String(id))))

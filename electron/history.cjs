@@ -39,6 +39,31 @@ function promptText(message) {
   return t.replace(/\s+/g, ' ').slice(0, 120)
 }
 
+const TAIL_BYTES = 256 * 1024
+/** Claude Code's name for a folder under projects */
+const projectSlug = (dir) => dir.replace(/[^a-zA-Z0-9]/g, '-')
+
+/**
+ * The folder a conversation belongs to now. A `/cd` moves its record to the new folder's project, while its first lines
+ * keep the old one: then the last cwd written that is the project's own. `first` when nothing says otherwise.
+ */
+function currentCwd(file, first) {
+  const slug = path.basename(path.dirname(file))
+  if (!first || projectSlug(first) === slug) return first
+  let text = ''
+  const fd = fs.openSync(file, 'r')
+  try {
+    const size = fs.fstatSync(fd).size
+    const buf = Buffer.alloc(Math.min(TAIL_BYTES, size))
+    text = buf.subarray(0, fs.readSync(fd, buf, 0, buf.length, size - buf.length)).toString('utf8')
+  } finally { fs.closeSync(fd) }
+  let found = first
+  for (const m of text.matchAll(/"cwd":("(?:[^"\\]|\\.)*")/g)) {
+    try { const dir = JSON.parse(m[1]); if (projectSlug(dir) === slug) found = dir } catch { /* cut */ }
+  }
+  return found
+}
+
 /** cwd, title and first prompt of one transcript, from its first 512 KB. */
 function describe(file) {
   let cwd = null
@@ -53,7 +78,7 @@ function describe(file) {
     if (!first && rec.type === 'user' && !rec.isMeta && !rec.isSidechain) first = promptText(rec.message)
     if (cwd && first && title) break
   }
-  return { cwd, first, title }
+  return { cwd: currentCwd(file, cwd), first, title }
 }
 
 /** The session registry's records: [{ pid, sessionId, procStart, startedAt }] (one file per running Claude Code) */

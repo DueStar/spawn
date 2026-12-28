@@ -786,3 +786,15 @@
 .made-more, .made-past { border: 0; background: none; font: inherit; font-size: var(--t-meta); color: var(--ink-3); cursor: pointer; padding: 5px 8px; border-radius: var(--r-s); }
 .made-more:hover, .made-past:hover { color: var(--ink); }
 .made-past { width: 100%; text-align: left; border-top: 1px solid var(--line); border-radius: 0; padding-top: 10px; }
+
+/* ---------- the session header's folder menu (FolderMenu.tsx): fixed, so the name's own ellipsis does not cut it ---------- */
+.sp-session-header__project:has(> .w-folder-btn) { display: flex; align-items: center; }
+.w-folder-btn { flex: 0 1 auto; min-width: 0; min-height: 0; height: 22px; box-sizing: border-box; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; line-height: 20px; color: inherit; background: none; border: 0; border-radius: var(--r-s); cursor: pointer; -webkit-app-region: no-drag; }
+.w-folder-btn:hover, .w-folder-btn.open { background: var(--hover); color: var(--ink); }
+.w-folder-menu { position: fixed; right: auto; z-index: 60; width: 300px; max-height: 70vh; overflow-y: auto; line-height: 1.35; }
+.w-folder-now, .w-folder-h { margin: 0; padding: 6px 8px; font-size: var(--t-meta); color: var(--ink-3); white-space: normal; overflow-wrap: anywhere; }
+.w-folder-now:first-child { color: var(--ink-2); }
+.w-folder-menu .w-dens-item:disabled { opacity: 0.45; cursor: default; background: none; }
+.w-folder-menu .w-dens-item-name, .w-folder-menu small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-folder-menu small { direction: rtl; text-align: left; unicode-bidi: plaintext; }
+.w-folder-other { margin-top: 4px; }

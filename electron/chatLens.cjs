@@ -463,6 +463,7 @@ function createLens({
     logOnce(t, `err:${code}`, `chat lens: a read failed (${code})`, 'error')
     if (!terms.has(t.id) || t.disposed) return
     const gone = code === 'ENOENT'
+    if (t.path && gone && t.loaded && t.conv && !t.lookedFor) { followMoved(t, err); return }
     if (t.path && gone) { t.following = false; stopFollowing(t); changesGone(t) }
     if (!gone && t.loaded && ++t.readFails < READ_FAILS) return
     setBanner(t, gone ? 'missing' : 'worker')
@@ -472,11 +473,30 @@ function createLens({
     } else flush(t)
   }
 
+  /**
+   * The record is not where it was: a `/cd` moves it to the new folder's project. The same conversation is looked for
+   * once more a moment later (between the two places), and read on from there; only then is it missing.
+   */
+  function followMoved(t, err) {
+    stopFollowing(t)
+    t.lookedFor = true
+    // (the wait is a timer, not a turn in the queue: hooks go on meanwhile)
+    const look = (last) => enqueue(t, async () => {
+      if (!t.lookedFor || t.disposed || !t.loaded || !t.path) return
+      if (await findTranscript(t.conv, roots, fs)) { try { await load(t) } finally { t.lookedFor = false } return }
+      if (!last) { t.timers.find = timers.setTimeout(() => { t.timers.find = null; look(true) }, FIND_MS); return }
+      onError(t, err)
+      t.lookedFor = false
+    })
+    look(false)
+  }
+
   function stopTimer(t, name) {
     if (t.timers[name]) { timers.clearTimeout(t.timers[name]); t.timers[name] = null }
   }
 
   function stopFollowing(t) {
+    t.lookedFor = false
     for (const name of ['poll', 'find', 'read']) stopTimer(t, name)
     if (t.watcher) { try { t.watcher.close() } catch {} t.watcher = null }
   }

@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('spawn', {
     send: (id, text) => ipcRenderer.invoke('terminals:send', { id, text }),
     close: (id) => ipcRenderer.invoke('terminals:close', id),
     rename: (id, title) => ipcRenderer.invoke('terminals:rename', { id, title }),
+    folders: () => ipcRenderer.invoke('terminals:folders'),
+    moved: (id, dir) => ipcRenderer.invoke('terminals:moved', { id, dir }),
     move: (id, index) => ipcRenderer.invoke('terminals:move', { id, index }),
     // A file dropped on a terminal: its path on disk (File.path is gone since Electron 32)
     pathForFile: (file) => { try { return webUtils.getPathForFile(file) || '' } catch { return '' } },

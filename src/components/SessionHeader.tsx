@@ -112,9 +112,11 @@ export const SessionHeader: React.FC<{
   renameValue?: string | null
   /** with several accounts: the account the session runs under, just before the × (AccountSwitch.tsx) */
   account?: React.ReactNode
+  /** the folder's name as a menu (FolderMenu.tsx), in the project's place (absent: the plain name) */
+  folder?: React.ReactNode
   /** a Claude Code session's 원격 pill (RemoteChip.tsx), before the flip (absent: the header as before) */
   remote?: React.ReactNode
-}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account, remote }) => (
+}> = ({ parts, sprite, cwd, renaming, onRenameStart, onRenameCommit, onRenameCancel, closing, onClose, onCloseCancel, lens, chatTools, tabs, activeTab, onTab, onTabClose, paneClose, renameValue, account, folder, remote }) => (
   // (spawn-ui SessionHeader, bare: the bar around it is the app's .w-sess-bar, a split pane or a tile — plan 5c;
   //  .w-sess-head stays as the harness's and the tile's hook)
   <UiSessionHeader bare className="w-sess-head" title={cwd || undefined}
@@ -124,7 +126,8 @@ export const SessionHeader: React.FC<{
     onRename={onRenameStart}
     rename={renaming ? { value: (renameValue === undefined ? parts.name : renameValue) ?? '', placeholder: t('새 세션'), maxLength: 40, label: t('세션 이름 바꾸기'), onCommit: onRenameCommit, onCancel: onRenameCancel } : undefined}
     branch={parts.branch ?? undefined} branchTitle={t('git 브랜치')}
-    project={parts.project || undefined}
+    // (typed as a string there, drawn as it is given)
+    project={((folder ?? parts.project) || undefined) as string | undefined}
     tabsLabel={t('세션 탭')}
     tabs={tabs && tabs.length >= 2 ? tabs.map(tb => tb.sid === activeTab
       ? { id: tb.sid, on: true, picture: pictureOf(parts.picture, sprite, 20), name: tb.name, closeLabel: t('탭 닫기'), closeTitle: t('탭 닫기 (세션은 계속 돌아요)'), onClose: () => onTabClose?.(tb.sid) }

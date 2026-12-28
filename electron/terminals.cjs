@@ -563,6 +563,23 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
   }
 
   /** The trainer's own name for a session (kept across resumes); empty clears it */
+  /**
+   * The session moved to another folder (`/cd`, src/chat/folder.ts saw it): the tab reopens there, and the game's server
+   * is told, since Claude Code fires no CwdChanged for it.
+   */
+  function moved(id, dir) {
+    const t = terms.get(id)
+    if (!t || t.status === 'exited' || typeof dir !== 'string' || !path.isAbsolute(dir)) return false
+    try { if (!fs.statSync(dir).isDirectory()) return false } catch { return false }
+    if (t.cwd === dir) return true
+    const oldCwd = t.cwd
+    t.cwd = dir
+    emit({ type: 'session_cwd', sessionId: t.sessionId, cwd: dir, project: path.basename(dir) || dir, oldCwd })
+    rememberOpen()
+    broadcastList()
+    return true
+  }
+
   function rename(id, title) {
     const t = terms.get(id)
     if (!t) return false
@@ -889,7 +906,7 @@ function createTerminalManager({ repoRoot, userDataDir, send, onExit, defaultCwd
     return { exited: running.length - stuck, stuck }
   }
 
-  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, pids, rename, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, codexFile, recentlyClosed, openConversations }
+  return { create, switchAccount, write, sendInstruction, typeForChat, clearAsking, resize, redrawForChat, buffer, list, pids, rename, moved, close, move, shutdown, freeze, takeRestorable, refreshSettings, armedCount, codexFile, recentlyClosed, openConversations }
 }
 
 module.exports = { GOODBYE, createTerminalManager, killTreeNow, writeSessionSettings, sessionSettingsJson, gameHookEntries, cleanEnv, readOpenSessions, hasTranscript, linkedConversation, gitBranch, HOOK_EVENTS }

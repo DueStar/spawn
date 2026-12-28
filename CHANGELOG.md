@@ -2,6 +2,11 @@
 
 ## spawn
 
+### 1.13.12
+- 세션 위쪽 막대의 **폴더 이름을 누르면** 그 세션의 폴더를 바꿀 수 있어요. 최근에 쓴 폴더를 고르거나 다른 폴더를 직접 선택해요. 하던 대화는 그대로 이어지고, 앱을 다시 켜도 바꾼 폴더에서 열려요.
+- 답변 중이거나 허락을 기다리는 동안에는 바꿀 수 없어요. 처음 쓰는 폴더면 Claude Code가 믿을 수 있는 폴더인지 물을 수 있어요. Claude Code가 아닌 세션은 고른 폴더에서 새 세션을 열어요.
+- 폴더를 옮긴 뒤에도 채팅 화면이 이어지고, 이전 세션 목록에도 지금 폴더로 나와요.
+
 ### 1.13.11
 - 채팅에서 크게 연 이미지를 이제 **확대**할 수 있어요. 마우스 휠로 가리킨 곳을 확대하고, 이미지를 누르면 확대와 원래 크기를 오가요. 확대한 뒤에는 끌어서 옮기고, 아래의 − + 버튼이나 키보드 + − 0으로도 조절해요.
 - 이미지를 눌러도 더는 닫히지 않아요. 바깥을 누르거나 Esc, ×로 닫아요.
@@ -701,6 +706,11 @@
 
 ## spawn (English)
 
+### 1.13.12
+- **Click the folder name** in a session's top bar to change that session's folder: pick a recent one or choose another. The conversation goes on, and the session reopens in the new folder after a restart.
+- Not while it is answering or waiting for your permission. For a folder you have not used before, Claude Code may ask whether you trust it. A session that is not Claude Code opens a new session in the folder you pick.
+- The chat keeps going after the move, and the list of past sessions shows the folder the session is in now.
+
 ### 1.13.11
 - You can now **zoom** a picture opened large in the chat. The wheel zooms where it points, a click on the picture zooms in and back, and a zoomed picture can be dragged. The − + buttons under it and the + − 0 keys work too.
 - A click on the picture no longer closes it: click outside it, or press Esc or ×.
@@ -1259,6 +1269,11 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.12
+- セッション上部のバーで**フォルダー名をクリック**すると、そのセッションのフォルダーを変更できます。最近使ったフォルダーを選ぶか、別のフォルダーを指定します。会話はそのまま続き、アプリを再起動しても変更後のフォルダーで開きます。
+- 返答中や許可を待っている間は変更できません。初めて使うフォルダーでは、信頼できるフォルダーかどうかを Claude Code が確認することがあります。Claude Code 以外のセッションは、選んだフォルダーで新しいセッションを開きます。
+- 移動したあともチャット画面は続き、過去のセッション一覧にも今のフォルダーが表示されます。
 
 ### 1.13.11
 - チャットで大きく開いた画像を**拡大**できるようになりました。マウスホイールで指した場所を拡大し、画像をクリックすると拡大と元の大きさを切り替えます。拡大した画像はドラッグで動かせ、下の − + ボタンやキーボードの + − 0 でも調整できます。

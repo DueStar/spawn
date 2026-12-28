@@ -3309,6 +3309,43 @@ const FLOWS = {
     }
     return problems
   },
+  // the header's folder name: its menu in the window, a pick sends /cd; a session waiting on the user cannot move
+  'folder-menu': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    let app
+    try {
+      app = await openApp(browser, {})
+      const { page } = app
+      const shot = async (name) => { if (opts?.out) await page.screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+      const btn = page.locator('.w-sess-bar .w-folder-btn')
+      await btn.waitFor({ timeout: 10_000 })
+      await btn.click()
+      await page.waitForSelector('.w-folder-menu .w-dens-item', { timeout: 5000 })
+      await sleep(200)
+      if (!(await page.locator('.w-folder-menu').innerText()).includes('답이 끝나면')) bad('a session waiting for an answer does not say so')
+      if (!(await page.locator('.w-folder-menu .w-dens-item').first().isDisabled())) bad('a waiting session can be moved')
+      await shot('flow-folder-busy.png')
+      await page.keyboard.press('Escape')
+      if (await page.locator('.w-folder-menu').count()) bad('Esc did not close it')
+      await page.locator('.w-party .w-row').filter({ hasText: '타입 정리' }).click()
+      await sleep(300)
+      // (it opens beside the first: each pane's own folder)
+      await page.locator('.w-pane-head .w-folder-btn').last().click()
+      const row = page.locator('.w-folder-menu .w-dens-item', { hasText: 'blog' })
+      await row.waitFor({ timeout: 5000 })
+      await sleep(200)
+      await shot('flow-folder-menu.png')
+      const b = await page.locator('.w-folder-menu').boundingBox()
+      const top = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.w-folder-menu'), { x: b.x + b.width / 2, y: b.y + b.height - 12 })
+      if (!top) bad('something covers the menu, or it is cut')
+      await row.click()
+      await sleep(500)
+      const sent = (await calls(page)).filter(c => c.fn === 'send' || c.fn === 'chat.send')
+      if (!JSON.stringify(sent).includes('/cd ')) bad(`the pick sent ${JSON.stringify(sent)}`)
+    } catch (e) { bad(String(e.message).split('\n')[0]) } finally { await app?.ctx.close() }
+    return problems
+  },
   // 만든 것 서랍: its button and Ctrl+Shift+L, the window's buttons clear of it, opening, the ★, a narrow window
   'made-drawer': async ({ browser, opts }) => {
     const problems = []

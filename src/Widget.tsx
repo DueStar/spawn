@@ -28,6 +28,8 @@ import { bridge, useTerminals, type PastSession, type TerminalInfo, type WidgetM
 import { AccountLimits, Limit, usageOpener } from './components/AccountLimits'
 import { UsageModal } from './components/UsageModal'
 import { ProcessPanel } from './components/ProcessPanel'
+import { chatSend, moveFolder, sendNote } from './chat/folder'
+import { FolderMenu } from './components/FolderMenu'
 import { memText, memUse } from './procs'
 import { madeTakes, readMadeOpen, readMadeWidth, writeMadeOpen, writeMadeWidth } from './made'
 import { MadeDrawer } from './components/MadeDrawer'
@@ -1570,6 +1572,31 @@ const Widget: React.FC = () => {
       setSwitching(null)
     }
   }
+  /** The folder menu's pick: the session moved with its conversation (`/cd`), or another tool's new session there */
+  const [movingFolder, setMovingFolder] = useState<ReadonlySet<string>>(() => new Set())
+  const terminalsNow = useRef(terminals)
+  terminalsNow.current = terminals
+  const moveFolderOf = async (term: TerminalInfo, dir: string, chat: boolean) => {
+    if (!bridge) return
+    if ((term.tool ?? 'claude') !== 'claude') { void openSession({ cwd: dir, tool: term.tool }, null); return }
+    const { id } = term
+    const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
+    setMovingFolder(s => new Set(s).add(id))
+    try {
+      const send = chat && bridge.chat
+        ? chatSend(id, { bridge: bridge.chat, readScreen: termText, readDim: termDim, now: Date.now, sleep, outbox: outboxFor(id), newId: newSendId, status: chatStore.get(id)?.status ?? null, baseline: 0 })
+        : async (text: string) => { const r = await bridge!.terminals.send(id, text); return r.ok ? { ok: true as const } : { ok: false as const, reason: r.reason ?? '' } }
+      const r = await moveFolder(dir, { send, sleep, read: () => termText(id), alive: () => terminalsNow.current.some(x => x.id === id && x.status === 'running') })
+      if (r.ok) await bridge.terminals.moved?.(id, dir)
+      else setTabNote(t(r.why === 'send' ? sendNote(r.reason) : '폴더가 바뀌었는지 확인하지 못했어요. 터미널을 확인해 주세요'))
+    } finally { setMovingFolder(s => { const n = new Set(s); n.delete(id); return n }) }
+  }
+  const folderMenu = (row: { project: string; mood?: string; terminal?: TerminalInfo; session?: { main?: { needsYou?: { kind?: string } } } | null; shell?: boolean }, chat: boolean) => {
+    const term = row.terminal
+    if (!term || !row.project || row.shell || !bridge?.terminals.folders) return undefined
+    return <FolderMenu name={row.project} cwd={term.cwd} moves={(term.tool ?? 'claude') === 'claude'} busy={row.mood === 'working' || !!term.asking || (row.mood === 'needs-you' && row.session?.main?.needsYou?.kind === 'permission')} moving={movingFolder.has(term.id)}
+      onPick={dir => { void moveFolderOf(term, dir, chat) }} />
+  }
   const accountList = multiAccounts ? [{ id: 'main', label: accountLabel(accountInfo, 'main', t('기본 계정')) }, ...(accountInfo?.extra ?? []).map(a => ({ id: a.id, label: a.label || t('이름 없는 계정') }))] : []
   /** The account chip beside a session's name (several accounts, a Claude session); a button on the selected one */
   const accountChip = (row: { sessionId: string; mood?: string; terminal?: { id: string; tool?: string; account?: string }; meter?: { context?: Parameters<typeof reloadCost>[0] } }, on: boolean) => {
@@ -2215,7 +2242,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                     // (held and dragged: the pane moves to the half it is let go over)
                     onPointerDown={e => {
                       focusPane(sid)
-                      if ((e.target as Element).closest('input, textarea, button')) return
+                      // (the folder's name drags as the rest does; a click opens its menu)
+                      if ((e.target as Element).closest('input, textarea, button:not(.w-folder-btn)')) return
                       const headEl = e.currentTarget, pid = e.pointerId
                       trackPointerDrag(e, { onStart: (f, now) => { try { headEl.setPointerCapture(pid) } catch { /* gone */ } paneDrag.current.start(sid, f); paneDrag.current.move(sid, now) }, onMove: p => paneDrag.current.move(sid, p), onDrop: p => { if (r.terminal && outsideWindow(p)) { paneDrag.current.cancel(); sendToDeck(r.terminal.id, p); return } paneDrag.current.drop(sid, p) }, onCancel: () => paneDrag.current.cancel() })
                     }}>
@@ -2233,6 +2261,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                       onCloseCancel={() => {}}
                       paneClose
                       account={accountChip(r, on)}
+                      folder={folderMenu(r, lens.show && r.terminal?.chat === 'armed')}
                     />
                   </PaneHead>
                 )
@@ -2247,7 +2276,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                 // a tab not shown, held: that tab's session goes, not the one on screen
                 const tabSid = (e.target as Element).closest('.sp-session-header__tab[data-sid]')?.getAttribute('data-sid')
                 const term = (tabSid ? rowById.get(tabSid) : shown)?.terminal
-                if (!term || (e.target as Element).closest('input, textarea, button')) return
+                if (!term || (e.target as Element).closest('input, textarea, button:not(.w-folder-btn)')) return
                 const el = e.currentTarget, pid = e.pointerId
                 trackPointerDrag(e, { onStart: () => { try { el.setPointerCapture(pid) } catch { /* gone */ } }, onMove: () => {}, onDrop: p => { if (outsideWindow(p)) sendToDeck(term.id, p) }, onCancel: () => {} })
               }}>
@@ -2265,6 +2294,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
                   onClose={() => closeSession(shown)}
                   onCloseCancel={() => setClosing(null)}
                   account={accountChip(shown, true)}
+                  folder={folderMenu(shown, lens.show && lens.enabled)}
                   lens={lens.show ? { mode: lensMode, enabled: lens.enabled, reason: lens.reason, onMode: setLens } : undefined}
                   // the chat's own tools, only while the chat is shown: 보기 정도, then 변경 사항
                   tabs={tabs.length >= 2 ? tabs.map(sid => {

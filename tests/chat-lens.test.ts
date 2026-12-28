@@ -404,6 +404,28 @@ describe('updates', () => {
   })
 })
 
+describe('a /cd moves the record to another project', () => {
+  it('the view reads on from there; gone for good, it says missing', async () => {
+      const { lens, transcript, run, updates, claudeDir } = setup()
+      const line = (n: number, text: string) => JSON.stringify({ parentUuid: null, isSidechain: false, type: 'user', message: { role: 'user', content: text }, uuid: `00000000-0000-4000-8000-00000000070${n}`, timestamp: '2026-11-14T12:00:01.000Z' }) + '\n'
+      writeFileSync(transcript(T1), line(1, 'before the move'))
+      lens.setTerminals([term(T1)])
+      lens.open(T1)
+      await run(100)
+      expect(resetsOf(updates)).toHaveLength(1)
+      const to = join(claudeDir, 'projects', 'C--next')
+      mkdirSync(to)
+      fs.renameSync(transcript(T1), join(to, `${T1}.jsonl`))
+      fs.appendFileSync(join(to, `${T1}.jsonl`), line(2, 'after the move'))
+      await run(4000)
+      expect(JSON.stringify(resetsOf(updates).at(-1))).toContain('after the move')
+      expect(updates.at(-1)?.ops.some((o: any) => o.status?.banner?.reason === 'missing') ?? false).toBe(false)
+      fs.rmSync(join(to, `${T1}.jsonl`))
+      await run(4000)
+      expect(JSON.stringify(updates.at(-1))).toContain('missing')
+  })
+})
+
 describe('long sessions', () => {
   /** A lens over a Claude folder whose reads are counted in bytes */
   function counted() {
