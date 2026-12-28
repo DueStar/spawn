@@ -750,3 +750,39 @@
 /* a session row's right-click menu (one item: 실행 중인 것 보기), at the pointer */
 .w-row-menu { position: fixed; right: auto; z-index: 60; width: 200px; }
 .procs-all { margin-left: 8px; font-size: var(--t-meta); }
+
+/* ---------- 만든 것 서랍 (MadeDrawer.tsx): under the view bar, at the right; the rest of the column gives it --made-w ---------- */
+.w-term { position: relative; }
+.w-term.with-made > :not(.w-term-tabs):not(.made) { margin-right: var(--made-w); }
+.w-made-btn.on { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.made { position: absolute; z-index: 20; top: var(--head-h); right: 0; bottom: 0; width: var(--made-w); box-sizing: border-box; display: flex; flex-direction: column; background: var(--side-bg); border-left: 1px solid var(--line); font-size: var(--t-body); color: var(--ink-2); }
+.made.over { max-width: 86%; box-shadow: -12px 0 28px rgba(0, 0, 0, 0.35); }
+.made-rz { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 1; }
+.made-rz:hover, .made-rz:focus-visible, .widget.resizing .made-rz { background: rgba(255, 255, 255, 0.12); outline: 0; }
+.made-head { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 8px 8px 4px 14px; }
+.made-head b { font-weight: var(--w-name); color: var(--ink); }
+.made-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 12px; }
+.made-note { display: flex; align-items: center; gap: 6px; margin: 8px; font-size: var(--t-meta); line-height: 1.5; color: var(--ink-3); }
+.made-sess { margin-bottom: 10px; }
+.made-sess h4 { display: flex; gap: 6px; margin: 8px 8px 2px; font-size: var(--t-meta); font-weight: var(--w-name); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.made-sess h4 span { font-weight: var(--w-body); }
+.made-sess ul { list-style: none; margin: 0; padding: 0; }
+.made-row { position: relative; display: flex; align-items: center; border-radius: var(--r-s); }
+.made-row:hover, .made-row:focus-within { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.made-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 4px 4px 8px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.made-kind { display: inline-flex; color: var(--ink-3); }
+.made-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.made-name, .made-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.made-name { color: var(--ink); }
+.made-where { font-size: var(--t-meta); color: var(--ink-3); }
+.made-row.off .made-name { color: var(--ink-3); }
+.made-live { flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--green, #4fb477); }
+/* copy and hide take room only on the row pointed at (or reached by keyboard); the ★ stays while it is on */
+.made-acts, .made-star { display: none; }
+.made-row:hover .made-acts, .made-row:focus-within .made-acts { display: inline-flex; }
+.made-row:hover .made-star, .made-row:focus-within .made-star, .made-star.on { display: inline-flex; }
+.made-star.on { color: var(--amber); }
+.made-star { margin-right: 4px; }
+.made-more, .made-past { border: 0; background: none; font: inherit; font-size: var(--t-meta); color: var(--ink-3); cursor: pointer; padding: 5px 8px; border-radius: var(--r-s); }
+.made-more:hover, .made-past:hover { color: var(--ink); }
+.made-past { width: 100%; text-align: left; border-top: 1px solid var(--line); border-radius: 0; padding-top: 10px; }

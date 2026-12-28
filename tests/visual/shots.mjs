@@ -3309,6 +3309,41 @@ const FLOWS = {
     }
     return problems
   },
+  // 만든 것 서랍: its button and Ctrl+Shift+L, the window's buttons clear of it, opening, the ★, a narrow window
+  'made-drawer': async ({ browser, opts }) => {
+    const problems = []
+    const bad = m => problems.push(m)
+    for (const [w, h] of [[1440, 900], [900, 640]]) {
+      let app
+      try {
+        app = await openApp(browser, {})
+        const { page } = app
+        await page.setViewportSize({ width: w, height: h })
+        const shot = async (name) => { if (opts?.out) await page.screenshot({ path: join(opts.out, name), animations: 'disabled', caret: 'hide' }) }
+        await page.locator('.w-made-btn').click()
+        await page.waitForSelector('.made-row', { timeout: 10_000 })
+        await sleep(300)
+        await shot(`flow-made-${w}.png`)
+        const box = await page.locator('.made').boundingBox()
+        const close = await page.locator('.w-win-close').boundingBox()
+        if (close.y + close.height > box.y) bad(`${w}: the drawer covers the window's buttons`)
+        const head = await page.locator('.w-sess-bar').boundingBox()
+        if (w === 1440 && head.x + head.width > box.x + 1) bad(`${w}: the session runs under the drawer`)
+        await page.locator('.made-row', { hasText: '결제 화면 시안' }).hover()
+        await shot(`flow-made-hover-${w}.png`)
+        await page.locator('.made-row', { hasText: '결제 화면 시안' }).locator('.made-open').click()
+        await page.locator('.made-row', { hasText: '문서 사이트' }).locator('.made-open').click()
+        const opens = (await calls(page)).filter(x => x.fn === 'made.open')
+        if (opens.length !== 1) bad(`${w}: ${opens.length} opened, not the one that is on`)
+        await page.locator('.made-row', { hasText: '결제 화면 시안' }).hover()
+        await page.locator('.made-row', { hasText: '결제 화면 시안' }).locator('.made-star').click()
+        if (!(await calls(page)).some(x => x.fn === 'made.mark' && x.args[1] === 'pin')) bad(`${w}: the ★ did nothing`)
+        await page.keyboard.press('Control+Shift+KeyL')
+        if (await page.locator('.made').count()) bad(`${w}: Ctrl+Shift+L did not close it`)
+      } catch (e) { bad(`${w}: ${e.message}`) } finally { await app?.ctx.close() }
+    }
+    return problems
+  },
   // 실행 중 패널: the top bar's memory figure (amber at 80 %+) opens it; a dev server under a session stops at once,
   // a program outside spawn asks first; the system's own has no 끄기
   'procs-panel': async ({ browser, opts }) => {

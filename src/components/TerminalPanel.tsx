@@ -265,6 +265,8 @@ export const TerminalView: React.FC<{ term: TerminalInfo; active: boolean; focus
         case 'workMode':
         // Ctrl+Shift+K / J (⌘K / ⌘J): the quick jump (Widget), never the session's
         case 'quickJump': case 'nextWaiting':
+        // Ctrl+Shift+L (⌘⇧L): 만든 것 서랍 (Widget)
+        case 'made':
           return false
         // Ctrl+F: find in the output
         case 'find': openSearchRef.current(); return false

@@ -236,8 +236,8 @@ describe('the keys and the source', () => {
   })
   it('src/keys.ts is as release 1.4.0 has it (cff52ac) plus the quick jump\'s keys, and Widget\'s capture handler lets find through', () => {
     const s = read('src', 'keys.ts').replace(/\r\n/g, '\n')
-    // (1.11.4 added Ctrl+Shift+K / J, ⌘K / ⌘J and jumpCombo; find's own lines are untouched)
-    expect(createHash('sha256').update(s).digest('hex')).toBe('1cd541ceaf50c777261b31878ec567cfa939c665bd5dd22df503f29283847e3b')
+    // (1.11.4 added Ctrl+Shift+K / J, ⌘K / ⌘J and jumpCombo; then Ctrl+Shift+L / ⌘⇧L for 만든 것; find's own lines are untouched)
+    expect(createHash('sha256').update(s).digest('hex')).toBe('fa7238f94ba61f38ef0064cf84ee4af51add3385964dfd3c2f0dc10193ac1d5d')
     const w = code(read('src', 'Widget.tsx'))
     expect(w).not.toMatch(/action === 'find'/)
   })

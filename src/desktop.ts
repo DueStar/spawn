@@ -234,6 +234,12 @@ interface spawnBridge {
     list(): Promise<import('./procs').ProcsList>
     kill(pid: number): Promise<{ ok: boolean; reason?: string }>
   }
+  /** 만든 것 (electron/made.cjs): artifacts, local pages, deployed sites and .html files the sessions made */
+  made?: {
+    list(): Promise<import('./made').MadeList>
+    mark(key: string, what: 'pin' | 'unpin' | 'hide' | 'unhide-all'): Promise<boolean>
+    open(key: string, folder?: boolean): Promise<boolean>
+  }
   today?: {
     get(): Promise<{ last: import('./today').TodayResult | null; running: boolean; date: string }>
     run(): Promise<import('./today').TodayResult>

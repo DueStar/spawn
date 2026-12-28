@@ -24,6 +24,7 @@ export type AppShortcut =
   | 'workMode'
   | 'find' | 'fontUp' | 'fontDown' | 'fontReset'
   | 'quickJump' | 'nextWaiting'
+  | 'made'
 
 type Keys = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
@@ -36,6 +37,8 @@ export function appShortcut(e: Keys): AppShortcut | null {
   // 업무 모드 on and off, by the key's place (a Korean or Japanese input on still matches).
   // Windows: Ctrl+Shift+H with no ⊞ key, exactly as 1.3.52 (src/workMode.ts had it); macOS: ⌘⇧H
   if (shift && !alt && e.code === 'KeyH' && (isMac() || !e.metaKey)) return 'workMode'
+  // 만든 것 서랍 (src/components/MadeDrawer.tsx): Ctrl+Shift+L, ⌘⇧L
+  if (shift && !alt && e.code === 'KeyL' && (isMac() || !e.metaKey)) return 'made'
   if (alt && !shift && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return e.key === 'ArrowLeft' ? 'prevView' : 'nextView'
   if (isMac()) {
     if (shift && !alt && e.code === 'BracketLeft') return 'prevTab'

@@ -200,6 +200,12 @@ contextBridge.exposeInMainWorld('spawn', {
     list: () => ipcRenderer.invoke('procs:list'),
     kill: (pid) => ipcRenderer.invoke('procs:kill', Number(pid)),
   },
+  // 만든 것 (electron/made.cjs): the sessions' links; open and mark only by a key the list gave
+  made: {
+    list: () => ipcRenderer.invoke('made:list'),
+    mark: (key, what) => ipcRenderer.invoke('made:mark', String(key), String(what)),
+    open: (key, folder) => ipcRenderer.invoke('made:open', String(key), folder === true),
+  },
   today: {
     get: () => ipcRenderer.invoke('today:get'),
     run: () => ipcRenderer.invoke('today:run'),

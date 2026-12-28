@@ -14,6 +14,14 @@ import React, { useState } from 'react'
 // (one module per icon: the whole set is 3000+ icons, which a test or a build should never load)
 import type { Icon as PhIcon } from '@phosphor-icons/react/dist/lib/types'
 import { AppWindowIcon as AppWindow } from '@phosphor-icons/react/dist/csr/AppWindow'
+import { BookmarksSimpleIcon as BookmarksSimple } from '@phosphor-icons/react/dist/csr/BookmarksSimple'
+import { BrowserIcon as Browser } from '@phosphor-icons/react/dist/csr/Browser'
+import { CopyIcon as Copy } from '@phosphor-icons/react/dist/csr/Copy'
+import { EyeSlashIcon as EyeSlash } from '@phosphor-icons/react/dist/csr/EyeSlash'
+import { FileHtmlIcon as FileHtml } from '@phosphor-icons/react/dist/csr/FileHtml'
+import { GlobeIcon as Globe } from '@phosphor-icons/react/dist/csr/Globe'
+import { SparkleIcon as Sparkle } from '@phosphor-icons/react/dist/csr/Sparkle'
+import { StarIcon as Star } from '@phosphor-icons/react/dist/csr/Star'
 import { StorefrontIcon as Storefront } from '@phosphor-icons/react/dist/csr/Storefront'
 import { ArrowClockwiseIcon as ArrowClockwise } from '@phosphor-icons/react/dist/csr/ArrowClockwise'
 import { ArrowLineDownIcon as ArrowLineDown } from '@phosphor-icons/react/dist/csr/ArrowLineDown'
@@ -99,6 +107,17 @@ export const TodayIcon = ph(CalendarBlank)
 export const ChecklistIcon = ph(ListChecks)
 /** 실행 중 패널 (src/components/ProcessPanel.tsx): the top bar's memory figure */
 export const MemoryIcon = ph(Cpu)
+/** 만든 것 서랍 (src/components/MadeDrawer.tsx): its button, the four kinds, a row's actions */
+export const MadeIcon = ph(BookmarksSimple)
+export const ArtifactIcon = ph(Sparkle)
+export const LocalPageIcon = ph(Browser)
+export const SiteIcon = ph(Globe)
+export const FileHtmlIcon = ph(FileHtml)
+export const CopyIcon = ph(Copy)
+export const HideIcon = ph(EyeSlash)
+export const StarIcon = ph(Star)
+/** (the one filled icon: a ★ that is on) */
+export const StarOnIcon: React.FC<P> = ({ size = 14, className }) => <Star className={`ico${className ? ` ${className}` : ''}`} size={iconStep(size)} weight="fill" aria-hidden="true" focusable="false" />
 /** 디자인 모드 (src/components/DesignButton.tsx) */
 export const DesignIcon = ph(CursorClick)
 /** 작업 폴더 나눠서 새 세션 (git worktree) */

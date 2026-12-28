@@ -29,6 +29,8 @@ import { AccountLimits, Limit, usageOpener } from './components/AccountLimits'
 import { UsageModal } from './components/UsageModal'
 import { ProcessPanel } from './components/ProcessPanel'
 import { memText, memUse } from './procs'
+import { madeTakes, readMadeOpen, readMadeWidth, writeMadeOpen, writeMadeWidth } from './made'
+import { MadeDrawer } from './components/MadeDrawer'
 import { outsideWindow, pushTiles, sendOut as sendToDeck, useDeck } from './deck/deckClient'
 import type { BoardTile } from './desktop'
 import { AccountSwitch } from './components/AccountSwitch'
@@ -62,7 +64,7 @@ import type { ComposerControl, ComposerHandle } from './components/chat/Composer
 import { ChatBoundary } from './components/ChatBoundary'
 import { TodayBoard } from './components/TodayBoard'
 import { DesignButton } from './components/DesignButton'
-import { BranchIcon, ChecklistIcon, MemoryIcon, BoxIcon, ShopIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
+import { BranchIcon, ChecklistIcon, MadeIcon, MemoryIcon, BoxIcon, ShopIcon, SwapIcon, SidePanelIcon, TodayIcon, DexIcon, GearIcon, RankIcon, MinimizeIcon, MaximizeIcon, RestoreIcon, CloseIcon, FolderIcon, PlusIcon, PokeBall, SessionsIcon, UpdateIcon, RestartIcon, TerminalIcon, WidgetModeIcon } from './components/Icons'
 // The views and the terminal (xterm) are their own chunks: the widget's first
 // paint needs none of them. They are fetched right after it (preloadViews), so
 // opening one later does not wait.
@@ -430,6 +432,11 @@ const Widget: React.FC = () => {
       if (action === 'quickJump') {
         e.preventDefault(); e.stopPropagation()
         if (!e.repeat) setJumpOpen(o => !o)
+        return
+      }
+      if (action === 'made') {
+        e.preventDefault(); e.stopPropagation()
+        if (!e.repeat) toggleMade()
         return
       }
       if (action === 'nextWaiting') {
@@ -849,7 +856,14 @@ const Widget: React.FC = () => {
   const toggleSide = () => setSideHidden(v => { const next = !v; try { localStorage.setItem('spawn-side-hidden', next ? '1' : '0') } catch {} ; return next })
   // Its width (src/sideWidth.ts): the remembered one, fitted to the window (the terminal keeps 320px)
   const [sideW, setSideW] = useState(() => { try { return readSideWidth(localStorage) } catch { return SIDE_DEFAULT } })
-  const [winW, setWinW] = useState(() => window.innerWidth)
+  const [fullW, setWinW] = useState(() => window.innerWidth)
+  // 만든 것 서랍 (src/components/MadeDrawer.tsx), on every view: the rest is laid out in what it leaves
+  const [madeOpen, setMadeOpen] = useState(readMadeOpen)
+  const [madeW, setMadeW] = useState(readMadeWidth)
+  const toggleMade = () => setMadeOpen(o => { writeMadeOpen(!o); return !o })
+  const madeOn = madeOpen && expanded && !!bridge?.made
+  const madeTaken = madeTakes(madeOn, madeW, fullW)
+  const winW = fullW - madeTaken
   useEffect(() => {
     const onResize = () => setWinW(window.innerWidth)
     window.addEventListener('resize', onResize)
@@ -2116,7 +2130,7 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
       </div>
 
       {expanded && (
-        <section className="w-card w-term">
+        <section className={`w-card w-term${madeTaken ? ' with-made' : ''}`} style={madeOn ? { '--made-w': `${madeW}px` } as React.CSSProperties : undefined}>
           {/* (spawn-ui TopBar, plan 5c; .w-term-tabs stays the harness's and the mac rules' hook) */}
           <TopBar className="w-term-tabs" ref={viewBarRef}>
             {/* The views: icon and name, the names dropped only while the bar is too narrow for them */}
@@ -2149,6 +2163,8 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
             )}
             {/* 디자인 모드: the shown session's page picker (not for a shell) */}
             {view === 'terminal' && shown?.terminal && shown.terminal.tool !== 'shell' && shown.terminal.tool !== 'login' && <DesignButton terminalId={shown.terminal.id} />}
+            {bridge?.made && barLevel < 3 && <button type="button" className={`w-icon w-made-btn${madeOpen ? ' on' : ''}`} aria-pressed={madeOpen} onClick={toggleMade}
+              title={t('만든 것 ({key})', { key: modCombo('Shift+L') })} aria-label={t('만든 것')}><MadeIcon size={15} /></button>}
             {/* 실행 중: what holds the memory, opened from its figure (amber from 80 %) */}
             {(() => { const u = memUse(mem); return u && barLevel < 3 ? (
               <button type="button" className={`w-mem${u.high ? ' high' : ''}`} onClick={() => setProcsOpen(true)}
@@ -2171,6 +2187,9 @@ ${t('오류: {error}', { error: update.error })}` : ''}`}
               <button className="w-icon w-win-close" onClick={() => bridge?.widget.hide()} title={isMac() ? t('닫기 ({tray} 아이콘을 누르면 다시 열려요. 세션은 계속 돌아가요)', { tray: t(platformWord('tray', true)) }) : t('닫기 (트레이 아이콘을 누르면 다시 열려요. 세션은 계속 돌아가요)')} aria-label={t('닫기')}><CloseIcon size={14} /></button>
             </div>
           </TopBar>
+          {madeOn && <MadeDrawer width={madeW} over={!madeTaken} current={view === 'terminal' ? shown?.terminal?.id ?? null : null}
+            names={Object.fromEntries(rows.filter(r => r.terminal).map(r => [r.terminal!.id, sessionLabel({ ...r, noPokemon: noPokemon(r) }, workMode) ?? t('새 세션')]))}
+            onWidth={px => { setMadeW(px); writeMadeWidth(px) }} onDragging={setSideDragging} onClose={toggleMade} />}
           {/* Which session is open (the left list or the rail switches them): its picture, name,
               branch and project; rename and close here too. The bar keeps its height with none */}
           {view === 'terminal' && split && (

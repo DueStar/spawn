@@ -321,6 +321,17 @@
       open: (url, terminalId) => { record('design.open', [url, terminalId]); return Promise.resolve(/^https?:|^[a-z0-9.-]+:\d+/i.test(url) ? { ok: true, url } : { ok: false, reason: 'url' }) },
       onPick: (fn) => { window.__designPick = fn; return () => { if (window.__designPick === fn) window.__designPick = null } },
     },
+    // 만든 것 서랍: demo links; marks and opens are recorded
+    made: (() => {
+      const S = 1_798_400_000_000
+      const it = (kind, url, title, up) => ({ key: url, kind, url, title: title ?? null, at: S, pinned: false, ...(kind === 'local' ? { up } : {}) })
+      const all = () => ({ pins: [{ ...it('site', 'https://acme-shop.netlify.app', '쇼핑몰 데모'), pinned: true }], hidden: 0, sessions: [
+        { conv: 'c1', tab: terminals[0]?.id ?? 't1', title: null, folder: 'shop', at: S, items: [
+          it('artifact', 'https://claude.ai/artifact/AbCdEf123', '결제 화면 시안'), it('local', 'http://localhost:5173/cart', null, true), it('local', 'http://localhost:4321/docs', '문서 사이트', false),
+          it('file', 'C:\\Users\\demo\\shop\\prototypes\\cart\\index.html'), it('site', 'https://preview.acme-shop.pages.dev/checkout/confirm/really-long-route-name'), it('artifact', 'https://claude.ai/artifact/Zz9', '색상표') ] },
+        { conv: 'c9', tab: null, title: '블로그 정리', folder: 'blog', at: S - 9e7, items: [it('artifact', 'https://claude.ai/artifact/Bb1', '글 목록')] } ] })
+      return { list: () => Promise.resolve(shot.made ?? all()), mark: (k, w) => { record('made.mark', [k, w]); return Promise.resolve(true) }, open: (k) => { record('made.open', [k]); return Promise.resolve(true) } }
+    })(),
     // 실행 중 패널: demo processes (the first terminal's id names the session); a kill is recorded
     procs: {
       mem: () => Promise.resolve({ total: 16 * 1024 ** 3, free: 2.9 * 1024 ** 3 }),

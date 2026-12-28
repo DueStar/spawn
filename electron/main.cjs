@@ -1634,6 +1634,18 @@ function registerTerminalIpc() {
     })().finally(() => { procsRun = null })
     return procsRun
   }))
+  // 만든 것 (electron/made.cjs): the links the sessions made, read from their records only while the drawer is open
+  let made = null
+  const madeOf = () => (made ??= require('./made.cjs').createMade({
+    userDataDir: app.getPath('userData'),
+    projectsDir: path.join(require('./accounts.cjs').mainClaudeDir(), 'projects'),
+    open: () => (terminals?.list() ?? []).filter(t => t.status !== 'exited' && (t.tool ?? 'claude') === 'claude')
+      .map(t => ({ id: t.id, conv: require('./terminals.cjs').linkedConversation(app.getPath('userData'), t.sessionId) || t.sessionId })),
+    openUrl: (u) => shell.openExternal(u), openFile: (f) => shell.openPath(f), showFile: (f) => shell.showItemInFolder(f),
+  }))
+  ipcMain.handle('made:list', guard(() => madeOf().list()))
+  ipcMain.handle('made:mark', guard((key, what) => madeOf().mark(String(key), String(what))))
+  ipcMain.handle('made:open', guard((key, folder) => madeOf().go(String(key), folder === true)))
   ipcMain.handle('procs:kill', guard(async (pid) => {
     const P = require('./procs.cjs')
     if (!Number.isInteger(pid) || !P.canKill(procsLast, pid)) return { ok: false, reason: 'refused' }

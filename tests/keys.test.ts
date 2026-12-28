@@ -58,6 +58,8 @@ describe('appShortcut on Windows (as it has always been)', () => {
     ['Ctrl+Shift+K (quick jump)', key('K', 'KeyK', CS), 'quickJump'],
     ['Ctrl+Shift+K on a Korean layout', key('ㅏ', 'KeyK', CS), 'quickJump'],
     ['Ctrl+Shift+J (next waiting)', key('J', 'KeyJ', CS), 'nextWaiting'],
+    ['Ctrl+Shift+L (만든 것)', key('L', 'KeyL', CS), 'made'],
+    ["Ctrl+L stays Claude Code's", key('l', 'KeyL', C), null],
     ["Ctrl+K stays Claude Code's", key('k', 'KeyK', C), null],
     ["Ctrl+J stays Claude Code's", key('j', 'KeyJ', C), null],
     ['Ctrl+F on a Korean layout', key('ㄹ', 'KeyF', C), 'find'],
@@ -95,6 +97,7 @@ describe('Windows: the same answer as the 1.3.52 handlers (before src/keys.ts), 
     if (e.ctrlKey && !e.altKey && !e.shiftKey && /^[1-5]$/.test(e.key)) return `view${e.key}`
     if (e.ctrlKey && !e.shiftKey && !e.altKey && e.code === 'KeyF') return 'find'
     // (added in 1.11.4: the quick jump, Ctrl+Shift+K / J, keys nothing took before)
+    if (e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && e.code === 'KeyL') return 'made'
     if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'KeyK' || e.code === 'KeyJ')) return e.code === 'KeyK' ? 'quickJump' : 'nextWaiting'
     if (e.ctrlKey && !e.altKey && (e.key === '=' || e.key === '+')) return 'fontUp'
     if (e.ctrlKey && !e.altKey && e.key === '-') return 'fontDown'
@@ -149,6 +152,7 @@ describe('appShortcut on macOS', () => {
     ['⌘F', key('f', 'KeyF', M), 'find'],
     ['⌘K (quick jump)', key('k', 'KeyK', M), 'quickJump'],
     ['⌘J (next waiting)', key('j', 'KeyJ', M), 'nextWaiting'],
+    ['⌘⇧L (만든 것)', key('L', 'KeyL', MS), 'made'],
     ['⌘⇧K is not one', key('K', 'KeyK', MS), null],
     ["Ctrl+K is the session's", key('k', 'KeyK', C), null],
     ['⌘=', key('=', 'Equal', M), 'fontUp'],
