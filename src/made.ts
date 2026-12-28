@@ -35,7 +35,7 @@ export function madeText(i: Pick<MadeItem, 'kind' | 'url' | 'title'>): { name: s
   }
   let u: URL
   try { u = new URL(i.url) } catch { return { name: i.title ?? i.url, where: '' } }
-  if (i.kind === 'artifact') return { name: i.title ?? '', where: 'claude.ai' }
+  if (i.kind === 'artifact') return { name: i.title ?? '', where: i.title ? 'claude.ai' : `claude.ai · …${i.url.slice(-6)}` } // (two untitled ones are told apart)
   const route = decode(u.pathname.replace(/\/$/, '') + u.hash)
   if (i.title) return { name: i.title, where: u.host + route }
   return i.kind === 'local' ? { name: `:${u.port}${route}`, where: '' } : { name: u.host, where: route }

@@ -33,6 +33,13 @@ describe('publishing an artifact', () => {
   })
 })
 
+describe('an artifact without a title', () => {
+  it('takes it from a list, and shows its link\'s end otherwise', () => {
+    expect(S.readLine(result({ artifacts: [{ url: 'https://claude.ai/artifact/Abc', title: '시안' }] })).names).toEqual([['https://claude.ai/artifact/Abc', '시안']])
+    expect(madeText({ kind: 'artifact', url: 'https://claude.ai/artifact/Abc123456', title: null }).where).toBe('claude.ai · …123456')
+  })
+})
+
 describe('the list', () => {
   let dir: string
   const conv = '11111111-1111-4111-8111-111111111111', old = '22222222-2222-4222-8222-222222222222'

@@ -752,7 +752,7 @@
 .procs-all { margin-left: 8px; font-size: var(--t-meta); }
 
 /* ---------- 만든 것 서랍 (MadeDrawer.tsx): under the view bar, at the right; the rest of the column gives it --made-w ---------- */
-.w-term { position: relative; }
+.widget.expanded .w-term { position: relative; }
 .w-term.with-made > :not(.w-term-tabs):not(.made) { margin-right: var(--made-w); }
 .w-made-btn.on { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .made { position: absolute; z-index: 20; top: var(--head-h); right: 0; bottom: 0; width: var(--made-w); box-sizing: border-box; display: flex; flex-direction: column; background: var(--side-bg); border-left: 1px solid var(--line); font-size: var(--t-body); color: var(--ink-2); }

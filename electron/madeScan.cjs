@@ -14,7 +14,7 @@ const MAX_FILES = 60
 const CHUNK = 4 << 20
 /** Kept per conversation, the newest first */
 const PER_SESSION = 40
-const VERSION = 1
+const VERSION = 2
 
 /** Hosts a deploy ends on (a plain web link in a reply is research, not something made) */
 const SITE_HOST = /\.(netlify\.app|vercel\.app|pages\.dev|workers\.dev|github\.io|amplifyapp\.com|web\.app|firebaseapp\.com|onrender\.com|fly\.dev|surge\.sh)$/i
@@ -89,6 +89,19 @@ function fromResult(text) {
   return k && k.kind === 'artifact' ? [k] : []
 }
 
+/** The titles any artifact tool's JSON names (a list too): for links found elsewhere without one */
+function titlesIn(text) {
+  const out = []
+  if (!text.includes('claude.ai/')) return out
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 4) return
+    if (typeof o.url === 'string' && typeof o.title === 'string' && o.title) { const k = kindOfUrl(o.url); if (k && k.kind === 'artifact') out.push([k.url, o.title]) }
+    for (const v of Object.values(o)) walk(v, depth + 1)
+  }
+  try { walk(JSON.parse(text), 0) } catch { /* not JSON */ }
+  return out
+}
+
 /** One transcript line: { items, title?, cwd? } or null */
 function readLine(line) {
   if (!NEEDLE.test(line)) return null
@@ -100,15 +113,16 @@ function readLine(line) {
   if (!blocks || d.isSidechain) return null
   const at = Date.parse(d.timestamp) || 0
   const items = []
+  const names = []
   for (const b of blocks) {
     if (d.type === 'assistant' && b.type === 'text' && typeof b.text === 'string') items.push(...fromText(b.text))
     else if (d.type === 'assistant' && b.type === 'tool_use' && b.name === 'Write' && /\.html?$/i.test(b.input?.file_path ?? '')) items.push({ kind: 'file', url: b.input.file_path })
     else if (d.type === 'user' && b.type === 'tool_result') {
       const parts = Array.isArray(b.content) ? b.content : [{ type: 'text', text: b.content }]
-      for (const p of parts) if (p && p.type === 'text' && typeof p.text === 'string') items.push(...fromResult(p.text))
+      for (const p of parts) if (p && p.type === 'text' && typeof p.text === 'string') { items.push(...fromResult(p.text)); names.push(...titlesIn(p.text)) }
     }
   }
-  return { items: items.filter(i => !(i.kind === 'file' && /[\\/]node_modules[\\/]/.test(i.url))).map(i => ({ ...i, at })), cwd: typeof d.cwd === 'string' ? d.cwd : undefined }
+  return { names, items: items.filter(i => !(i.kind === 'file' && /[\\/]node_modules[\\/]/.test(i.url))).map(i => ({ ...i, at })), cwd: typeof d.cwd === 'string' ? d.cwd : undefined }
 }
 
 /** One entry a page: the same page with another query is the same (its latest link is kept) */
@@ -119,6 +133,7 @@ function merge(rec, r) {
   if (!r) return
   if (r.title && (r.own || !rec.own)) { rec.title = r.title; rec.own = !!r.own }
   if (r.cwd && !rec.cwd) rec.cwd = r.cwd
+  for (const [url, title] of r.names ?? []) (rec.names ??= {})[url] = title
   for (const i of r.items) {
     const k = keyOf(i)
     const was = rec.items[k]
@@ -178,6 +193,7 @@ function scan({ projectsDir, cacheFile, open = [], now = Date.now() }) {
   }
   found.sort((a, b) => Number(b.open) - Number(a.open) || b.at - a.at)
   const kept = found.slice(0, Math.max(MAX_FILES, isOpen.size))
+  const names = {}
   const files = {}
   let changed = false
   const out = []
@@ -190,6 +206,8 @@ function scan({ projectsDir, cacheFile, open = [], now = Date.now() }) {
     files[f.conv] = rec
     out.push({ conv: f.conv, title: rec.title, cwd: rec.cwd, at: f.at, items: Object.values(rec.items).sort((a, b) => b.at - a.at).slice(0, PER_SESSION) })
   }
+  for (const r of Object.values(files)) Object.assign(names, r.names)
+  for (const s of out) s.items = s.items.map(i => (i.kind === 'artifact' && !i.title && names[i.url] ? { ...i, title: names[i.url] } : i))
   if (changed) {
     try { fs.writeFileSync(`${cacheFile}.tmp`, JSON.stringify({ v: VERSION, files })); fs.renameSync(`${cacheFile}.tmp`, cacheFile) } catch { /* scanned again next time */ }
   }
