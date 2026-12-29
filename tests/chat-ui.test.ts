@@ -299,7 +299,8 @@ describe('guards: one animation file, yellow only on send, three storage keys, l
     // (+ spawn-design-url: 디자인 모드's last page, src/components/DesignButton.tsx)
     // (+ spawn-made-open / spawn-made-w: the 만든 것 drawer, src/made.ts)
     // (+ spawn-remote-token: the phone page's own sign-in, in the phone's browser only, src/remote/api.ts)
-    const OLD = ['spawn-box-sort', 'spawn-carry', 'spawn-design-url', 'spawn-dex-viewed', 'spawn-list-mode', 'spawn-list-order', 'spawn-list-used', 'spawn-made-open', 'spawn-made-w', 'spawn-pane-fracs', 'spawn-rank-npc', 'spawn-remote-token', 'spawn-seen-version', 'spawn-session-cast', 'spawn-session-cast-steps', 'spawn-side-hidden', 'spawn-side-w', 'spawn-term-font', 'spawn-text-size']
+    // (+ spawn-box-dup: 겹친 포켓몬 고르기's options, src/components/BoxView.tsx)
+    const OLD = ['spawn-box-dup', 'spawn-box-sort', 'spawn-carry', 'spawn-design-url', 'spawn-dex-viewed', 'spawn-list-mode', 'spawn-list-order', 'spawn-list-used', 'spawn-made-open', 'spawn-made-w', 'spawn-pane-fracs', 'spawn-rank-npc', 'spawn-remote-token', 'spawn-seen-version', 'spawn-session-cast', 'spawn-session-cast-steps', 'spawn-side-hidden', 'spawn-side-w', 'spawn-term-font', 'spawn-text-size']
     const NEW = ['spawn-changes-open', 'spawn-changes-w', 'spawn-chat-density']
     expect(all).toEqual([...OLD, ...NEW].sort())
     // the chat view's files: only the three, each written in one place through its constant (a word or a number)

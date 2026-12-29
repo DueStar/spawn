@@ -2,6 +2,10 @@
 
 ## spawn
 
+### 1.13.13
+- 박스의 **겹친 포켓몬 고르기**에 옵션이 생겼어요. 종마다 몇 마리를 남길지, 낮은 레벨과 높은 레벨 중 어느 쪽을 먼저 놓아줄지, 준전설·전설·환상·색이 다른 포켓몬을 뺄지 정할 수 있어요. 바꾸면 선택이 바로 바뀌고, 다음에도 기억해요.
+- 이제 준전설도 기본으로 빠져요. 색이 다른 포켓몬이 있어도 같은 종의 일반 포켓몬이 따로 한 마리 남아요.
+
 ### 1.13.12
 - 세션 위쪽 막대의 **폴더 이름을 누르면** 그 세션의 폴더를 바꿀 수 있어요. 최근에 쓴 폴더를 고르거나 다른 폴더를 직접 선택해요. 하던 대화는 그대로 이어지고, 앱을 다시 켜도 바꾼 폴더에서 열려요.
 - 답변 중이거나 허락을 기다리는 동안에는 바꿀 수 없어요. 처음 쓰는 폴더면 Claude Code가 믿을 수 있는 폴더인지 물을 수 있어요. Claude Code가 아닌 세션은 고른 폴더에서 새 세션을 열어요.
@@ -706,6 +710,10 @@
 
 ## spawn (English)
 
+### 1.13.13
+- **Pick the repeats** in the box now has options: how many of each species to keep, whether low or high levels go first, and whether to leave out sub-legendary, legendary, mythical and shiny Pokémon. The picks change at once, and your options are remembered.
+- Sub-legendary Pokémon are now left out by default, and a regular Pokémon stays even when you also have a shiny of its species.
+
 ### 1.13.12
 - **Click the folder name** in a session's top bar to change that session's folder: pick a recent one or choose another. The conversation goes on, and the session reopens in the new folder after a restart.
 - Not while it is answering or waiting for your permission. For a folder you have not used before, Claude Code may ask whether you trust it. A session that is not Claude Code opens a new session in the folder you pick.
@@ -1269,6 +1277,10 @@
 - Data: see your cloud sync status and export your Pokédex as a backup file.
 
 ## spawn (日本語)
+
+### 1.13.13
+- ボックスの**ダブりを選ぶ**にオプションが付きました。種ごとに残す数、低いレベルと高いレベルのどちらを先に逃がすか、準伝説・伝説・幻・色違いを除くかを決められます。変えるとすぐ選択に反映され、次回も覚えています。
+- 準伝説も最初から除かれるようになりました。色違いがいても、同じ種の通常のポケモンが別に1匹残ります。
 
 ### 1.13.12
 - セッション上部のバーで**フォルダー名をクリック**すると、そのセッションのフォルダーを変更できます。最近使ったフォルダーを選ぶか、別のフォルダーを指定します。会話はそのまま続き、アプリを再起動しても変更後のフォルダーで開きます。

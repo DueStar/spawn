@@ -3702,11 +3702,16 @@ const FLOWS = {
     const bad = m => problems.push(m)
     let app
     try {
-      app = await openApp(browser, {})
+      // 라프라스 ×4 (one shiny), 프리져 (sub-legendary) ×2, 뮤츠 (legendary) ×2: species the sample box has not
+      app = await openApp(browser, { repeats: [
+        { uid: 'r-l10', dex: 131, metLevel: 10 }, { uid: 'r-l30', dex: 131, metLevel: 30 }, { uid: 'r-l20', dex: 131, metLevel: 20 }, { uid: 'r-lsh', dex: 131, metLevel: 5, shiny: true },
+        { uid: 'r-a40', dex: 144, metLevel: 40 }, { uid: 'r-a50', dex: 144, metLevel: 50 },
+        { uid: 'r-m60', dex: 150, metLevel: 60 }, { uid: 'r-m70', dex: 150, metLevel: 70 },
+      ] })
       const { page } = app
       await page.locator('.w-view-tabs button', { hasText: '박스' }).click()
       await page.locator('.box-grid .box-cell').nth(3).waitFor({ timeout: 10_000 })
-      if (!(await page.locator('.box-dust').first().innerText()).includes('52,340')) bad('no 별의모래 balance by the box count')
+      if (!(await page.locator('.box-dust').first().innerText()).includes('52k')) bad('no 별의모래 balance by the box count')
       await page.locator('.box-many-btn').click()
       const free = page.locator('.box-grid .box-cell:not(.working)')
       const uids = []
@@ -3714,7 +3719,7 @@ const FLOWS = {
       if ((await page.locator('.box-cell.chosen').count()) !== 3) bad('3 clicks did not choose 3')
       if (await page.locator('.dex-detail').count()) bad('a click while picking many opened the detail')
       const sum = await page.locator('.box-many-sum').innerText()
-      if (!/3마리 골랐어요/.test(sum) || !/별의모래 \d+(–\d+)?개/.test(sum)) bad(`the sum says ${sum}`)
+      if (!/3마리 골랐어요/.test(sum) || !/별의모래 [\d.]+k?(–[\d.]+k?)?개/.test(sum)) bad(`the sum says ${sum}`)
       const working = page.locator('.box-grid .box-cell.working')
       if (await working.count()) { await working.first().click(); if ((await page.locator('.box-cell.chosen').count()) !== 3) bad('a working one was chosen') }
       if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-box-release-many.png'), animations: 'disabled', caret: 'hide' })
@@ -3732,6 +3737,37 @@ const FLOWS = {
       await page.locator('.box-many-btn').click()
       await page.locator('.box-many-bar .box-act', { hasText: '겹친 포켓몬 고르기' }).click()
       if (await page.locator('.box-cell.working.chosen').count()) bad('겹친 포켓몬 고르기 chose a working one')
+      // its options pick at once, and are remembered
+      const dup = page.locator('.box-dup')
+      await dup.waitFor({ timeout: 3000 })
+      const picks = async (what, want) => {
+        const got = (await page.locator('.box-cell.chosen').evaluateAll(els => els.map(el => el.getAttribute('data-uid')))).sort()
+        if (got.join() !== [...want].sort().join()) bad(`${what}: picked ${got.join(', ') || 'none'}; want ${want.join(', ')}`)
+      }
+      await picks('the default', ['r-l10', 'r-l20'])
+      if (opts?.out) await page.screenshot({ path: join(opts.out, 'flow-box-dup.png'), animations: 'disabled', caret: 'hide' })
+      const box = name => dup.getByRole('checkbox', { name, exact: true })
+      await box('준전설').click()
+      await picks('준전설 let in', ['r-l10', 'r-l20', 'r-a40'])
+      if (!/준전설·전설·환상 1마리 포함/.test(await page.locator('.box-many-sum').innerText())) bad('the bar does not say a sub-legendary is among them')
+      await box('전설').click(); await box('환상').click()
+      await picks('전설 let in', ['r-l10', 'r-l20', 'r-a40', 'r-m60'])
+      await box('색이 다른 포켓몬').click()
+      await picks('nothing left out (the shiny stays)', ['r-l10', 'r-l20', 'r-l30', 'r-a40', 'r-m60'])
+      await dup.getByRole('button', { name: '한 마리 많게' }).click()
+      await picks('two stay', ['r-l10', 'r-l20'])
+      await dup.locator('.dex-seg').getByText('높은 레벨', { exact: true }).click()
+      await picks('the high levels first', ['r-l20', 'r-l30'])
+      const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('spawn-box-dup')))
+      if (saved?.keep !== 2 || saved?.first !== 'high' || Object.values(saved.skip).some(Boolean)) bad(`remembered ${JSON.stringify(saved)}`)
+      if (await page.locator('.box-cell.working.chosen').count()) bad('the options chose a working one')
+      for (const [w, h] of [[900, 700], [640, 700]]) {
+        await page.setViewportSize({ width: w, height: h })
+        await sleep(200)
+        const over = await dup.evaluate(el => el.scrollWidth - el.clientWidth)
+        if (over > 0) bad(`the options overflow by ${over} at ${w}`)
+        if (opts?.out) await page.screenshot({ path: join(opts.out, `flow-box-dup-${w}.png`), animations: 'disabled', caret: 'hide' })
+      }
     } catch (err) { bad(String(err.message).split('\n')[0]) } finally { if (app) await app.ctx.close() }
     return problems
   },
@@ -3747,7 +3783,7 @@ const FLOWS = {
       await page.locator('.w-view-tabs button', { hasText: '상점' }).click()
       await page.waitForSelector('.shop-item', { timeout: 10_000 })
       await sleep(300)
-      if (!(await page.locator('.shop-balance').innerText()).includes('52,340')) bad('no balance at the top')
+      if (!(await page.locator('.shop-balance').innerText()).includes('52k')) bad('no balance at the top')
       // each kind its own product: 5 help items, 10 stones, 18 other evolution items, 18 만남파워, 3 + 18 eggs, 3 legendary
       if ((await page.locator('.shop-item').count()) !== 75) bad(`${await page.locator('.shop-item').count()} items, want 75`)
       const stone = page.locator('.shop-shelf', { hasText: '진화의 돌' })
@@ -7437,7 +7473,7 @@ const flowPageErrors = []
  * update state (an update on offer); ended: the index of a terminal that has exited (its session ended);
  * noMon: the last n sessions have no Pokémon yet (fixture.snapshotNoMon)
  */
-async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null, today = null, extra = null } = {}) {
+async function openApp(browser, { local = {}, repeats = null, twelve = false, noMon = 0, size = [1440, 900], work = false, mac = false, smoke = false, mode = 'window', commits = false, lang = null, update = null, ended = null, chat = undefined, armed = {}, chatMode = true, chatOpts = null, init = null, settings = null, restore = false, accounts = null, connections = null, today = null, extra = null } = {}) {
   const base0 = twelve ? fixture.terminals12 : fixture.terminals
   // chat: a conversation's name (chatFixture.mjs), or null for armed terminals with nothing to show;
   // left out: no terminal has the chat key (the app as 1.4.0). chatMode: 채팅 chosen in the carry
@@ -7463,6 +7499,12 @@ async function openApp(browser, { local = {}, twelve = false, noMon = 0, size = 
   }
   // (a conversation's wild Pokémon: its game events in the snapshot; pushDex sends more, kept for a reload)
   let snapshot = withDex(twelve ? fixture.snapshot12 : noMon ? fixture.snapshotNoMon(noMon) : fixture.snapshot, chat ? chatFixture.wild(chat, shot.terminals[0].sessionId) : null)
+  // (more Pokémon in the box, laid over a plain one: 겹친 포켓몬 고르기)
+  if (repeats) {
+    const mons = { ...snapshot.pokedex.mons }
+    for (const m of repeats) mons[m.uid] = { ...Object.values(mons)[0], shiny: false, workMs: 0, steps: 0, ...m }
+    snapshot = { ...snapshot, pokedex: { ...snapshot.pokedex, mons, box: [...snapshot.pokedex.box, ...repeats.map(m => m.uid)] } }
+  }
   if (accounts) snapshot = { ...snapshot, statuses: { ...snapshot.statuses, rateLimitsByAccount: accounts.limits } }
   const sockets = new Set()
   const all = {

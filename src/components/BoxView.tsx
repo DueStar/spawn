@@ -15,8 +15,9 @@ import { t, locale, nameOf, statName, useLang, josa } from '../i18n'
 import { usePokedex, TIER_LABEL, NATURE_BY_ID, genderMark, sourceText, placeText, ballName, levelOf, minutesToNext, BALL_BY_ID, BALL_TIER_LABEL, type Mon, type Tier } from '../pokedexStore'
 import { PokeBall, SearchIcon } from './Icons'
 import { EggIcon } from './EggIcon'
-import { askFirst, dustRange, dustRangeOf, formatDust, pickDuplicates, stageOf } from '../shop'
-import { SegmentedControl, Switch } from '@spawn-ui/react'
+import { DUP_KEEP_MAX, dustRange, dustRangeOf, formatDust, isPrecious, pickDuplicates, readDupOptions, stageOf, type DupOptions, type DupSkip } from '../shop'
+import { Checkbox, SegmentedControl, Switch } from '@spawn-ui/react'
+import { MinusIcon, PlusIcon } from './chat/ChatIcons'
 import { ItemArt } from './ItemArt'
 
 type Sort = 'mine' | 'recent' | 'dex' | 'tier' | 'steps'
@@ -31,6 +32,12 @@ const LOOK_KEY = 'spawn.boxLook'
 function readLook(): Look {
   try { return localStorage.getItem(LOOK_KEY) === 'art' ? 'art' : 'icon' } catch { return 'icon' }
 }
+/** 겹친 포켓몬 고르기's options, remembered */
+const DUP_KEY = 'spawn-box-dup'
+function savedDup(): DupOptions {
+  try { return readDupOptions(localStorage.getItem(DUP_KEY)) } catch { return readDupOptions(null) }
+}
+const DUP_SKIPS: DupSkip[] = ['sub', 'legendary', 'mythical', 'shiny']
 const TIER_RANK: Record<Tier, number> = { mythical: 0, legendary: 1, sub: 2, rare: 3, common: 4 }
 const HOW: Record<string, string> = { starter: '스타팅', gift: '여행의 시작', attendance: '출석 조우', pity: '야생', wild: '야생', egg: '알', mystery: '이상한소포', flute: '환상의 장소', ring: '굴레의 고리' }
 
@@ -76,6 +83,8 @@ const BoxView: React.FC = () => {
   // 여러 마리 놓아주기: the picked set (null: not picking), the second click's state, and what the last release left
   const [many, setMany] = useState<Set<string> | null>(null)
   const [manySure, setManySure] = useState(false)
+  const [dupOpen, setDupOpen] = useState(false) // 겹친 포켓몬 고르기's options, above the bar
+  const [dup, setDup] = useState<DupOptions>(savedDup)
   const [left, setLeft] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null) // a box Pokémon being dragged
   const [insert, setInsert] = useState<{ uid: string; after: boolean } | null>(null) // the gap in the box it would go into
@@ -123,10 +132,17 @@ const BoxView: React.FC = () => {
     setMany(cur => { const next = new Set(cur ?? []); if (next.has(uid)) next.delete(uid); else next.add(uid); return next })
   }
   const asDup = (m: Mon) => ({ uid: m.uid, dex: m.dex, shiny: !!m.shiny, tier: tierOf(m.dex), level: levelOf(m), stage: stageFor(m.dex), steps: m.steps })
-  const dups = useMemo(() => pickDuplicates((state?.box ?? []).map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup), working), [state, mons, working])
+  // the options pick at once, over whatever was picked by hand
+  const pickDups = (o: DupOptions) => {
+    setMany(new Set(pickDuplicates((state?.box ?? []).map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup), working, o)))
+    setManySure(false)
+  }
+  const changeDup = (o: DupOptions) => { setDup(o); pickDups(o); try { localStorage.setItem(DUP_KEY, JSON.stringify(o)) } catch { /* this time only */ } }
+  const toggleDup = () => { if (!dupOpen) pickDups(dup); setDupOpen(!dupOpen) }
+  const endMany = () => { setMany(null); setManySure(false); setDupOpen(false) }
   const manyList = many ? [...many].map(u => mons[u]).filter((m): m is Mon => !!m).map(asDup) : []
   const manyRange = dustRangeOf(manyList)
-  const manyAsk = manyList.filter(askFirst).length
+  const manyAsk = manyList.filter(isPrecious).length
   const releaseMany = async () => {
     if (!many || !many.size || !bridge) return
     if (!manySure) { setManySure(true); return }
@@ -135,7 +151,7 @@ const BoxView: React.FC = () => {
     if (!r.ok) { setNote(t('놓아주지 못했어요 ({reason})', { reason: r.reason ?? t('알 수 없음') })); return }
     const gone = r.released?.length ?? 0
     const stayed = r.kept?.length ?? 0
-    setMany(null)
+    endMany()
     setLeft(t('{n}마리가 별의모래 {dust}개를 두고 떠났어요', { n: gone, dust: formatDust(r.dust ?? 0) }) + (stayed ? ` · ${t('일하는 중이라 {n}마리는 남았어요', { n: stayed })}` : ''))
   }
 
@@ -212,7 +228,7 @@ const BoxView: React.FC = () => {
             <div className="box-title">{t('박스')} <span className={(state?.box.length ?? 0) >= (state?.boxLimit ?? 1200) ? 'full' : ''}>{state?.box.length ?? 0} / {state?.boxLimit ?? 1200}</span>
               <span className="box-dust" title={`${t('가진 별의모래')} ${(state?.dust?.balance ?? 0).toLocaleString()}`} aria-label={t('가진 별의모래')}><ItemArt name={'stardust'} />{formatDust(state?.dust?.balance ?? 0)}</span>
               {(state?.eggs?.length ?? 0) > 0 && <span className="box-dust box-eggs" title={t('부화 중인 알 {n}개 · 다음 부화까지 {s}걸음', { n: state!.eggs!.length, s: Math.min(...state!.eggs!.map(e => Math.max(0, e.need - e.steps))) })}><EggIcon kind="eggCommon" size={18} />{state!.eggs!.length}</span>}</div>
-            <button type="button" className={`box-many-btn${many ? ' on' : ''}`} aria-pressed={!!many} onClick={() => { setMany(many ? null : new Set()); setManySure(false); setPick(null) }}>{t('여러 마리 놓아주기')}</button>
+            <button type="button" className={`box-many-btn${many ? ' on' : ''}`} aria-pressed={!!many} onClick={() => { endMany(); if (!many) setMany(new Set()); setPick(null) }}>{t('여러 마리 놓아주기')}</button>
             <div className="box-tools">
               <label className="box-search">
                 <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('이름 혹은 번호로 검색')} aria-label={t('이름 혹은 번호로 검색')} />
@@ -237,11 +253,36 @@ const BoxView: React.FC = () => {
           >
             {box.length ? box.map(cell) : <div className="dex-empty">{state?.box.length ? t('조건에 맞는 포켓몬이 없어요') : t('박스가 비어 있어요. 일하다 보면 야생 포켓몬을 만나요')}</div>}
           </div>
+          {many && dupOpen && (
+            <div className="box-dup" id="box-dup" role="group" aria-label={t('겹친 포켓몬 고르기')}>
+              <div className="box-dup-row">
+                <span className="dex-flabel">{t('종마다 남길 수')}</span>
+                <div className="box-dup-step" role="group" aria-label={t('종마다 남길 수')}>
+                  <button type="button" disabled={dup.keep <= 1} onClick={() => changeDup({ ...dup, keep: dup.keep - 1 })} aria-label={t('한 마리 적게')} title={t('한 마리 적게')}><MinusIcon size={12} /></button>
+                  <output>{t('{n}마리', { n: dup.keep })}</output>
+                  <button type="button" disabled={dup.keep >= DUP_KEEP_MAX} onClick={() => changeDup({ ...dup, keep: dup.keep + 1 })} aria-label={t('한 마리 많게')} title={t('한 마리 많게')}><PlusIcon size={12} /></button>
+                </div>
+              </div>
+              <div className="box-dup-row">
+                <span className="dex-flabel">{t('먼저 놓아줄 쪽')}</span>
+                <SegmentedControl<DupOptions['first']> className="dex-seg" label={t('먼저 놓아줄 쪽')} value={dup.first} onChange={first => changeDup({ ...dup, first })}
+                  options={[{ value: 'low', label: t('낮은 레벨') }, { value: 'high', label: t('높은 레벨') }]} />
+              </div>
+              <div className="box-dup-row">
+                <span className="dex-flabel">{t('고르지 않기')}</span>
+                <div className="box-dup-skips">
+                  {DUP_SKIPS.map(k => (
+                    <Checkbox key={k} label={k === 'shiny' ? t('색이 다른 포켓몬') : TIER_LABEL[k]} checked={dup.skip[k]} onCheckedChange={v => changeDup({ ...dup, skip: { ...dup.skip, [k]: v } })} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
           {many && (
             <div className="box-many-bar" role="region" aria-label={t('여러 마리 놓아주기')}>
-              <button type="button" className="box-act" onClick={() => { setMany(new Set(dups)); setManySure(false) }} title={t('같은 종이 여럿이면 하나만 남기고 골라요 (색이 다른 포켓몬·전설·환상·일하는 포켓몬은 빼요)')}>{t('겹친 포켓몬 고르기')}</button>
-              <span className="box-many-sum">{t('{n}마리 골랐어요', { n: many.size })}{many.size > 0 && <> · {t('별의모래 {n}개', { n: rangeText(manyRange) })}</>}{manyAsk > 0 && <b> · {t('색이 다르거나 전설·환상 {n}마리 포함', { n: manyAsk })}</b>}</span>
-              <button type="button" className="box-act" onClick={() => { setMany(null); setManySure(false) }}>{t('취소')}</button>
+              <button type="button" className={`box-act${dupOpen ? ' on' : ''}`} aria-expanded={dupOpen} aria-controls="box-dup" onClick={toggleDup} title={t('같은 종이 여럿이면 정한 수만 남기고 골라요 (일하는 포켓몬은 빼요)')}>{t('겹친 포켓몬 고르기')}</button>
+              <span className="box-many-sum">{t('{n}마리 골랐어요', { n: many.size })}{many.size > 0 && <> · {t('별의모래 {n}개', { n: rangeText(manyRange) })}</>}{manyAsk > 0 && <b> · {t('색이 다르거나 준전설·전설·환상 {n}마리 포함', { n: manyAsk })}</b>}</span>
+              <button type="button" className="box-act" onClick={endMany}>{t('취소')}</button>
               <button type="button" className={`box-act danger${manySure ? ' confirm' : ''}`} disabled={many.size === 0} onClick={() => void releaseMany()} onMouseLeave={() => setManySure(false)}>{manySure ? t('정말 놓아주기') : t('놓아주기')}</button>
             </div>
           )}

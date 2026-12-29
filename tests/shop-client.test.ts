@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as server from '../server/shop.js'
-import { DUST, EGG_STEPS, EVO_ITEMS, EVO_PRICE, PRICES, SHINY_DUST, dustRange, dustRangeOf, pickDuplicates } from '../src/shop'
+import { DUST, EGG_STEPS, EVO_ITEMS, EVO_PRICE, PRICES, SHINY_DUST, dustRange, dustRangeOf, DUP_DEFAULT, isPrecious, pickDuplicates, readDupOptions } from '../src/shop'
 
 describe('the page\'s 별의모래 table', () => {
   it('is the server\'s', () => {
@@ -24,7 +24,26 @@ describe('the page\'s 별의모래 table', () => {
       m('c1', 150, 50, { tier: 'legendary' }), m('c2', 150, 60, { tier: 'legendary' }),
       m('d1', 19, 3),
     ]
-    expect(pickDuplicates(mons, new Set(['a3']))).toEqual(['a1', 'a4', 'b1'])
+    // (a lone Pokémon beside a shiny of its kind stays: the shiny is not counted)
+    expect(pickDuplicates(mons, new Set(['a3']))).toEqual(['a1', 'a4'])
+    const all = { sub: false, legendary: false, mythical: false, shiny: false }
+    expect(pickDuplicates(mons, new Set(), { keep: 2, first: 'low', skip: DUP_DEFAULT.skip })).toEqual(['a1', 'a4'])
+    expect(pickDuplicates(mons, new Set(), { keep: 1, first: 'high', skip: DUP_DEFAULT.skip })).toEqual(['a1', 'a2', 'a3'])
+    // nothing left out: the shiny is the one that stays, and a legendary's repeat goes
+    expect(pickDuplicates(mons, new Set(['a3']), { keep: 1, first: 'low', skip: all })).toEqual(['a1', 'a4', 'b1', 'c1'])
+    // the best one works: it is the one that stays
+    expect(pickDuplicates(mons, new Set(['a2']))).toEqual(['a1', 'a3', 'a4'])
+    const subs = [m('s1', 144, 50, { tier: 'sub' }), m('s2', 144, 40, { tier: 'sub' })]
+    expect(pickDuplicates(subs, new Set())).toEqual([])
+    expect(pickDuplicates(subs, new Set(), { ...DUP_DEFAULT, skip: { ...DUP_DEFAULT.skip, sub: false } })).toEqual(['s2'])
+    expect(isPrecious(subs[0])).toBe(true)
+  })
+  it('its options are remembered, and odd ones fall back', () => {
+    expect(readDupOptions(null)).toEqual(DUP_DEFAULT)
+    expect(readDupOptions('{broken')).toEqual(DUP_DEFAULT)
+    expect(readDupOptions('{"keep":0,"first":"x"}')).toEqual(DUP_DEFAULT)
+    const o = { keep: 3, first: 'high' as const, skip: { sub: false, legendary: true, mythical: true, shiny: false } }
+    expect(readDupOptions(JSON.stringify(o))).toEqual(o)
   })
 })
 

@@ -160,7 +160,7 @@ describe('segmented groups → SegmentedControl', () => {
   const n = (s: string) => (s.match(/<SegmentedControl\b/g) ?? []).length
   it('the dex filters, the box sort and look, the settings choice and the list mode are spawn-ui SegmentedControls', () => {
     expect(n(src('components', 'PokedexView.tsx'))).toBe(2)
-    expect(n(src('components', 'BoxView.tsx'))).toBe(2)
+    expect(n(src('components', 'BoxView.tsx'))).toBe(3) // (+ 겹친 포켓몬 고르기: which levels go first)
     expect(n(src('components', 'SettingsView.tsx'))).toBe(1)
     expect(n(src('Widget.tsx'))).toBe(0) // (plan 5c: the list mode is inside spawn-ui's ListHead)
     for (const f of ['PokedexView.tsx', 'BoxView.tsx', 'SettingsView.tsx']) expect(src('components', f), f).toMatch(/import \{[^}]*\bSegmentedControl\b[^}]*\} from '@spawn-ui\/react'/)

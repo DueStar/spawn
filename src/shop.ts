@@ -71,22 +71,50 @@ export function dustRangeOf(list: { tier: Tier; shiny: boolean; level?: number; 
   return [lo, hi]
 }
 
-/** A shiny, a legendary or a mythical: asked about before it goes */
-export const askFirst = (m: { tier: Tier; shiny: boolean }) => m.shiny || m.tier === 'legendary' || m.tier === 'mythical'
+/** A shiny, a sub-legendary, a legendary or a mythical: the bar says how many are among the picked */
+export const isPrecious = (m: { tier: Tier; shiny: boolean }) => m.shiny || m.tier === 'sub' || m.tier === 'legendary' || m.tier === 'mythical'
 
 export interface DupMon { uid: string; dex: number; shiny: boolean; tier: Tier; level: number; steps: number }
+export type DupSkip = 'sub' | 'legendary' | 'mythical' | 'shiny'
+export interface DupOptions {
+  /** how many of each species stay */
+  keep: number
+  /** which go first: the low levels or the high ones */
+  first: 'low' | 'high'
+  /** never picked, and not counted in `keep` */
+  skip: Record<DupSkip, boolean>
+}
+export const DUP_KEEP_MAX = 99
+export const DUP_DEFAULT: DupOptions = { keep: 1, first: 'low', skip: { sub: true, legendary: true, mythical: true, shiny: true } }
+/** The options as remembered; anything missing or odd falls back to the default */
+export function readDupOptions(raw: string | null): DupOptions {
+  let v: any = null
+  try { v = JSON.parse(raw ?? 'null') } catch { /* the default */ }
+  const s = v?.skip ?? {}
+  return {
+    keep: Number.isInteger(v?.keep) ? Math.max(1, Math.min(DUP_KEEP_MAX, v.keep)) : DUP_DEFAULT.keep,
+    first: v?.first === 'high' ? 'high' : 'low',
+    skip: { sub: s.sub !== false, legendary: s.legendary !== false, mythical: s.mythical !== false, shiny: s.shiny !== false },
+  }
+}
+
 /**
- * The repeats in the box: of each species one stays (a shiny first, then the highest level, then the most steps,
- * then the earlier in the list); of the rest, the ones not working and not asked about (shiny / legendary / mythical)
+ * The repeats in the box. The skipped kinds are left out altogether; of each species `keep` stay (a shiny first,
+ * then the highest level, or the lowest when the high ones go first, then the most steps, then the earlier in the
+ * list) and the rest are picked, but never a working one
  */
-export function pickDuplicates(mons: DupMon[], working: Set<string>): string[] {
+export function pickDuplicates(mons: DupMon[], working: Set<string>, { keep, first, skip }: DupOptions = DUP_DEFAULT): string[] {
   const bySpecies = new Map<number, DupMon[]>()
-  for (const m of mons) { const l = bySpecies.get(m.dex); if (l) l.push(m); else bySpecies.set(m.dex, [m]) }
+  for (const m of mons) {
+    if ((m.shiny && skip.shiny) || (m.tier !== 'common' && m.tier !== 'rare' && skip[m.tier])) continue
+    const l = bySpecies.get(m.dex)
+    if (l) l.push(m); else bySpecies.set(m.dex, [m])
+  }
+  const up = first === 'high' ? -1 : 1
   const out: string[] = []
   for (const list of bySpecies.values()) {
-    if (list.length < 2) continue
-    const keep = [...list].sort((a, b) => Number(b.shiny) - Number(a.shiny) || b.level - a.level || b.steps - a.steps)[0]
-    for (const m of list) if (m !== keep && !working.has(m.uid) && !askFirst(m)) out.push(m.uid)
+    const stay = new Set([...list].sort((a, b) => Number(b.shiny) - Number(a.shiny) || up * (b.level - a.level) || b.steps - a.steps).slice(0, keep))
+    for (const m of list) if (!stay.has(m) && !working.has(m.uid)) out.push(m.uid)
   }
   return out
 }
